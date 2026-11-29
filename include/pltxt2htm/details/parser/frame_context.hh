@@ -16,12 +16,11 @@
 #include "list_ast.hh"
 #include "md_table.hh"
 #include "html_table.hh"
-#include "../contracts.hh"
 #include "../../ast/ast.hh"
 #include "../../ast/font_size.hh"
 #include "../../ast/value_unit.hh"
 #include "../../ast/vertical_align_value.hh"
-#include "../push_macro.hh"
+#include "../macros/push_contracts.hh"
 
 namespace pltxt2htm::details {
 
@@ -1576,4 +1575,4 @@ constexpr auto process_table_frame(::pltxt2htm::details::CallStack<ParserFrame>&
 } // namespace pltxt2htm::details
 
 #pragma pop_macro("pltxt2htm_assert_context_branch")
-#include "../pop_macro.hh"
+#include "../macros/pop_contracts.hh"

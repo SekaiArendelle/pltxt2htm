@@ -15,8 +15,8 @@
 #include "../../container/string_view.hh"
 #include "../../ast/font_size.hh"
 #include "../ascii.hh"
-#include "../../numeric/uint192.hh"
-#include "../push_macro.hh"
+#include "../../numeric/bit.hh"
+#include "../macros/push_contracts.hh"
 
 #pragma push_macro("min")
 #pragma push_macro("max")
@@ -44,19 +44,18 @@ constexpr auto decimal_ratio_to_double(::pltxt2htm::numeric::UInt192 const numer
         return 0.0;
     }
     auto const divisor = ::pltxt2htm::numeric::pow(::pltxt2htm::numeric::UInt192{10}, scale_digits);
-    auto const numerator_bits = numerator.bit_length();
-    auto const divisor_bits = divisor.bit_length();
+    auto const numerator_bits = ::pltxt2htm::numeric::bit_width(numerator);
+    auto const divisor_bits = ::pltxt2htm::numeric::bit_width(divisor);
     // Target a quotient of 57-58 bits: the 53-bit significand, one round bit, and slack. With this
     // offset the shifted numerator stays below 2^184 and the shifted divisor below 2^135, so both
     // fit the 192-bit type without truncation.
     auto const shift = static_cast<int>(divisor_bits) + 57 - static_cast<int>(numerator_bits);
-    ::pltxt2htm::numeric::UInt192 const scaled_numerator{shift >= 0 ? numerator << static_cast<unsigned>(shift)
-                                                                    : numerator};
-    ::pltxt2htm::numeric::UInt192 const scaled_divisor{shift >= 0 ? divisor : divisor << static_cast<unsigned>(-shift)};
+    auto const scaled_numerator = shift >= 0 ? numerator << static_cast<unsigned>(shift) : numerator;
+    auto const scaled_divisor = shift >= 0 ? divisor : divisor << static_cast<unsigned>(-shift);
     auto const division = ::pltxt2htm::numeric::divide(scaled_numerator, scaled_divisor);
 
     auto const quotient = division.quotient;
-    auto const quotient_bits = quotient.bit_length();
+    auto const quotient_bits = ::pltxt2htm::numeric::bit_width(quotient);
     // Keep 53 bits and one round bit; drop_bits is 4 or 5 for the targeted quotient size, so the
     // round/sticky bits below the mantissa are exact.
     auto const drop_bits = quotient_bits - 53;
@@ -267,4 +266,4 @@ constexpr auto try_parse_double_decimal_value(::pltxt2htm::container::U8StringVi
 #pragma pop_macro("max")
 #pragma pop_macro("min")
 
-#include "../pop_macro.hh"
+#include "../macros/pop_contracts.hh"

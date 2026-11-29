@@ -1,12 +1,12 @@
 # AGENTS.md - Developer Guide for `pltxt2htm`
 
-This file is the entry point for AI coding agents. It contains the development workflow, build/format/lint/test commands, and coding conventions. Human-facing contribution policy (pull requests, issues, license) lives in [CONTRIBUTING.md](./CONTRIBUTING.md).
+This file is the entry point for AI coding agents. It contains the development workflow, tooling references, test commands, and coding conventions. Human-facing contribution policy (pull requests, issues, license) lives in [CONTRIBUTING.md](./CONTRIBUTING.md).
 
 ## Mandatory rules
 
 - **Do NOT run git write operations without explicit human instruction.** An agent must not run `git add`, `git commit`, `git push`, open a **Pull Request**, open an **Issue**, or perform any other write operation to the repository or remote unless the human explicitly asks for it.
 - **Treat the git index as human-owned shared state.** The human may stage files by hand at any time, and often does while reviewing your work. Unexpected staged changes are not your mistake - never undo them, leave the index alone, and mention them in your summary instead of stopping or asking.
-- After changing code, run the affected tests (commands below) and follow [Code formatting](#code-formatting). Static analysis (`clang-tidy`) is run in full by CI and does **not** need to be run locally for every change.
+- After changing code, run the affected tests (commands below) and follow [Code formatting](./scripts/README.md#code-formatting). Static analysis (`clang-tidy`) is run in full by CI and does **not** need to be run locally for every change.
 - **Treat deduplication as abstraction design, not mere code reuse.** Extracting duplicates creates a name, a contract, and coupling between call sites, so deduplicate only when the copies express the same knowledge, not merely the same text. Keep the copies when no crisp name and contract exist, or when the extraction needs extra flags or parameters just to serve every call site, and revisit the duplication once a third instance appears or a change must be applied identically to every copy.
 - **Stop and report when the request appears misguided.** If the agent believes the user's prompt is based on a false premise, points in the wrong direction, or would lead to an incorrect or harmful change, the agent must stop, explain the problem with concrete evidence (file paths, code excerpts, test results), and propose the corrected direction - rather than silently complying or silently "fixing" the intent. Do not use this rule to avoid difficult tasks: when the direction is sound and only the approach is unclear, proceed or ask a focused question instead.
 
@@ -26,7 +26,7 @@ Header-only C++23 library converting Physics-Lab text to HTML, with bindings and
 | `wasm/` | WASM - see [wasm/README.md](./wasm/README.md) |
 | `benches/` | Benchmarks - see [benches/README.md](./benches/README.md) |
 | `fuzzing/` | Fuzzing - see [fuzzing/README.md](./fuzzing/README.md) |
-| `scripts/` | Dev tooling scripts |
+| `scripts/` | Dev tooling scripts - see [scripts/README.md](./scripts/README.md) |
 | `Dockerfile` | Dev container |
 
 Read [README.md](./README.md) for the project overview.
@@ -38,7 +38,7 @@ Local tools:
 - C++23 compiler (clang / gcc / MSVC)
 - CMake
 - Python 3
-- clang-format / git-clang-format (used for formatting when available - see [Code formatting](#code-formatting)). clang-tidy is optional locally - CI runs the full pass.
+- clang-format / git-clang-format (used for formatting when available - see [Code formatting](./scripts/README.md#code-formatting)). clang-tidy is optional locally - CI runs the full pass.
 
 Docker alternative:
 
@@ -56,7 +56,7 @@ Each sub-project is independently built with CMake - see the respective `README.
 
 1. **Locate** – Read the relevant sub-project README to understand which module to modify.
 2. **Code** – Follow the [Coding conventions](#coding-conventions) below.
-3. **Format** – Follow the [Code formatting](#code-formatting) instructions.
+3. **Format** – Follow the [Code formatting](./scripts/README.md#code-formatting) instructions.
 4. **Test** – Run the tests for the module you touched, then the full suite.
 5. **Review** – After a substantive code change, ask a subagent to perform the [independent read-only review](#independent-read-only-review) when subagents are available. Validate its findings, fix confirmed issues, and rerun the affected checks.
 6. **Submit** – Do NOT run any git write operations (such as `git add`, `git commit`, `git push`) or open a PR/Issue without explicit human instruction. Present a patch file or a sketch of the approach instead (see [CONTRIBUTING.md](./CONTRIBUTING.md)).
@@ -80,45 +80,9 @@ The reviewing subagent must:
 
 The implementing agent remains responsible for the final result. It must validate each finding against the code, fix confirmed issues rather than applying suggestions mechanically, and rerun the affected tests (plus the formatter, if you had run one) after any fix. Normally one review pass is sufficient; request another only when fixes address high-severity findings or materially change the design. A subagent review supplements, but does not replace, the required automated checks.
 
-## Quick commands (run from repository root)
+## Running tests
 
-### Code formatting
-
-Formatting is **not enforced by CI**. Use the Pixi tasks below to preview and apply `git-clang-format` to changed lines relative to `main`. They run in the project `scripts` environment, which supplies `git-clang-format`, Python, and `clang-format`.
-
-`.clang-format` at the project root is the single source of truth for style.
-
-```sh
-pixi run -e scripts git-clang-format-diff  # preview formatting without writing changes
-pixi run -e scripts git-clang-format       # apply formatting to changed lines
-```
-
-Notes:
-
-- Untracked (brand-new) files are ignored by `git-clang-format`. Format them directly instead - every line in them is new anyway:
-```sh
-pixi run -e scripts clang-format -i path/to/new_file.cc
-```
-- The apply task passes `--force`, so it also handles unstaged edits in changed files.
-- Do not reformat code you did not touch. Unrelated reformatting makes review harder and causes merge conflicts.
-### Static analysis
-
-Run in full by CI: the `x86_64-linux-gnu-clang-tidy` job in [`.github/workflows/test.yml`](./.github/workflows/test.yml) builds `tests/docker/x86_64-linux-gnu-clang-tidy/Dockerfile`, which invokes the script below. **Do not run clang-tidy locally as part of the normal edit loop** - it is slow, and CI covers every translation unit anyway.
-
-If you do need it locally (for example, when CI keeps failing on a specific file):
-```sh
-pixi run -e scripts run-clang-tidy
-```
-
-Configuration is in `.clang-tidy` at the project root. The script configures each sub-project (`examples`, `cmd`, `c`, or as given) into `<sub>/build-tidy` with `-DCMAKE_EXPORT_COMPILE_COMMANDS=ON` and runs clang-tidy on every translation unit in the resulting compile database, so the flags match the real build. Re-run after adding source files; pass `--refresh` to force a re-configure (e.g. after editing `CMakeLists.txt`). Machine-specific flags go through the standard `CXXFLAGS` environment variable, for example:
-
-```sh
-CXXFLAGS=-stdlib=libc++ pixi run -e scripts run-clang-tidy
-```
-
-### Running tests
-
-Run the Clang or GCC test suite with Pixi:
+Run the Clang or GCC test suite with Pixi from the repository root:
 
 ```sh
 pixi run -e clang test-clang
@@ -135,46 +99,13 @@ Coverage - see [tests/docker/codecov/README.md](./tests/docker/codecov/README.md
 
 **Command cost note:** The coverage image is the full, slowest check; a forced clean rebuild (deleting the build tree first) is also slower than the incremental default. For quick iteration, use the relevant Pixi task or test only the module you changed. The expected local check before submitting is the test suite; clang-tidy does not need to be run locally.
 
-### Windows symbol generation
-
-After editing the symbol manifest, regenerate the files and re-run the check:
-
-```sh
-pixi run -e scripts windows-symbols
-pixi run -e scripts windows-symbols-check
-```
-
-For a quick check of one DLL, pass `--library kernel32` (or `ntdll` / `dbghelp`); the default checks every library:
-
-```sh
-pixi run -e scripts python scripts/gen_windows_symbols.py --library kernel32 --check
-```
-
-The CI job uses a dedicated Docker image; see [scripts/docker/windows-symbols/README.md](./scripts/docker/windows-symbols/README.md) for the Docker commands and image details.
-
-### Generated files
-
-Regenerate the version files and the HTML named-character-reference table:
-
-```sh
-pixi run -e scripts gen-version
-pixi run -e scripts gen-html-named-character-references
-```
-
-### Ignore files
-
-`.gitignore` is the source of truth. `.dockerignore` is **generated** from it - never edit it by hand. Regenerate it after every `.gitignore` change:
-
-```sh
-pixi run -e scripts gen-dockerignore
-```
-
 ## Coding conventions
 
 General:
 
 - Keep changes focused and minimal.
 - Follow existing style and structure in the touched module.
+- Prefer locality and coherent grouping: keep declarations, overloads, helpers, fixtures, and assertions that form one logical unit close together. Avoid splitting a unit into separated sections or interleaving unrelated groups. For example, place mixed-operand overloads beside the corresponding core operator, and keep each test fixture near the assertions that exercise it. Reorder only when dependencies or a clearer section structure justify it; do not apply this mechanically.
 - Preserve compatibility with current behavior unless the change intentionally updates behavior.
 - Add or update tests when behavior changes.
 
@@ -186,7 +117,7 @@ Follow the existing low-runtime, cross-platform style used in core headers:
   - Files under `include/pltxt2htm/` must contain only ASCII characters.
   - Represent non-ASCII characters in string and character literals with universal character names such as `\uXXXX` or `\UXXXXXXXX`.
 - **Use relative paths for internal includes:**
-  - In files under `include/pltxt2htm/`, include other `pltxt2htm` headers with quoted paths relative to the including file, for example `#include "../details/contracts.hh"`; do not use project-root angle-bracket includes such as `#include <pltxt2htm/details/push_macro.hh>` there.
+  - In files under `include/pltxt2htm/`, include other `pltxt2htm` headers with quoted paths relative to the including file, for example `#include "../details/contracts.hh"`; do not use project-root angle-bracket includes such as `#include <pltxt2htm/details/macros/push_contracts.hh>` there.
   - Continue to use angle brackets for standard-library and external dependency headers.
 - **Do not name lambdas:**
   - Never write `auto name = [](...) { ... };` and call by name later.
@@ -206,6 +137,7 @@ Follow the existing low-runtime, cross-platform style used in core headers:
 - **Hoist loop-invariant expressions manually:**
   - Cache expressions that are unchanged for the full loop instead of relying on the compiler to move repeated work out of the loop.
   - Only hoist an expression when loop-body mutations and aliasing cannot change its result, and do not turn conditionally evaluated work into unconditional work.
+- **Prefer `while (true)` over `for (;;)` for intentional infinite loops.**
 - **Prefer compile-time evaluation and `constexpr` definitions:**
   - Mark function and method definitions `constexpr` whenever permitted; `main` is exempt.
   - Use `consteval` when compile-time evaluation is required, and keep parsers/helpers constexpr-friendly.
@@ -236,7 +168,8 @@ Follow the existing low-runtime, cross-platform style used in core headers:
   - Do not introduce new macros for regular logic, constants, or API design.
   - Prefer `constexpr`/`consteval` functions and templates.
   - Keep macro usage only for tightly scoped compatibility/assertion infrastructure when unavoidable.
-  - When using `push_macro.hh`, include it after all other headers and pair it with `pop_macro.hh` after the macro-dependent code.
+  - Scoped macro facilities live under `details/macros/` as repeatable `push_*.hh` / `pop_*.hh` pairs without include guards or `#pragma once`. Each pair saves and restores only its own macros; restore nested scopes in reverse order.
+  - Include `push_contracts.hh` after ordinary dependency headers and pair it with `pop_contracts.hh` after the macro-dependent code. `push_features.hh` and `push_macro_hygiene.hh` have no header dependencies; place their pairs around the code or includes they need to cover.
 - **Forbid `volatile` and `register`:**
   - Do not introduce `volatile` or `register` in new code.
 - **Prefer C++23 deducing-`this`:**

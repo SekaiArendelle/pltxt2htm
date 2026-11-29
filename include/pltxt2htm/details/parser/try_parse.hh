@@ -13,14 +13,13 @@
 #include "../../container/optional.hh"
 #include "../../container/string_view.hh"
 #include "../utils.hh"
-#include "../contracts.hh"
 #include "../../ast/ast.hh"
 #include "../../ast/font_size.hh"
 #include "../../ast/value_unit.hh"
 #include "../../ast/vertical_align_value.hh"
 #include "text_parsing.hh"
 #include "url_parsing.hh"
-#include "../push_macro.hh"
+#include "../macros/push_contracts.hh"
 
 /**
  * @brief Namespace for internal implementation details.
@@ -1221,12 +1220,12 @@ constexpr auto try_parse_align_tag(::pltxt2htm::container::U8StringView pltext) 
         ::pltxt2htm::TextAlign align;
     };
 
-    constexpr AlignCandidate candidates[]{
+    constexpr auto candidates = ::pltxt2htm::container::to_array<AlignCandidate>({
         {.keyword = u8"justified", .align = ::pltxt2htm::TextAlign::justify},
         {.keyword = u8"left", .align = ::pltxt2htm::TextAlign::left},
         {.keyword = u8"center", .align = ::pltxt2htm::TextAlign::center},
         {.keyword = u8"right", .align = ::pltxt2htm::TextAlign::right},
-    };
+    });
     bool matched{false};
     for (auto const& candidate : candidates) {
         auto const keyword = candidate.keyword;
@@ -1686,24 +1685,16 @@ constexpr auto try_parse_vertical_align_value(::pltxt2htm::container::U8StringVi
         ::pltxt2htm::container::U8StringView spelling;
     };
 
-    static constexpr auto keywords = ::pltxt2htm::container::Array{
-        VerticalAlignKeywordEntry{.keyword = ::pltxt2htm::VerticalAlignKeyword::baseline,
-                                  .spelling = ::pltxt2htm::container::U8StringView{u8"baseline"}},
-        VerticalAlignKeywordEntry{.keyword = ::pltxt2htm::VerticalAlignKeyword::text_bottom,
-                                  .spelling = ::pltxt2htm::container::U8StringView{u8"text-bottom"}},
-        VerticalAlignKeywordEntry{.keyword = ::pltxt2htm::VerticalAlignKeyword::text_top,
-                                  .spelling = ::pltxt2htm::container::U8StringView{u8"text-top"}},
-        VerticalAlignKeywordEntry{.keyword = ::pltxt2htm::VerticalAlignKeyword::super,
-                                  .spelling = ::pltxt2htm::container::U8StringView{u8"super"}},
-        VerticalAlignKeywordEntry{.keyword = ::pltxt2htm::VerticalAlignKeyword::sub,
-                                  .spelling = ::pltxt2htm::container::U8StringView{u8"sub"}},
-        VerticalAlignKeywordEntry{.keyword = ::pltxt2htm::VerticalAlignKeyword::middle,
-                                  .spelling = ::pltxt2htm::container::U8StringView{u8"middle"}},
-        VerticalAlignKeywordEntry{.keyword = ::pltxt2htm::VerticalAlignKeyword::bottom,
-                                  .spelling = ::pltxt2htm::container::U8StringView{u8"bottom"}},
-        VerticalAlignKeywordEntry{.keyword = ::pltxt2htm::VerticalAlignKeyword::top,
-                                  .spelling = ::pltxt2htm::container::U8StringView{u8"top"}},
-    };
+    static constexpr auto keywords = ::pltxt2htm::container::to_array<VerticalAlignKeywordEntry>({
+        {.keyword = ::pltxt2htm::VerticalAlignKeyword::baseline, .spelling = u8"baseline"},
+        {.keyword = ::pltxt2htm::VerticalAlignKeyword::text_bottom, .spelling = u8"text-bottom"},
+        {.keyword = ::pltxt2htm::VerticalAlignKeyword::text_top, .spelling = u8"text-top"},
+        {.keyword = ::pltxt2htm::VerticalAlignKeyword::super, .spelling = u8"super"},
+        {.keyword = ::pltxt2htm::VerticalAlignKeyword::sub, .spelling = u8"sub"},
+        {.keyword = ::pltxt2htm::VerticalAlignKeyword::middle, .spelling = u8"middle"},
+        {.keyword = ::pltxt2htm::VerticalAlignKeyword::bottom, .spelling = u8"bottom"},
+        {.keyword = ::pltxt2htm::VerticalAlignKeyword::top, .spelling = u8"top"},
+    });
     for (auto const& entry : keywords) {
         auto opt_len = ::pltxt2htm::details::try_parse_vertical_align_keyword(pltext, entry.spelling);
         if (opt_len.has_value()) {
@@ -4149,4 +4140,4 @@ constexpr auto try_parse_md_image(::pltxt2htm::container::U8StringView pltext) n
 
 } // namespace pltxt2htm::details
 
-#include "../pop_macro.hh"
+#include "../macros/pop_contracts.hh"

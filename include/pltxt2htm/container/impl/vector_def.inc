@@ -5,7 +5,7 @@
 
 #pragma once
 
-#include "../../details/push_macro.hh"
+#include "../../details/macros/push_contracts.hh"
 
 namespace pltxt2htm::container {
 
@@ -261,4 +261,4 @@ constexpr void Vector<T, Allocator>::pop_back(this Vector& self) noexcept
 
 } // namespace pltxt2htm::container
 
-#include "../../details/pop_macro.hh"
+#include "../../details/macros/pop_contracts.hh"
