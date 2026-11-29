@@ -5,6 +5,7 @@
 
 #pragma once
 
+#include "array.hh"
 #include "string_view.hh"
 #include "impl/cstring_view_decl.hh"
 #include "impl/cstring_view_def.inc"
