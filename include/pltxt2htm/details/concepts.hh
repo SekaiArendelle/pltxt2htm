@@ -10,6 +10,8 @@
 #include <iterator>
 #include <type_traits>
 
+#include "macros/push_features.hh"
+
 namespace pltxt2htm::details {
 
 template<typename T>
@@ -97,14 +99,12 @@ template<typename T, typename U>
 concept reference_constructs_from_temporary =
 #if __cpp_lib_reference_from_temporary >= 202202L
     ::std::reference_constructs_from_temporary_v<T, U>;
-#elif defined(__has_builtin)
-    #if __has_builtin(__reference_constructs_from_temporary)
+#elif PLTXT2HTM_HAS_BUILTIN(__reference_constructs_from_temporary)
     __reference_constructs_from_temporary(T, U);
-    #else
-        #error "compiler too old for __reference_constructs_from_temporary"
-    #endif
 #else
-    #error "__has_builtin is not supported; compiler too old for reference_constructs_from_temporary_v"
+    #error "compiler too old for reference_constructs_from_temporary_v"
 #endif
 
 } // namespace pltxt2htm::details
+
+#include "macros/pop_features.hh"

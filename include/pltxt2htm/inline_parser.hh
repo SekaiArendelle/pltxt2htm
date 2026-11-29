@@ -20,7 +20,7 @@
 #include "details/parser/frame_context.hh"
 #include "details/parser/non_nestable_tag.hh"
 #include "details/parser/try_parse.hh"
-#include "details/push_macro.hh"
+#include "details/macros/push_contracts.hh"
 
 namespace pltxt2htm::details {
 
@@ -2393,4 +2393,4 @@ constexpr auto inline_parse_pltxt(::pltxt2htm::container::U8StringView input_plt
 
 } // namespace pltxt2htm
 
-#include "details/pop_macro.hh"
+#include "details/macros/pop_contracts.hh"

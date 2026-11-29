@@ -21,7 +21,7 @@
 #include <cstdint>
 
 #include "uint128.hh"
-#include "../details/push_macro.hh"
+#include "../details/macros/push_contracts.hh"
 
 namespace pltxt2htm::numeric {
 
@@ -528,4 +528,4 @@ constexpr auto divide(UInt192 const numerator, UInt192 const divisor) noexcept -
 
 } // namespace pltxt2htm::numeric
 
-#include "../details/pop_macro.hh"
+#include "../details/macros/pop_contracts.hh"
