@@ -40,197 +40,131 @@
 namespace nt = ::pltxt2htm::sys_nt;
 namespace win32 = ::pltxt2htm::sys_win32;
 
-using ExpectedCaptureStackBackTrace = nt::Ushort(NTAPI*)(nt::Ulong, nt::Ulong, void**, nt::Ulong*) noexcept;
-using ExpectedTryAcquireSrwLockExclusive = nt::Boolean(NTAPI*)(nt::SrwLock*) noexcept;
-using ExpectedAcquireSrwLockExclusive = void(NTAPI*)(nt::SrwLock*) noexcept;
-using ExpectedReleaseSrwLockExclusive = void(NTAPI*)(nt::SrwLock*) noexcept;
-using ExpectedDuplicateObject = nt::NtStatus(NTAPI*)(nt::Handle, nt::Handle, nt::Handle, nt::Handle*, nt::Ulong,
-                                                     nt::Ulong, nt::Ulong) noexcept;
-using ExpectedClose = nt::NtStatus(NTAPI*)(nt::Handle) noexcept;
-using ExpectedCriticalSection = nt::NtStatus(NTAPI*)(void*) noexcept;
-using ExpectedTryEnterCriticalSection = nt::Ulong(NTAPI*)(void*) noexcept;
-using ExpectedPebLock = nt::NtStatus(NTAPI*)() noexcept;
-using ExpectedAcquirePrivilege = nt::NtStatus(NTAPI*)(nt::Ulong*, nt::Ulong, nt::Ulong, void**) noexcept;
-using ExpectedIoApcRoutine = void(NTAPI*)(void*, nt::IoStatusBlock*, nt::Ulong);
-using ExpectedTimerApcRoutine = void(NTAPI*)(void*, nt::Ulong, nt::Long);
-using ExpectedUserThreadStartRoutine = nt::NtStatus(NTAPI*)(void*);
-using ExpectedInitUnicodeString = void(NTAPI*)(nt::UnicodeString*, char16_t const*) noexcept;
-using ExpectedQueryEnvironmentVariable = nt::NtStatus(NTAPI*)(void*, nt::UnicodeString const*,
-                                                              nt::UnicodeString*) noexcept;
-using ExpectedDosPathNameToNtPathName = nt::Boolean(NTAPI*)(char16_t const*, nt::UnicodeString*, char16_t**,
-                                                            nt::RtlRelativeNameU*) noexcept;
-using ExpectedDosPathNameToNtPathNameWithStatus = nt::NtStatus(NTAPI*)(char16_t const*, nt::UnicodeString*, char16_t**,
-                                                                       nt::RtlRelativeNameU*) noexcept;
-using ExpectedCreateUserProcess = nt::NtStatus(NTAPI*)(nt::Handle*, nt::Handle*, nt::Ulong, nt::Ulong,
-                                                       nt::ObjectAttributes const*, nt::ObjectAttributes const*,
-                                                       nt::Ulong, nt::Ulong, nt::RtlUserProcessParameters*,
-                                                       nt::PsCreateInfo*, nt::PsAttributeList*) noexcept;
-using ExpectedCreateProcess = nt::NtStatus(NTAPI*)(nt::Handle*, nt::Ulong, nt::ObjectAttributes const*, nt::Handle,
-                                                   nt::Boolean, nt::Handle, nt::Handle, nt::Handle) noexcept;
-using ExpectedWaitForSingleObject = nt::NtStatus(NTAPI*)(nt::Handle, nt::Boolean, nt::Long64*) noexcept;
-using ExpectedDelayExecution = nt::NtStatus(NTAPI*)(nt::Boolean, nt::Long64*) noexcept;
-using ExpectedSetTimer = nt::NtStatus(NTAPI*)(nt::Handle, nt::Long64*, nt::TimerApcRoutine, void*, nt::Boolean,
-                                              nt::Long, nt::Boolean*) noexcept;
-using ExpectedMapViewOfSection = nt::NtStatus(NTAPI*)(nt::Handle, nt::Handle, void**, ::std::size_t, ::std::size_t,
-                                                      nt::Long64*, ::std::size_t*, nt::SectionInherit, nt::Ulong,
-                                                      nt::Ulong) noexcept;
-using ExpectedEventState = nt::NtStatus(NTAPI*)(nt::Handle, nt::Long*) noexcept;
-using ExpectedCreateSemaphore = nt::NtStatus(NTAPI*)(nt::Handle*, nt::AccessMask, nt::ObjectAttributes const*, nt::Long,
-                                                     nt::Long) noexcept;
-using ExpectedOpenSemaphore = nt::NtStatus(NTAPI*)(nt::Handle*, nt::AccessMask, nt::ObjectAttributes const*) noexcept;
-using ExpectedNtReleaseSemaphore = nt::NtStatus(NTAPI*)(nt::Handle, nt::Long, nt::Long*) noexcept;
-using ExpectedAlpcConnectPort = nt::NtStatus(NTAPI*)(nt::Handle*, nt::UnicodeString const*, nt::ObjectAttributes*,
-                                                     nt::AlpcPortAttributes*, nt::Ulong, void*, nt::PortMessage*,
-                                                     ::std::size_t*, nt::AlpcMessageAttributes*,
-                                                     nt::AlpcMessageAttributes*, nt::Long64*) noexcept;
-using ExpectedAlpcGetHeaderSize = nt::Ulong(NTAPI*)(nt::Ulong) noexcept;
-using ExpectedAlpcQueryInformationMessage = nt::NtStatus(NTAPI*)(nt::Handle, nt::PortMessage*,
-                                                                 nt::AlpcMessageInformationClass, void*, nt::Ulong,
-                                                                 nt::Ulong*) noexcept;
-using ExpectedControlFile = nt::NtStatus(NTAPI*)(nt::Handle, nt::Handle, nt::IoApcRoutine, void*, nt::IoStatusBlock*,
-                                                 nt::Ulong, void*, nt::Ulong, void*, nt::Ulong) noexcept;
-using ExpectedCreateFile = nt::NtStatus(NTAPI*)(nt::Handle*, nt::Ulong, nt::ObjectAttributes const*, nt::IoStatusBlock*,
-                                                nt::Long64*, nt::Ulong, nt::Ulong, nt::Ulong, nt::Ulong, void*,
-                                                nt::Ulong) noexcept;
-using ExpectedDbgPrint = nt::Ulong(__cdecl*)(char const*, ...) noexcept;
-using ExpectedLoadLibraryExW = win32::ModuleHandle(WINAPI*)(wchar_t const*, win32::Handle, win32::Dword) noexcept;
-using ExpectedGetProcAddress = win32::Procedure(WINAPI*)(win32::ModuleHandle, char const*) noexcept;
-using ExpectedFreeLibrary = win32::Bool(WINAPI*)(win32::ModuleHandle) noexcept;
-using ExpectedGetLastError = win32::Dword(WINAPI*)() noexcept;
-using ExpectedFormatMessageW = win32::Dword(WINAPI*)(win32::Dword, void const*, win32::Dword, win32::Dword, wchar_t*,
-                                                     win32::Dword, char**) noexcept;
-using ExpectedTryAcquireSrwLock = win32::Boolean(WINAPI*)(void*) noexcept;
-using ExpectedCreateFileW = win32::Handle(WINAPI*)(wchar_t const*, win32::Dword, win32::Dword,
-                                                   win32::SecurityAttributes*, win32::Dword, win32::Dword,
-                                                   win32::Handle) noexcept;
-using ExpectedReadFile = win32::Bool(WINAPI*)(win32::Handle, void*, win32::Dword, win32::Dword*,
-                                              win32::Overlapped*) noexcept;
-using ExpectedTerminateProcess = win32::Bool(WINAPI*)(win32::Handle, UINT) noexcept;
-using ExpectedExitProcess = void(WINAPI*)(UINT) noexcept;
-using ExpectedCreateThread = win32::Handle(WINAPI*)(win32::SecurityAttributes*, ::std::size_t,
-                                                    win32::ThreadStartRoutine, void*, win32::Dword,
-                                                    win32::Dword*) noexcept;
-using ExpectedCreateSemaphoreA = win32::Handle(WINAPI*)(win32::SecurityAttributes*, win32::Long, win32::Long,
-                                                        char const*) noexcept;
-using ExpectedCreateSemaphoreW = win32::Handle(WINAPI*)(win32::SecurityAttributes*, win32::Long, win32::Long,
-                                                        wchar_t const*) noexcept;
-using ExpectedReleaseSemaphore = win32::Bool(WINAPI*)(win32::Handle, win32::Long, win32::Long*) noexcept;
-using ExpectedSymInitialize = win32::Bool(WINAPI*)(win32::Handle, char const*, win32::Bool) noexcept;
-using ExpectedSymRefreshModuleList = win32::Bool(WINAPI*)(win32::Handle) noexcept;
-using ExpectedSymCleanup = win32::Bool(WINAPI*)(win32::Handle) noexcept;
-using ExpectedSymFromAddr = win32::Bool(WINAPI*)(win32::Handle, win32::Dword64, win32::Dword64*,
-                                                 win32::SymbolInfo*) noexcept;
-using ExpectedSymGetLineFromAddr64 = win32::Bool(WINAPI*)(win32::Handle, win32::Dword64, win32::Dword*,
-                                                          win32::ImageHlpLine64*) noexcept;
-using ExpectedSymSetOptions = win32::Dword(WINAPI*)(win32::Dword) noexcept;
-using ExpectedSymInitializeW = win32::Bool(WINAPI*)(win32::Handle, wchar_t const*, win32::Bool) noexcept;
-using ExpectedSymLoadModuleExW = win32::Dword64(WINAPI*)(win32::Handle, win32::Handle, wchar_t const*, wchar_t const*,
-                                                         win32::Dword64, win32::Dword, win32::ModLoadData*,
-                                                         win32::Dword) noexcept;
-using ExpectedSymGetModuleInfoW64 = win32::Bool(WINAPI*)(win32::Handle, win32::Dword64,
-                                                         win32::ImageHlpModuleW64*) noexcept;
-using ExpectedSymEnumSymbolsW = win32::Bool(WINAPI*)(win32::Handle, win32::Ulong64, wchar_t const*,
-                                                     win32::SymEnumSymbolsCallbackW, void*) noexcept;
-using ExpectedSymEnumSymbolsCallbackW = BOOL(WINAPI*)(win32::SymbolInfoW*, ULONG, PVOID);
-using ExpectedSymGetLineFromAddrW64 = win32::Bool(WINAPI*)(win32::Handle, win32::Dword64, win32::Dword*,
-                                                           win32::ImageHlpLineW64*) noexcept;
-using ExpectedUnDecorateSymbolNameW = win32::Dword(WINAPI*)(wchar_t const*, wchar_t*, win32::Dword,
-                                                            win32::Dword) noexcept;
-using ExpectedTranslateAddressRoutine64 = DWORD64(WINAPI*)(win32::Handle, win32::Handle, win32::Address64*);
-using ExpectedStackWalk64 = BOOL(WINAPI*)(DWORD, win32::Handle, win32::Handle, win32::StackFrame64*, PVOID,
-                                          win32::ReadProcessMemoryRoutine64, win32::FunctionTableAccessRoutine64,
-                                          win32::GetModuleBaseRoutine64, win32::TranslateAddressRoutine64) noexcept;
-using ExpectedReadProcessMemoryRoutine64 = win32::Bool(WINAPI*)(win32::Handle, win32::Dword64, void*, win32::Dword,
-                                                                win32::Dword*);
-using ExpectedFunctionTableAccessRoutine64 = void*(WINAPI*)(win32::Handle, win32::Dword64);
-using ExpectedGetModuleBaseRoutine64 = win32::Dword64(WINAPI*)(win32::Handle, win32::Dword64);
+namespace {
 
-static_assert(::std::is_same_v<decltype(&nt::RtlCaptureStackBackTrace), ExpectedCaptureStackBackTrace>);
-static_assert(::std::is_same_v<decltype(&nt::RtlTryAcquireSRWLockExclusive), ExpectedTryAcquireSrwLockExclusive>);
-static_assert(::std::is_same_v<decltype(&nt::RtlAcquireSRWLockExclusive), ExpectedAcquireSrwLockExclusive>);
-static_assert(::std::is_same_v<decltype(&nt::RtlReleaseSRWLockExclusive), ExpectedReleaseSrwLockExclusive>);
-static_assert(::std::is_same_v<decltype(&nt::NtDuplicateObject), ExpectedDuplicateObject>);
-static_assert(::std::is_same_v<decltype(&nt::NtClose), ExpectedClose>);
-static_assert(::std::is_same_v<decltype(&nt::RtlInitializeCriticalSection), ExpectedCriticalSection>);
-static_assert(::std::is_same_v<decltype(&nt::RtlEnterCriticalSection), ExpectedCriticalSection>);
-static_assert(::std::is_same_v<decltype(&nt::RtlTryEnterCriticalSection), ExpectedTryEnterCriticalSection>);
-static_assert(::std::is_same_v<decltype(&nt::RtlLeaveCriticalSection), ExpectedCriticalSection>);
-static_assert(::std::is_same_v<decltype(&nt::RtlDeleteCriticalSection), ExpectedCriticalSection>);
-static_assert(::std::is_same_v<decltype(&nt::RtlAcquirePebLock), ExpectedPebLock>);
-static_assert(::std::is_same_v<decltype(&nt::RtlReleasePebLock), ExpectedPebLock>);
-static_assert(::std::is_same_v<decltype(&nt::RtlAcquirePrivilege), ExpectedAcquirePrivilege>);
-static_assert(::std::is_same_v<nt::IoApcRoutine, ExpectedIoApcRoutine>);
-static_assert(::std::is_same_v<nt::TimerApcRoutine, ExpectedTimerApcRoutine>);
-static_assert(::std::is_same_v<nt::UserThreadStartRoutine, ExpectedUserThreadStartRoutine>);
-static_assert(::std::is_same_v<decltype(&nt::RtlInitUnicodeString), ExpectedInitUnicodeString>);
-static_assert(::std::is_same_v<decltype(&nt::RtlQueryEnvironmentVariable_U), ExpectedQueryEnvironmentVariable>);
-static_assert(::std::is_same_v<decltype(&nt::RtlDosPathNameToNtPathName_U), ExpectedDosPathNameToNtPathName>);
-static_assert(::std::is_same_v<decltype(&nt::RtlDosPathNameToNtPathName_U_WithStatus),
-                               ExpectedDosPathNameToNtPathNameWithStatus>);
-static_assert(::std::is_same_v<decltype(&nt::NtFsControlFile), ExpectedControlFile>);
-static_assert(::std::is_same_v<decltype(&nt::ZwFsControlFile), ExpectedControlFile>);
-static_assert(::std::is_same_v<decltype(&nt::NtDeviceIoControlFile), ExpectedControlFile>);
-static_assert(::std::is_same_v<decltype(&nt::ZwDeviceIoControlFile), ExpectedControlFile>);
-static_assert(::std::is_same_v<decltype(&nt::NtCreateFile), ExpectedCreateFile>);
-static_assert(::std::is_same_v<decltype(&nt::ZwCreateFile), ExpectedCreateFile>);
-static_assert(::std::is_same_v<decltype(&nt::NtCreateUserProcess), ExpectedCreateUserProcess>);
-static_assert(::std::is_same_v<decltype(&nt::ZwCreateUserProcess), ExpectedCreateUserProcess>);
-static_assert(::std::is_same_v<decltype(&nt::NtCreateProcess), ExpectedCreateProcess>);
-static_assert(::std::is_same_v<decltype(&nt::ZwCreateProcess), ExpectedCreateProcess>);
-static_assert(::std::is_same_v<decltype(&nt::NtMapViewOfSection), ExpectedMapViewOfSection>);
-static_assert(::std::is_same_v<decltype(&nt::ZwMapViewOfSection), ExpectedMapViewOfSection>);
-static_assert(::std::is_same_v<decltype(&nt::NtSetEvent), ExpectedEventState>);
-static_assert(::std::is_same_v<decltype(&nt::ZwSetEvent), ExpectedEventState>);
-static_assert(::std::is_same_v<decltype(&nt::NtResetEvent), ExpectedEventState>);
-static_assert(::std::is_same_v<decltype(&nt::ZwResetEvent), ExpectedEventState>);
-static_assert(::std::is_same_v<decltype(&nt::NtCreateSemaphore), ExpectedCreateSemaphore>);
-static_assert(::std::is_same_v<decltype(&nt::ZwCreateSemaphore), ExpectedCreateSemaphore>);
-static_assert(::std::is_same_v<decltype(&nt::NtOpenSemaphore), ExpectedOpenSemaphore>);
-static_assert(::std::is_same_v<decltype(&nt::ZwOpenSemaphore), ExpectedOpenSemaphore>);
-static_assert(::std::is_same_v<decltype(&nt::NtReleaseSemaphore), ExpectedNtReleaseSemaphore>);
-static_assert(::std::is_same_v<decltype(&nt::ZwReleaseSemaphore), ExpectedNtReleaseSemaphore>);
-static_assert(::std::is_same_v<decltype(&nt::NtAlpcConnectPort), ExpectedAlpcConnectPort>);
-static_assert(::std::is_same_v<decltype(&nt::ZwAlpcConnectPort), ExpectedAlpcConnectPort>);
-static_assert(::std::is_same_v<decltype(&nt::AlpcGetHeaderSize), ExpectedAlpcGetHeaderSize>);
-static_assert(::std::is_same_v<decltype(&nt::NtAlpcQueryInformationMessage), ExpectedAlpcQueryInformationMessage>);
-static_assert(::std::is_same_v<decltype(&nt::ZwAlpcQueryInformationMessage), ExpectedAlpcQueryInformationMessage>);
-static_assert(::std::is_same_v<decltype(&nt::NtWaitForSingleObject), ExpectedWaitForSingleObject>);
-static_assert(::std::is_same_v<decltype(&nt::NtDelayExecution), ExpectedDelayExecution>);
-static_assert(::std::is_same_v<decltype(&nt::NtSetTimer), ExpectedSetTimer>);
-static_assert(::std::is_same_v<decltype(&nt::ZwSetTimer), ExpectedSetTimer>);
-static_assert(::std::is_same_v<decltype(&nt::DbgPrint), ExpectedDbgPrint>);
-static_assert(::std::is_same_v<decltype(&win32::LoadLibraryExW), ExpectedLoadLibraryExW>);
-static_assert(::std::is_same_v<decltype(&win32::GetProcAddress), ExpectedGetProcAddress>);
-static_assert(::std::is_same_v<decltype(&win32::FreeLibrary), ExpectedFreeLibrary>);
-static_assert(::std::is_same_v<decltype(&win32::GetLastError), ExpectedGetLastError>);
-static_assert(::std::is_same_v<decltype(&win32::FormatMessageW), ExpectedFormatMessageW>);
-static_assert(::std::is_same_v<decltype(&win32::TryAcquireSRWLockExclusive), ExpectedTryAcquireSrwLock>);
-static_assert(::std::is_same_v<decltype(&win32::CreateFileW), ExpectedCreateFileW>);
-static_assert(::std::is_same_v<decltype(&win32::ReadFile), ExpectedReadFile>);
-static_assert(::std::is_same_v<decltype(&win32::TerminateProcess), ExpectedTerminateProcess>);
-static_assert(::std::is_same_v<decltype(&win32::ExitProcess), ExpectedExitProcess>);
-static_assert(::std::is_same_v<decltype(&win32::CreateThread), ExpectedCreateThread>);
-static_assert(::std::is_same_v<decltype(&win32::CreateSemaphoreA), ExpectedCreateSemaphoreA>);
-static_assert(::std::is_same_v<decltype(&win32::CreateSemaphoreW), ExpectedCreateSemaphoreW>);
-static_assert(::std::is_same_v<decltype(&win32::ReleaseSemaphore), ExpectedReleaseSemaphore>);
-static_assert(::std::is_same_v<decltype(&win32::SymInitialize), ExpectedSymInitialize>);
-static_assert(::std::is_same_v<decltype(&win32::SymRefreshModuleList), ExpectedSymRefreshModuleList>);
-static_assert(::std::is_same_v<decltype(&win32::SymCleanup), ExpectedSymCleanup>);
-static_assert(::std::is_same_v<decltype(&win32::SymFromAddr), ExpectedSymFromAddr>);
-static_assert(::std::is_same_v<decltype(&win32::SymGetLineFromAddr64), ExpectedSymGetLineFromAddr64>);
-static_assert(::std::is_same_v<decltype(&win32::SymSetOptions), ExpectedSymSetOptions>);
-static_assert(::std::is_same_v<decltype(&win32::SymInitializeW), ExpectedSymInitializeW>);
-static_assert(::std::is_same_v<decltype(&win32::SymLoadModuleExW), ExpectedSymLoadModuleExW>);
-static_assert(::std::is_same_v<decltype(&win32::SymGetModuleInfoW64), ExpectedSymGetModuleInfoW64>);
-static_assert(::std::is_same_v<decltype(&win32::SymEnumSymbolsW), ExpectedSymEnumSymbolsW>);
-static_assert(::std::is_same_v<win32::SymEnumSymbolsCallbackW, ExpectedSymEnumSymbolsCallbackW>);
-static_assert(::std::is_same_v<decltype(&win32::SymGetLineFromAddrW64), ExpectedSymGetLineFromAddrW64>);
-static_assert(::std::is_same_v<decltype(&win32::UnDecorateSymbolNameW), ExpectedUnDecorateSymbolNameW>);
-static_assert(::std::is_same_v<win32::ReadProcessMemoryRoutine64, ExpectedReadProcessMemoryRoutine64>);
-static_assert(::std::is_same_v<win32::FunctionTableAccessRoutine64, ExpectedFunctionTableAccessRoutine64>);
-static_assert(::std::is_same_v<win32::GetModuleBaseRoutine64, ExpectedGetModuleBaseRoutine64>);
-static_assert(::std::is_same_v<win32::TranslateAddressRoutine64, ExpectedTranslateAddressRoutine64>);
-static_assert(::std::is_same_v<decltype(&win32::StackWalk64), ExpectedStackWalk64>);
+// Only these deliberate type substitutions are accepted. The layout assertions
+// below validate the corresponding records; equal sizes alone do not make two
+// unrelated parameter types match.
+// Our NT declarations make object attributes const. On MSVC x86, SIZE_T is
+// unsigned long, whereas std::size_t is unsigned int.
+template<typename Local, typename Sdk>
+struct MatchesSdkType
+    : ::std::bool_constant<
+          ::std::is_same_v<Local, Sdk> ||
+          (::std::is_same_v<Local, win32::Handle> &&
+           (::std::is_same_v<Sdk, HANDLE> || ::std::is_same_v<Sdk, HMODULE>)) ||
+          (::std::is_same_v<Local, char16_t> && ::std::is_same_v<Sdk, WCHAR>) ||
+          (::std::is_same_v<Local, ::std::size_t> && ::std::is_same_v<Sdk, SIZE_T>) ||
+          (::std::is_same_v<Local, nt::Long64> && ::std::is_same_v<Sdk, LARGE_INTEGER>) ||
+          (::std::is_same_v<Local, nt::UnicodeString> && ::std::is_same_v<Sdk, UNICODE_STRING>) ||
+          (::std::is_same_v<Local, nt::IoStatusBlock> && ::std::is_same_v<Sdk, IO_STATUS_BLOCK>) ||
+          (::std::is_same_v<Local, nt::ObjectAttributes const> && ::std::is_same_v<Sdk, OBJECT_ATTRIBUTES>) ||
+          (::std::is_same_v<Local, win32::SecurityAttributes> && ::std::is_same_v<Sdk, SECURITY_ATTRIBUTES>) ||
+          (::std::is_same_v<Local, win32::Overlapped> && ::std::is_same_v<Sdk, OVERLAPPED>) ||
+          (::std::is_same_v<Local, win32::SymbolInfo> && ::std::is_same_v<Sdk, SYMBOL_INFO>) ||
+          (::std::is_same_v<Local, win32::SymbolInfoW> && ::std::is_same_v<Sdk, SYMBOL_INFOW>) ||
+          (::std::is_same_v<Local, win32::ImageHlpLine64> && ::std::is_same_v<Sdk, IMAGEHLP_LINE64>) ||
+          (::std::is_same_v<Local, win32::ImageHlpLineW64> && ::std::is_same_v<Sdk, IMAGEHLP_LINEW64>) ||
+          (::std::is_same_v<Local, win32::ModLoadData> && ::std::is_same_v<Sdk, MODLOAD_DATA>) ||
+          (::std::is_same_v<Local, win32::ImageHlpModuleW64> && ::std::is_same_v<Sdk, IMAGEHLP_MODULEW64>) ||
+          (::std::is_same_v<Local, win32::Address64> && ::std::is_same_v<Sdk, ADDRESS64>) ||
+          (::std::is_same_v<Local, win32::StackFrame64> && ::std::is_same_v<Sdk, STACKFRAME64>)> {
+    static constexpr bool is_noexcept = false;
+};
+
+template<typename Local, typename Sdk>
+struct MatchesSdkType<Local*, Sdk*> : MatchesSdkType<Local, Sdk> {};
+
+template<typename Local, typename Sdk>
+struct MatchesSdkType<Local const, Sdk const> : MatchesSdkType<Local, Sdk> {};
+
+// The Win32 lock declarations intentionally keep SRWLOCK opaque.
+template<>
+struct MatchesSdkType<void*, SRWLOCK*> : ::std::true_type {};
+
+template<typename LocalReturn, typename SdkReturn, bool LocalNoexcept, bool SdkNoexcept, typename... LocalArgs,
+         typename... SdkArgs>
+struct MatchesSdkType<LocalReturn(WINAPI*)(LocalArgs...) noexcept(LocalNoexcept),
+                      SdkReturn(WINAPI*)(SdkArgs...) noexcept(SdkNoexcept)> {
+    [[nodiscard]]
+    static consteval auto matches() noexcept -> bool {
+        if constexpr (sizeof...(LocalArgs) != sizeof...(SdkArgs)) {
+            return false;
+        }
+        else {
+            return (!SdkNoexcept || LocalNoexcept) && MatchesSdkType<LocalReturn, SdkReturn>::value &&
+                   (MatchesSdkType<LocalArgs, SdkArgs>::value && ...);
+        }
+    }
+
+    static constexpr bool value = matches();
+    static constexpr bool is_noexcept = LocalNoexcept;
+};
+
+// Deduction drops SDK-only attributes such as Clang's noreturn function type
+// attribute, while keeping the calling convention and exception specification.
+// Imports must retain the library's noexcept contract; callbacks may throw.
+template<typename Local, typename SdkReturn, bool SdkNoexcept, typename... SdkArgs>
+[[nodiscard]]
+consteval auto matches_sdk_import(Local, SdkReturn(WINAPI*)(SdkArgs...) noexcept(SdkNoexcept)) noexcept -> bool {
+    using Sdk = SdkReturn(WINAPI*)(SdkArgs...) noexcept(SdkNoexcept);
+    return MatchesSdkType<Local, Sdk>::value && MatchesSdkType<Local, Sdk>::is_noexcept;
+}
+
+} // namespace
+
+// Use platform declarations as the signature oracle. Native APIs absent from
+// those headers do not get a second, hand-written copy of their signature here.
+static_assert(matches_sdk_import(&nt::RtlCaptureStackBackTrace, &::RtlCaptureStackBackTrace));
+static_assert(matches_sdk_import(&nt::NtClose, &::NtClose));
+// User-mode Zw entry points have the same signatures as their Nt counterparts.
+static_assert(matches_sdk_import(&nt::NtCreateFile, &::NtCreateFile));
+static_assert(matches_sdk_import(&nt::ZwCreateFile, &::NtCreateFile));
+    #if defined(__MINGW32__)
+// MinGW exposes this additional native declaration in winternl.h.
+static_assert(matches_sdk_import(&nt::NtFsControlFile, &::NtFsControlFile));
+static_assert(matches_sdk_import(&nt::ZwFsControlFile, &::NtFsControlFile));
+    #endif
+static_assert(matches_sdk_import(&nt::NtDeviceIoControlFile, &::NtDeviceIoControlFile));
+static_assert(matches_sdk_import(&nt::ZwDeviceIoControlFile, &::NtDeviceIoControlFile));
+static_assert(matches_sdk_import(&nt::NtWaitForSingleObject, &::NtWaitForSingleObject));
+static_assert(matches_sdk_import(&nt::RtlInitUnicodeString, &::RtlInitUnicodeString));
+static_assert(MatchesSdkType<nt::IoApcRoutine, PIO_APC_ROUTINE>::value);
+
+static_assert(matches_sdk_import(&win32::LoadLibraryExW, &::LoadLibraryExW));
+static_assert(matches_sdk_import(&win32::GetProcAddress, &::GetProcAddress));
+static_assert(matches_sdk_import(&win32::FreeLibrary, &::FreeLibrary));
+static_assert(matches_sdk_import(&win32::GetLastError, &::GetLastError));
+static_assert(matches_sdk_import(&win32::FormatMessageW, &::FormatMessageW));
+static_assert(matches_sdk_import(&win32::TryAcquireSRWLockExclusive, &::TryAcquireSRWLockExclusive));
+static_assert(matches_sdk_import(&win32::CreateFileW, &::CreateFileW));
+static_assert(matches_sdk_import(&win32::ReadFile, &::ReadFile));
+static_assert(matches_sdk_import(&win32::TerminateProcess, &::TerminateProcess));
+static_assert(matches_sdk_import(&win32::ExitProcess, &::ExitProcess));
+static_assert(matches_sdk_import(&win32::CreateThread, &::CreateThread));
+static_assert(matches_sdk_import(&win32::CreateSemaphoreA, &::CreateSemaphoreA));
+static_assert(matches_sdk_import(&win32::CreateSemaphoreW, &::CreateSemaphoreW));
+static_assert(matches_sdk_import(&win32::ReleaseSemaphore, &::ReleaseSemaphore));
+static_assert(MatchesSdkType<win32::ThreadStartRoutine, LPTHREAD_START_ROUTINE>::value);
+
+static_assert(matches_sdk_import(&win32::SymInitialize, &::SymInitialize));
+static_assert(matches_sdk_import(&win32::SymRefreshModuleList, &::SymRefreshModuleList));
+static_assert(matches_sdk_import(&win32::SymCleanup, &::SymCleanup));
+static_assert(matches_sdk_import(&win32::SymFromAddr, &::SymFromAddr));
+static_assert(matches_sdk_import(&win32::SymGetLineFromAddr64, &::SymGetLineFromAddr64));
+static_assert(matches_sdk_import(&win32::SymSetOptions, &::SymSetOptions));
+static_assert(matches_sdk_import(&win32::SymInitializeW, &::SymInitializeW));
+static_assert(matches_sdk_import(&win32::SymLoadModuleExW, &::SymLoadModuleExW));
+static_assert(matches_sdk_import(&win32::SymGetModuleInfoW64, &::SymGetModuleInfoW64));
+static_assert(matches_sdk_import(&win32::SymEnumSymbolsW, &::SymEnumSymbolsW));
+static_assert(matches_sdk_import(&win32::SymGetLineFromAddrW64, &::SymGetLineFromAddrW64));
+static_assert(matches_sdk_import(&win32::UnDecorateSymbolNameW, &::UnDecorateSymbolNameW));
+static_assert(matches_sdk_import(&win32::StackWalk64, &::StackWalk64));
+static_assert(MatchesSdkType<win32::SymEnumSymbolsCallbackW, PSYM_ENUMERATESYMBOLS_CALLBACKW>::value);
+static_assert(MatchesSdkType<win32::ReadProcessMemoryRoutine64, PREAD_PROCESS_MEMORY_ROUTINE64>::value);
+static_assert(MatchesSdkType<win32::FunctionTableAccessRoutine64, PFUNCTION_TABLE_ACCESS_ROUTINE64>::value);
+static_assert(MatchesSdkType<win32::GetModuleBaseRoutine64, PGET_MODULE_BASE_ROUTINE64>::value);
+static_assert(MatchesSdkType<win32::TranslateAddressRoutine64, PTRANSLATE_ADDRESS_ROUTINE64>::value);
 
 static_assert(::std::is_same_v<nt::Boolean, BOOLEAN>);
 // `pltxt2htm::sys::Handle` is shared by the NT and Win32 layers. Core headers
@@ -308,6 +242,8 @@ static_assert(::std::is_same_v<win32::Procedure, FARPROC>);
 static_assert(::std::is_same_v<win32::Ulong, ULONG>);
 static_assert(::std::is_same_v<win32::Ulong64, ULONG64>);
 static_assert(::std::is_same_v<win32::Uint, UINT>);
+static_assert(sizeof(::std::size_t) == sizeof(SIZE_T));
+static_assert(alignof(::std::size_t) == alignof(SIZE_T));
 static_assert(sizeof(win32::ExceptionRecord) == sizeof(EXCEPTION_RECORD));
 static_assert(alignof(win32::ExceptionRecord) == alignof(EXCEPTION_RECORD));
 static_assert(offsetof(win32::ExceptionRecord, information) == offsetof(EXCEPTION_RECORD, ExceptionInformation));
