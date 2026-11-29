@@ -15,29 +15,17 @@
 #include "details/utils.hh"
 #include "details/parser/frame_context.hh"
 #include "details/parser/parser.hh"
-#include "details/push_macro.hh"
+#include "details/macros/push_contracts.hh"
 
 namespace pltxt2htm {
 
 /**
- * @brief Parse pl-text into an Abstract Syntax Tree (AST)
- * @details This is the main parsing function that converts Physics-Lab text
- *          format into a structured AST that can be processed by other components.
- *          It handles nested structures, various tag types, and Markdown syntax.
- *
- *          The parsing process involves:
- *          - Tokenization of the input text
- *          - Recognition of Physics-Lab-specific tags (&lt;experiment&gt;, &lt;discussion&gt;, etc.)
- *          - Recognition of Unity rich-text tags (&lt;color&gt;, &lt;size&gt;, etc.)
- *          - Markdown syntax parsing (headers, lists, emphasis, etc.)
- *          - HTML tag recognition and processing
- *          - Building a hierarchical AST structure
+ * @brief Parse pl-text into an Abstract Syntax Tree (AST).
  * Contract mode follows PLTXT2HTM_CONTRACTS.
  * @param[in] pltext The Physics-Lab text content to parse
  * @return An AST representing the parsed structure of the input text
  * @retval pltxt2htm::Ast Abstract Syntax Tree containing the parsed structure
- * @note This function uses a stack-based approach to handle nested tag structures
- * @warning The parsing process is recursive and handles complex nested structures
+ * @note Nested structures are processed using an explicit call stack.
  * @see pltxt2htm::details::parse_pltxt for the internal implementation
  */
 [[nodiscard]]
@@ -151,8 +139,7 @@ constexpr auto parse_pltxt(::pltxt2htm::container::U8StringView pltext) noexcept
             continue;
         }
         case ::pltxt2htm::NodeKind::unity_align: {
-            // Same as html_p: advance start_index past the consumed unity_align content, preserving
-            // the Textalign read from the frame top before the recursive parse popped it.
+            // Advance past the parsed content; alignment was captured before the subparser popped its frame.
             start_index += consumed_bytes;
             auto const unity_align_value = opt_unity_align.value();
             result.push_back(::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::UnityAlign>(::std::move(subast),
@@ -160,8 +147,7 @@ constexpr auto parse_pltxt(::pltxt2htm::container::U8StringView pltext) noexcept
             continue;
         }
         case ::pltxt2htm::NodeKind::unity_margin: {
-            // Same as unity_align: advance start_index past the consumed unity_margin content, preserving
-            // the left/right margins read from the frame top before the recursive parse popped it.
+            // Advance past the parsed content; margins were captured before the subparser popped its frame.
             start_index += consumed_bytes;
             auto const unity_margin_info = opt_unity_margin.value();
             result.push_back(::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::UnityMargin>(
@@ -169,8 +155,7 @@ constexpr auto parse_pltxt(::pltxt2htm::container::U8StringView pltext) noexcept
             continue;
         }
         case ::pltxt2htm::NodeKind::html_div: {
-            // Same as unity_margin: advance start_index past the consumed html_div content, preserving
-            // the left/right margins read from the frame top before the recursive parse popped it.
+            // Advance past the parsed content; margins were captured before the subparser popped its frame.
             start_index += consumed_bytes;
             auto const margins_info = opt_html_div.value();
             result.push_back(::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::HtmlDiv>(
@@ -178,44 +163,36 @@ constexpr auto parse_pltxt(::pltxt2htm::container::U8StringView pltext) noexcept
             continue;
         }
         case ::pltxt2htm::NodeKind::html_h1: {
-            // Same as html_p: advance start_index past the consumed html_h1 content.
             start_index += consumed_bytes;
             result.push_back(::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::HtmlH1>(::std::move(subast)));
             continue;
         }
         case ::pltxt2htm::NodeKind::html_h2: {
-            // Same as html_p: advance start_index past the consumed html_h2 content.
             start_index += consumed_bytes;
             result.push_back(::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::HtmlH2>(::std::move(subast)));
             continue;
         }
         case ::pltxt2htm::NodeKind::html_h3: {
-            // Same as html_p: advance start_index past the consumed html_h3 content.
             start_index += consumed_bytes;
             result.push_back(::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::HtmlH3>(::std::move(subast)));
             continue;
         }
         case ::pltxt2htm::NodeKind::html_h4: {
-            // Same as html_p: advance start_index past the consumed html_h4 content.
             start_index += consumed_bytes;
             result.push_back(::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::HtmlH4>(::std::move(subast)));
             continue;
         }
         case ::pltxt2htm::NodeKind::html_h5: {
-            // Same as html_p: advance start_index past the consumed html_h5 content.
             start_index += consumed_bytes;
             result.push_back(::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::HtmlH5>(::std::move(subast)));
             continue;
         }
         case ::pltxt2htm::NodeKind::html_h6: {
-            // Same as html_p: advance start_index past the consumed html_h6 content.
             start_index += consumed_bytes;
             result.push_back(::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::HtmlH6>(::std::move(subast)));
             continue;
         }
         case ::pltxt2htm::NodeKind::html_blockquote: {
-            // Same as html_p: advance start_index past the consumed html_blockquote content so the
-            // remaining text handler doesn't re-process it.
             start_index += consumed_bytes;
             result.push_back(
                 ::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::HtmlBlockquote>(::std::move(subast)));
@@ -245,4 +222,4 @@ constexpr auto parse_pltxt(::pltxt2htm::container::U8StringView pltext) noexcept
 
 } // namespace pltxt2htm
 
-#include "details/pop_macro.hh"
+#include "details/macros/pop_contracts.hh"

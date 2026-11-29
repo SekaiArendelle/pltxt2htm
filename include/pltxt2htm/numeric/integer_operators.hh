@@ -9,7 +9,7 @@
 #include <concepts>
 #include <type_traits>
 
-#include "../details/push_macro.hh"
+#include "../details/macros/push_contracts.hh"
 
 namespace pltxt2htm::numeric {
 
@@ -73,4 +73,4 @@ constexpr auto shift_count(T const& count, unsigned const width) noexcept -> uns
 
 } // namespace pltxt2htm::numeric
 
-#include "../details/pop_macro.hh"
+#include "../details/macros/pop_contracts.hh"

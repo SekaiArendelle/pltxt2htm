@@ -117,7 +117,7 @@ Follow the existing low-runtime, cross-platform style used in core headers:
   - Files under `include/pltxt2htm/` must contain only ASCII characters.
   - Represent non-ASCII characters in string and character literals with universal character names such as `\uXXXX` or `\UXXXXXXXX`.
 - **Use relative paths for internal includes:**
-  - In files under `include/pltxt2htm/`, include other `pltxt2htm` headers with quoted paths relative to the including file, for example `#include "../details/contracts.hh"`; do not use project-root angle-bracket includes such as `#include <pltxt2htm/details/push_macro.hh>` there.
+  - In files under `include/pltxt2htm/`, include other `pltxt2htm` headers with quoted paths relative to the including file, for example `#include "../details/contracts.hh"`; do not use project-root angle-bracket includes such as `#include <pltxt2htm/details/macros/push_contracts.hh>` there.
   - Continue to use angle brackets for standard-library and external dependency headers.
 - **Do not name lambdas:**
   - Never write `auto name = [](...) { ... };` and call by name later.
@@ -168,7 +168,8 @@ Follow the existing low-runtime, cross-platform style used in core headers:
   - Do not introduce new macros for regular logic, constants, or API design.
   - Prefer `constexpr`/`consteval` functions and templates.
   - Keep macro usage only for tightly scoped compatibility/assertion infrastructure when unavoidable.
-  - When using `push_macro.hh`, include it after all other headers and pair it with `pop_macro.hh` after the macro-dependent code.
+  - Scoped macro facilities live under `details/macros/` as repeatable `push_*.hh` / `pop_*.hh` pairs without include guards or `#pragma once`. Each pair saves and restores only its own macros; restore nested scopes in reverse order.
+  - Include `push_contracts.hh` after ordinary dependency headers and pair it with `pop_contracts.hh` after the macro-dependent code. `push_features.hh` and `push_macro_hygiene.hh` have no header dependencies; place their pairs around the code or includes they need to cover.
 - **Forbid `volatile` and `register`:**
   - Do not introduce `volatile` or `register` in new code.
 - **Prefer C++23 deducing-`this`:**
