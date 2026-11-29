@@ -77,6 +77,31 @@ using ::pltxt2htm::numeric::DivisionResult;
 using ::pltxt2htm::numeric::divide;
 using ::pltxt2htm::numeric::pow;
 
+// Namespace-scope operator templates must also be reachable to importing translation units.
+using ::pltxt2htm::numeric::operator+;
+using ::pltxt2htm::numeric::operator-;
+using ::pltxt2htm::numeric::operator/;
+using ::pltxt2htm::numeric::operator%;
+using ::pltxt2htm::numeric::operator&;
+using ::pltxt2htm::numeric::operator|;
+using ::pltxt2htm::numeric::operator^;
+using ::pltxt2htm::numeric::operator==;
+using ::pltxt2htm::numeric::operator<=>;
+using ::pltxt2htm::numeric::operator<<;
+using ::pltxt2htm::numeric::operator>>;
+using ::pltxt2htm::numeric::operator+=;
+using ::pltxt2htm::numeric::operator-=;
+using ::pltxt2htm::numeric::operator*=;
+using ::pltxt2htm::numeric::operator/=;
+using ::pltxt2htm::numeric::operator%=;
+using ::pltxt2htm::numeric::operator&=;
+using ::pltxt2htm::numeric::operator|=;
+using ::pltxt2htm::numeric::operator^=;
+using ::pltxt2htm::numeric::operator<<=;
+using ::pltxt2htm::numeric::operator>>=;
+using ::pltxt2htm::numeric::operator++;
+using ::pltxt2htm::numeric::operator--;
+
 } // namespace numeric
 
 // exported nodes

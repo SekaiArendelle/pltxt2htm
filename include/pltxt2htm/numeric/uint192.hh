@@ -32,19 +32,11 @@ namespace details {
 
 /**
  * @brief Targets the explicit UInt192 conversion accepts.
- * @details Unsigned integer types (including the native 128-bit type when available), plus
+ * @details Integer types (including the native 128-bit types when available), plus
  *          UInt128 on every target.
  */
 template<typename T>
-concept unsigned_conversion_target = unsigned_integer<T> || ::std::same_as<T, UInt128>;
-
-/**
- * @brief Integer operands the UInt192 arithmetic operators accept.
- * @details Standard integer types plus the two extended-width types. Signed operands are
- *          sign-extended to 192 bits, so arithmetic follows modulo 2^192.
- */
-template<typename T>
-concept integer_operand = integer<T> || ::std::same_as<T, UInt192> || ::std::same_as<T, UInt128>;
+concept integer_conversion_target = integer<T> || ::std::same_as<T, UInt128>;
 
 } // namespace details
 
@@ -66,6 +58,15 @@ class UInt192 {
 
 public:
     constexpr UInt192() noexcept = default;
+
+    // Keep copy/move implicit and trivial, as in UInt128.
+    template<details::integer_operand T>
+    constexpr auto operator=(this UInt192& self, T const& value) noexcept -> UInt192&
+        requires (!::std::same_as<T, UInt192>)
+    {
+        self = UInt192{value};
+        return self;
+    }
 
     /// Constructs a value from an unsigned integer; the conversion is lossless and implicit.
     template<typename T>
@@ -93,11 +94,11 @@ public:
         }
     }
 
-    /// Explicit conversion to an unsigned integer-like target.
+    /// Explicit conversion to an integer-like target.
     /// @details `bool` reports whether the value is non-zero. Targets up to 64 bits keep the low
     /// bits and truncate; a 128-bit target keeps the low 128 bits. Conversions are explicit, so
     /// narrowing never happens implicitly.
-    template<details::unsigned_conversion_target T>
+    template<details::integer_conversion_target T>
     [[nodiscard]]
     constexpr explicit operator T(this UInt192 const& self) noexcept {
         if constexpr (::std::same_as<T, bool>) {
@@ -111,7 +112,7 @@ public:
         }
         else {
             static_assert(sizeof(T) == 16, "UInt192 converts to at most 128 bits");
-            return (static_cast<T>(self.middle_limb) << 64) | static_cast<T>(self.low_limb);
+            return static_cast<T>((UInt128{self.middle_limb} << 64) | UInt128{self.low_limb});
         }
     }
 
@@ -143,6 +144,21 @@ private:
         return ((self.high_limb >> bit_index) & ::std::uint64_t{1}) != 0;
     }
 
+    [[nodiscard]]
+    friend constexpr auto operator+(UInt192 const& self) noexcept -> UInt192 {
+        return self;
+    }
+
+    [[nodiscard]]
+    friend constexpr auto operator-(UInt192 const& self) noexcept -> UInt192 {
+        return UInt192{} - self;
+    }
+
+    [[nodiscard]]
+    friend constexpr auto operator~(UInt192 const& self) noexcept -> UInt192 {
+        return UInt192{~self.low_limb, ~self.middle_limb, ~self.high_limb};
+    }
+
     /// Adds two values modulo 2^192.
     [[nodiscard]]
     friend constexpr auto operator+(UInt192 const& self, UInt192 const& other) noexcept -> UInt192 {
@@ -154,15 +170,6 @@ private:
         ::std::uint64_t const carry_adjusted = middle_adjusted < carry_low ? 1 : 0;
         auto const high = self.high_limb + other.high_limb + carry_middle + carry_adjusted;
         return UInt192{low, middle_adjusted, high};
-    }
-
-    /// Adds an integer operand, sign-extending it when signed.
-    template<details::integer_operand L, details::integer_operand R>
-    [[nodiscard]]
-    friend constexpr auto operator+(L const& left, R const& right) noexcept -> UInt192
-        requires (::std::same_as<L, UInt192> || ::std::same_as<R, UInt192>)
-    {
-        return UInt192{left} + UInt192{right};
     }
 
     /// Subtracts two values modulo 2^192.
@@ -178,29 +185,11 @@ private:
         return UInt192{low, middle_adjusted, high};
     }
 
-    /// Subtracts an integer operand, sign-extending it when signed.
-    template<details::integer_operand L, details::integer_operand R>
-    [[nodiscard]]
-    friend constexpr auto operator-(L const& left, R const& right) noexcept -> UInt192
-        requires (::std::same_as<L, UInt192> || ::std::same_as<R, UInt192>)
-    {
-        return UInt192{left} - UInt192{right};
-    }
-
     /// Bitwise OR, used to assemble multi-limb values from shifted 64-bit parts.
     [[nodiscard]]
     friend constexpr auto operator|(UInt192 const& self, UInt192 const& other) noexcept -> UInt192 {
         return UInt192{self.low_limb | other.low_limb, self.middle_limb | other.middle_limb,
                        self.high_limb | other.high_limb};
-    }
-
-    /// Bitwise OR with an integer operand.
-    template<details::integer_operand L, details::integer_operand R>
-    [[nodiscard]]
-    friend constexpr auto operator|(L const& left, R const& right) noexcept -> UInt192
-        requires (::std::same_as<L, UInt192> || ::std::same_as<R, UInt192>)
-    {
-        return UInt192{left} | UInt192{right};
     }
 
     /// Bitwise AND.
@@ -210,13 +199,10 @@ private:
                        self.high_limb & other.high_limb};
     }
 
-    /// Bitwise AND with an integer operand.
-    template<details::integer_operand L, details::integer_operand R>
     [[nodiscard]]
-    friend constexpr auto operator&(L const& left, R const& right) noexcept -> UInt192
-        requires (::std::same_as<L, UInt192> || ::std::same_as<R, UInt192>)
-    {
-        return UInt192{left} & UInt192{right};
+    friend constexpr auto operator^(UInt192 const& self, UInt192 const& other) noexcept -> UInt192 {
+        return UInt192{self.low_limb ^ other.low_limb, self.middle_limb ^ other.middle_limb,
+                       self.high_limb ^ other.high_limb};
     }
 
     /// Multiplies by a 64-bit factor, keeping the low 192 bits.
@@ -324,20 +310,21 @@ private:
     [[nodiscard]]
     static constexpr auto divide_impl(UInt192 const numerator, UInt192 const divisor, UInt192& remainder) noexcept
         -> UInt192 {
+        pltxt2htm_assert(static_cast<bool>(divisor), u8"division by zero");
         auto const bits = static_cast<unsigned>(bit_width_impl(numerator));
         auto quotient = UInt192{};
         remainder = UInt192{};
         auto const limbs = (bits + 63) / 64;
         for (unsigned limb_offset{}; limb_offset < limbs; ++limb_offset) {
             auto const limb_index = limbs - 1 - limb_offset;
-            auto const limb = static_cast<::std::uint64_t>(numerator >> (limb_index * 64));
+            auto const limb = static_cast<::std::uint64_t>(numerator.shift_right(limb_index * 64));
             auto const limb_bits = (limb_offset == 0) ? (bits - limb_index * 64) : 64;
             for (unsigned bit = limb_bits; bit-- > 0;) {
                 bool const set = ((limb >> bit) & 1) != 0;
-                remainder = (remainder << 1) + UInt192{static_cast<::std::uint64_t>(set ? 1u : 0u)};
+                remainder = remainder.shift_left(1) + UInt192{static_cast<::std::uint64_t>(set ? 1u : 0u)};
                 if (remainder >= divisor) {
                     remainder = remainder - divisor;
-                    quotient = quotient + (UInt192{1} << (limb_index * 64 + bit));
+                    quotient = quotient + UInt192{1}.shift_left(limb_index * 64 + bit);
                 }
             }
         }
@@ -346,13 +333,9 @@ private:
 
     /// Unsigned remainder without computing the quotient.
     /// @pre the divisor is non-zero.
-    template<details::integer_operand L, details::integer_operand R>
     [[nodiscard]]
-    friend constexpr auto operator%(L const& left, R const& right) noexcept -> UInt192
-        requires (::std::same_as<L, UInt192> || ::std::same_as<R, UInt192>)
-    {
-        auto const self = UInt192{left};
-        auto const divisor = UInt192{right};
+    friend constexpr auto operator%(UInt192 const& self, UInt192 const& divisor) noexcept -> UInt192 {
+        pltxt2htm_assert(static_cast<bool>(divisor), u8"division by zero");
         if (self < divisor) {
             return self;
         }
@@ -364,7 +347,7 @@ private:
 
         auto remainder = self;
         auto shift = static_cast<unsigned>(bit_width_impl(self) - bit_width_impl(divisor));
-        auto shifted_divisor = divisor << shift;
+        auto shifted_divisor = divisor.shift_left(shift);
         while (true) {
             if (remainder >= shifted_divisor) {
                 remainder = remainder - shifted_divisor;
@@ -372,28 +355,24 @@ private:
             if (shift == 0) {
                 break;
             }
-            shifted_divisor = shifted_divisor >> 1;
+            shifted_divisor = shifted_divisor.shift_right(1);
             --shift;
         }
         return remainder;
     }
 
     /// Unsigned division; the divisor is non-zero.
-    template<details::integer_operand L, details::integer_operand R>
     [[nodiscard]]
-    friend constexpr auto operator/(L const& left, R const& right) noexcept -> UInt192
-        requires (::std::same_as<L, UInt192> || ::std::same_as<R, UInt192>)
-    {
+    friend constexpr auto operator/(UInt192 const& self, UInt192 const& divisor) noexcept -> UInt192 {
         auto remainder = UInt192{};
-        return UInt192::divide_impl(UInt192{left}, UInt192{right}, remainder);
+        return UInt192::divide_impl(self, divisor, remainder);
     }
 
     friend constexpr auto divide(UInt192 const numerator, UInt192 const divisor) noexcept -> DivisionResult;
 
-public:
-    /// Shifts left, discarding bits that leave the type.
+    /// Storage-level shifts take an already validated, non-negative count.
     [[nodiscard]]
-    constexpr auto operator<<(this UInt192 const& self, unsigned const count) noexcept -> UInt192 {
+    constexpr auto shift_left(this UInt192 const& self, unsigned const count) noexcept -> UInt192 {
         if (count >= 192) {
             return UInt192{};
         }
@@ -417,9 +396,8 @@ public:
         return UInt192{result[0], result[1], result[2]};
     }
 
-    /// Shifts right, discarding the bits shifted out.
     [[nodiscard]]
-    constexpr auto operator>>(this UInt192 const& self, unsigned const count) noexcept -> UInt192 {
+    constexpr auto shift_right(this UInt192 const& self, unsigned const count) noexcept -> UInt192 {
         if (count >= 192) {
             return UInt192{};
         }
@@ -440,6 +418,21 @@ public:
             }
         }
         return UInt192{result[0], result[1], result[2]};
+    }
+
+public:
+    /// Shifts left by a non-negative count; counts of 192 or more produce zero.
+    template<details::integer_operand T>
+    [[nodiscard]]
+    constexpr auto operator<<(this UInt192 const& self, T const& count) noexcept -> UInt192 {
+        return self.shift_left(details::shift_count(count, 192));
+    }
+
+    /// Logical right shift by a non-negative count; counts of 192 or more produce zero.
+    template<details::integer_operand T>
+    [[nodiscard]]
+    constexpr auto operator>>(this UInt192 const& self, T const& count) noexcept -> UInt192 {
+        return self.shift_right(details::shift_count(count, 192));
     }
 
     [[nodiscard]]

@@ -3,51 +3,27 @@
  * @brief 128-bit unsigned integer used by the exact decimal helpers.
  * @details `UInt128` has the same class interface on every target. It uses the compiler's native
  *          128-bit unsigned type internally when available and two 64-bit limbs otherwise.
- *          It implements the integer construction, arithmetic, shifts, and explicit unsigned
- *          conversions needed by the exact decimal code.
+ *          Integer operators use modulo 2^128 arithmetic and accept signed and unsigned integer
+ *          operands. Integer conversions are explicit.
  */
 
 #pragma once
 
 #include <bit>
+#include <compare>
 #include <concepts>
 #include <cstddef>
 #include <cstdint>
 
+#include "integer_operators.hh"
 #include "../details/push_macro.hh"
 
 namespace pltxt2htm::numeric {
 
-namespace details {
-
-#if defined(__SIZEOF_INT128__)
-// Name the compiler extensions once without pedantic warnings. Some standard libraries do not
-// classify these types as integral, so the operand concepts include them explicitly.
-__extension__ using NativeUInt128 = unsigned __int128;
-__extension__ using NativeInt128 = __int128;
-
-template<typename T>
-concept unsigned_integer = ::std::unsigned_integral<T> || ::std::same_as<T, NativeUInt128>;
-
-template<typename T>
-concept signed_integer = ::std::signed_integral<T> || ::std::same_as<T, NativeInt128>;
-#else
-template<typename T>
-concept unsigned_integer = ::std::unsigned_integral<T>;
-
-template<typename T>
-concept signed_integer = ::std::signed_integral<T>;
-#endif
-
-template<typename T>
-concept integer = unsigned_integer<T> || signed_integer<T>;
-
-} // namespace details
-
 /**
  * @brief A 128-bit unsigned integer with unsigned (modulo 2^128) arithmetic.
  * @details Unsigned construction is implicit, signed construction is explicit and sign-extending,
- *          and conversions to unsigned integers are explicit. Default construction produces zero;
+ *          and integer conversions are explicit. Default construction produces zero; non-negative
  *          shifts by 128 bits or more also produce zero, independently of the storage backend.
  */
 class UInt128 {
@@ -89,6 +65,17 @@ class UInt128 {
 public:
     constexpr UInt128() noexcept = default;
 
+    // Keep copy/move implicit and trivial. Some Clang versions miscompile defaulted
+    // explicit-object assignment; the integer assignment overload is not a special member.
+    /// Assigns an integer, retaining the low 128 bits after sign extension when signed.
+    template<details::integer_operand T>
+    constexpr auto operator=(this UInt128& self, T const& value) noexcept -> UInt128&
+        requires (!::std::same_as<T, UInt128>)
+    {
+        self = static_cast<UInt128>(value);
+        return self;
+    }
+
     /// Constructs a value from an unsigned integer; the conversion is lossless and implicit.
     template<details::unsigned_integer T>
     constexpr UInt128(T const input) noexcept {
@@ -118,10 +105,10 @@ public:
 #endif
     }
 
-    /// Explicit conversion to an unsigned integer target.
+    /// Explicit conversion to an integer target.
     /// @details `bool` reports whether the value is non-zero; other targets keep the low bits and
     /// truncate. Conversion to the native unsigned 128-bit type is lossless when it is available.
-    template<details::unsigned_integer T>
+    template<details::integer T>
     [[nodiscard]]
     constexpr explicit operator T(this UInt128 const& self) noexcept {
 #if defined(__SIZEOF_INT128__)
@@ -134,6 +121,21 @@ public:
             static_assert(sizeof(T) <= 8, "the portable UInt128 converts to at most 64 bits");
             return static_cast<T>(self.low_limb);
         }
+#endif
+    }
+
+    [[nodiscard]]
+    constexpr auto operator==(this UInt128 const&, UInt128 const&) noexcept -> bool = default;
+
+    [[nodiscard]]
+    constexpr auto operator<=>(this UInt128 const& self, UInt128 const& other) noexcept -> ::std::strong_ordering {
+#if defined(__SIZEOF_INT128__)
+        return self.native_value <=> other.native_value;
+#else
+        if (self.high_limb != other.high_limb) {
+            return self.high_limb <=> other.high_limb;
+        }
+        return self.low_limb <=> other.low_limb;
 #endif
     }
 
@@ -180,6 +182,25 @@ private:
 #endif
     }
 
+    [[nodiscard]]
+    friend constexpr auto operator+(UInt128 const& self) noexcept -> UInt128 {
+        return self;
+    }
+
+    [[nodiscard]]
+    friend constexpr auto operator-(UInt128 const& self) noexcept -> UInt128 {
+        return UInt128{} - self;
+    }
+
+    [[nodiscard]]
+    friend constexpr auto operator~(UInt128 const& self) noexcept -> UInt128 {
+#if defined(__SIZEOF_INT128__)
+        return UInt128{~self.native_value};
+#else
+        return UInt128{~self.low_limb, ~self.high_limb};
+#endif
+    }
+
     /// Adds two values modulo 2^128.
     [[nodiscard]]
     friend constexpr auto operator+(UInt128 const& self, UInt128 const& other) noexcept -> UInt128 {
@@ -203,6 +224,33 @@ private:
         ::std::uint64_t const borrow = self.low_limb < other.low_limb ? 1 : 0;
         auto const high = self.high_limb - other.high_limb - borrow;
         return UInt128{low, high};
+#endif
+    }
+
+    [[nodiscard]]
+    friend constexpr auto operator&(UInt128 const& self, UInt128 const& other) noexcept -> UInt128 {
+#if defined(__SIZEOF_INT128__)
+        return UInt128{self.native_value & other.native_value};
+#else
+        return UInt128{self.low_limb & other.low_limb, self.high_limb & other.high_limb};
+#endif
+    }
+
+    [[nodiscard]]
+    friend constexpr auto operator|(UInt128 const& self, UInt128 const& other) noexcept -> UInt128 {
+#if defined(__SIZEOF_INT128__)
+        return UInt128{self.native_value | other.native_value};
+#else
+        return UInt128{self.low_limb | other.low_limb, self.high_limb | other.high_limb};
+#endif
+    }
+
+    [[nodiscard]]
+    friend constexpr auto operator^(UInt128 const& self, UInt128 const& other) noexcept -> UInt128 {
+#if defined(__SIZEOF_INT128__)
+        return UInt128{self.native_value ^ other.native_value};
+#else
+        return UInt128{self.low_limb ^ other.low_limb, self.high_limb ^ other.high_limb};
 #endif
     }
 
@@ -262,10 +310,54 @@ private:
         return value * factor;
     }
 
-public:
-    /// Shifts left, discarding the bits shifted out. Counts of 128 or more produce zero.
+    /// Aligned division also supports native storage without compiler-runtime division helpers.
     [[nodiscard]]
-    constexpr auto operator<<(this UInt128 const& self, unsigned const count) noexcept -> UInt128 {
+    static constexpr auto divide_impl(UInt128 numerator, UInt128 const divisor, UInt128& remainder) noexcept
+        -> UInt128 {
+        pltxt2htm_assert(static_cast<bool>(divisor), u8"division by zero");
+#if defined(__SIZEOF_INT128__) && !defined(_MSC_VER)
+        remainder = UInt128{numerator.native_value % divisor.native_value};
+        return UInt128{numerator.native_value / divisor.native_value};
+#else
+        auto quotient = UInt128{};
+        if (numerator < divisor) {
+            remainder = numerator;
+            return quotient;
+        }
+        auto shift = static_cast<unsigned>(bit_width_impl(numerator) - bit_width_impl(divisor));
+        auto shifted_divisor = divisor.shift_left(shift);
+        while (true) {
+            if (numerator >= shifted_divisor) {
+                numerator = numerator - shifted_divisor;
+                quotient = quotient | UInt128{1u}.shift_left(shift);
+            }
+            if (shift == 0) {
+                break;
+            }
+            shifted_divisor = shifted_divisor.shift_right(1);
+            --shift;
+        }
+        remainder = numerator;
+        return quotient;
+#endif
+    }
+
+    [[nodiscard]]
+    friend constexpr auto operator/(UInt128 const& numerator, UInt128 const& divisor) noexcept -> UInt128 {
+        auto remainder = UInt128{};
+        return UInt128::divide_impl(numerator, divisor, remainder);
+    }
+
+    [[nodiscard]]
+    friend constexpr auto operator%(UInt128 const& numerator, UInt128 const& divisor) noexcept -> UInt128 {
+        auto remainder = UInt128{};
+        [[maybe_unused]] auto const quotient = UInt128::divide_impl(numerator, divisor, remainder);
+        return remainder;
+    }
+
+    /// Storage-level shifts take an already validated, non-negative count.
+    [[nodiscard]]
+    constexpr auto shift_left(this UInt128 const& self, unsigned const count) noexcept -> UInt128 {
         if (count == 0) {
             return self;
         }
@@ -282,9 +374,8 @@ public:
 #endif
     }
 
-    /// Logical right shift. Counts of 128 or more produce zero.
     [[nodiscard]]
-    constexpr auto operator>>(this UInt128 const& self, unsigned const count) noexcept -> UInt128 {
+    constexpr auto shift_right(this UInt128 const& self, unsigned const count) noexcept -> UInt128 {
         if (count == 0) {
             return self;
         }
@@ -302,6 +393,21 @@ public:
         }
         return UInt128{self.high_limb >> bit_shift, 0};
 #endif
+    }
+
+public:
+    /// Shifts left by a non-negative count; counts of 128 or more produce zero.
+    template<details::integer_operand T>
+    [[nodiscard]]
+    constexpr auto operator<<(this UInt128 const& self, T const& count) noexcept -> UInt128 {
+        return self.shift_left(details::shift_count(count, 128));
+    }
+
+    /// Logical right shift by a non-negative count; counts of 128 or more produce zero.
+    template<details::integer_operand T>
+    [[nodiscard]]
+    constexpr auto operator>>(this UInt128 const& self, T const& count) noexcept -> UInt128 {
+        return self.shift_right(details::shift_count(count, 128));
     }
 };
 
