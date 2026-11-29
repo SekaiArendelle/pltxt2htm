@@ -1,10 +1,6 @@
 /**
  * @file optimizer.hh
- * @brief AST optimizer for pltxt2htm
- * @details Provides AST optimization functionality to simplify and optimize
- *          the Abstract Syntax Tree before HTML generation. This includes
- *          removing redundant tags, merging adjacent text nodes, and other
- *          optimizations to produce cleaner HTML output.
+ * @brief AST optimizer for pltxt2htm.
  */
 
 #pragma once
@@ -503,29 +499,12 @@ public:
 } // namespace details
 
 /**
- * @brief Optimize an Abstract Syntax Tree (AST)
- * @details This function performs various optimizations on the AST to produce
- *          cleaner and more efficient HTML output. The optimization process
- *          traverses the entire AST and applies multiple optimization rules.
- *
- *          Key optimizations performed:
- *          - **Redundant tag removal**: Nested tags of the same type with identical
- *            attributes are merged (e.g., &lt;color=red&gt;&lt;color=blue&gt;text&lt;/color&gt;&lt;/color&gt;
- *            becomes &lt;color=blue&gt;text&lt;/color&gt;)
- *          - **Empty tag elimination**: Tags with empty content are removed entirely
- *          - **Group node merging**: Adjacent group nodes are combined when possible
- *          - **Nested tag flattening**: Deeply nested structures are simplified
- *          - **Whitespace normalization**: Excessive whitespace around line breaks is trimmed
- *
- *          The optimization uses a manual stack-based approach to handle deeply nested
- *          structures without risking stack overflow.
+ * @brief Optimize an Abstract Syntax Tree (AST) in place.
+ * @details Removes empty tags, merges adjacent group nodes, and flattens nested formatting when
+ *          the effective attributes are preserved. For overriding tags such as nested color tags,
+ *          the inner value takes precedence over the outer value.
  * Contract mode follows PLTXT2HTM_CONTRACTS.
  * @param[in,out] ast_init The AST to optimize (modified in-place)
- * @note This function modifies the input AST directly - the original structure is lost
- * @warning The optimization process is recursive and uses manual stack management
- *          to avoid stack overflow with deeply nested structures
- * @warning Some optimizations may change the semantic meaning of the output
- * @see pltxt2htm::details::OptimizerContext for the optimization context structure
  */
 constexpr void optimize_ast(::pltxt2htm::Ast& ast_init) noexcept {
     ::pltxt2htm::details::CallStack<::pltxt2htm::details::OptimizerFrame<typename ::pltxt2htm::Ast::iterator>>
