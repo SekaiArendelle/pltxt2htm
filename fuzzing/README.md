@@ -29,13 +29,16 @@ Targets:
 ## Usage (pixi tasks)
 
 All orchestration lives in the `fuzzing` tasks of the `clang` environment in
-the root `pixi.toml`; builds are incremental.
+the root `pixi.toml`; builds are incremental. The `fuzzing-all` task also uses
+Python from the `scripts` environment to launch the background processes.
 
 ```sh
 pixi run -e clang fuzzing common_parser # run until Ctrl-C
 pixi run -e clang fuzzing common_parser "" "-max_total_time=600" # 10 minutes, no sanitizer
 pixi run -e clang fuzzing common_parser address "-jobs=8 -workers=8" # 8 parallel workers
 pixi run -e clang fuzzing common_parser address,undefined # multi-sanitizer build
+pixi run -e clang fuzzing-all # launch all four targets in the background with ASan
+pixi run -e clang fuzzing-all address,undefined "-max_total_time=600" # stop after 10 minutes
 ```
 
 Arguments are positional: `fuzzing <target> [sanitizer] [fuzzer_args]`, where
@@ -44,15 +47,23 @@ verbatim to `-fsanitize=` - `address`, `undefined`, `memory` - and
 `fuzzer_args` is passed through to libFuzzer verbatim (shell-expanded, so
 values containing `*` or `?` are glob-expanded by the task shell).
 
+`fuzzing-all [sanitizer] [fuzzer_args]` defaults to `address` and starts one
+detached process per target, then returns immediately after launching them.
+It prints each process's PID and log path under `fuzzing/logs/all-<session>/`.
+Each target has its own scratch directory there for `-jobs`/`-workers` logs.
+Stop a process using its printed PID (`kill <pid>` on Linux/macOS or
+`Stop-Process -Id <pid>` in PowerShell). When using `-jobs`/`-workers`, stop
+the whole process group on Linux/macOS with `kill -- -<pid>`, or the process
+tree on Windows with `taskkill /PID <pid> /T /F`.
+
 Notes:
 
 - Requires clang (libFuzzer is incompatible with other compilers here). The
   `memory` sanitizer additionally needs instrumented dependencies.
 - Windows works with the pixi clang (targeting MSVC) only with the `address`
   or `address,undefined` sanitizer argument.
-- Long unattended sessions should run inside a terminal multiplexer or
-  container rather than being daemonized - the crash artifacts and corpus
-  updates are the valuable output, not a detached process.
+- Background runs keep their output in the printed log files; corpus updates
+  and crash artifacts use the same directories as single-target runs.
 
 New coverage units are written into the gitignored `fuzzing/corpus/<target>/`
 and never touch git; the checked-in `fuzzing/seeds/<target>/` is loaded as a
@@ -78,4 +89,3 @@ The artifact lands in `fuzzing/artifacts/` as `<target>-crash-<sha1>` (also
 file to the target. Once the bug is fixed, move the minimized input into
 `fuzzing/seeds/<target>/` and add a regression test under `tests/src/syntax/`
 so future fuzzing and test runs both cover it.
-
