@@ -1219,12 +1219,12 @@ constexpr auto try_parse_align_tag(::pltxt2htm::container::U8StringView pltext) 
         ::pltxt2htm::TextAlign align;
     };
 
-    constexpr AlignCandidate candidates[]{
+    constexpr ::pltxt2htm::container::Array<AlignCandidate, 4> candidates{{
         {.keyword = u8"justified", .align = ::pltxt2htm::TextAlign::justify},
         {.keyword = u8"left", .align = ::pltxt2htm::TextAlign::left},
         {.keyword = u8"center", .align = ::pltxt2htm::TextAlign::center},
         {.keyword = u8"right", .align = ::pltxt2htm::TextAlign::right},
-    };
+    }};
     bool matched{false};
     for (auto const& candidate : candidates) {
         auto const keyword = candidate.keyword;
