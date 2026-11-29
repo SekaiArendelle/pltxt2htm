@@ -23,7 +23,7 @@
 #include "frame_context.hh"
 #include "non_nestable_tag.hh"
 #include "try_parse.hh"
-#include "../push_macro.hh"
+#include "../macros/push_contracts.hh"
 
 namespace pltxt2htm::details {
 
@@ -2749,4 +2749,4 @@ entry:
 
 } // namespace pltxt2htm::details
 
-#include "../pop_macro.hh"
+#include "../macros/pop_contracts.hh"

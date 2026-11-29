@@ -15,7 +15,7 @@
 #include "../utils.hh"
 #include "../../ast/vertical_align_value.hh"
 #include "../contracts.hh"
-#include "../push_macro.hh"
+#include "../macros/push_contracts.hh"
 
 namespace pltxt2htm::details {
 
@@ -623,4 +623,4 @@ entry:
 
 } // namespace pltxt2htm::details
 
-#include "../pop_macro.hh"
+#include "../macros/pop_contracts.hh"

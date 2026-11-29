@@ -5,12 +5,7 @@
 #include <pltxt2htm/details/utils.hh>
 #include "precompile.hh"
 
-// windows.h defines min and max as function-like macros, which would expand
-// inside std::numeric_limits<...>::max(). Keep them undefined in this file.
-#pragma push_macro("min")
-#pragma push_macro("max")
-#undef min
-#undef max
+#include <pltxt2htm/details/macros/push_min_max.hh>
 
 namespace {
 
@@ -227,5 +222,4 @@ int main() noexcept {
     return 0;
 }
 
-#pragma pop_macro("max")
-#pragma pop_macro("min")
+#include <pltxt2htm/details/macros/pop_min_max.hh>

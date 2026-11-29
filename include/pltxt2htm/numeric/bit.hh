@@ -11,7 +11,7 @@
 #include <type_traits>
 
 #include "uint192.hh"
-#include "../details/push_macro.hh"
+#include "../details/macros/push_contracts.hh"
 
 namespace pltxt2htm::numeric {
 
@@ -132,4 +132,4 @@ constexpr auto bittest(T const value, ::std::size_t const index) noexcept -> boo
 
 } // namespace pltxt2htm::numeric
 
-#include "../details/pop_macro.hh"
+#include "../details/macros/pop_contracts.hh"

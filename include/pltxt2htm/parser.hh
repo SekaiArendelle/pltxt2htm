@@ -15,7 +15,7 @@
 #include "details/utils.hh"
 #include "details/parser/frame_context.hh"
 #include "details/parser/parser.hh"
-#include "details/push_macro.hh"
+#include "details/macros/push_contracts.hh"
 
 namespace pltxt2htm {
 
@@ -245,4 +245,4 @@ constexpr auto parse_pltxt(::pltxt2htm::container::U8StringView pltext) noexcept
 
 } // namespace pltxt2htm
 
-#include "details/pop_macro.hh"
+#include "details/macros/pop_contracts.hh"

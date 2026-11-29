@@ -21,7 +21,7 @@
 #include "../utils.hh"
 #include "list_ast.hh"
 #include "try_parse.hh"
-#include "../push_macro.hh"
+#include "../macros/push_contracts.hh"
 
 namespace pltxt2htm::details {
 
@@ -199,4 +199,4 @@ constexpr auto optionally_to_html_list_ast(::pltxt2htm::container::U8StringView 
 
 } // namespace pltxt2htm::details
 
-#include "../pop_macro.hh"
+#include "../macros/pop_contracts.hh"

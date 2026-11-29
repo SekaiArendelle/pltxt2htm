@@ -17,12 +17,7 @@
 #include "details/concepts.hh"
 #include "details/structs.hh"
 
-// windows.h defines min and max as function-like macros, which would expand
-// inside std::numeric_limits<...>::max(). Keep them undefined in this header.
-#pragma push_macro("min")
-#pragma push_macro("max")
-#undef min
-#undef max
+#include <pltxt2htm/details/macros/push_min_max.hh>
 
 using IntDeque = ::pltxt2htm::container::Deque<int>;
 
@@ -719,5 +714,4 @@ TEST_SUITE("container_deque") {
     }
 }
 
-#pragma pop_macro("max")
-#pragma pop_macro("min")
+#include <pltxt2htm/details/macros/pop_min_max.hh>

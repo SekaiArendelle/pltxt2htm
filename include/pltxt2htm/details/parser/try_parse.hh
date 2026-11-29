@@ -18,7 +18,7 @@
 #include "../../ast/vertical_align_value.hh"
 #include "text_parsing.hh"
 #include "url_parsing.hh"
-#include "../push_macro.hh"
+#include "../macros/push_contracts.hh"
 
 /**
  * @brief Namespace for internal implementation details.
@@ -4147,4 +4147,4 @@ constexpr auto try_parse_md_image(::pltxt2htm::container::U8StringView pltext) n
 
 } // namespace pltxt2htm::details
 
-#include "../pop_macro.hh"
+#include "../macros/pop_contracts.hh"

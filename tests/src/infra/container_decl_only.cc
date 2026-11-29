@@ -12,6 +12,10 @@
     #error "declaration-only container headers must not define assertion macros"
 #endif
 
+#if defined(PLTXT2HTM_HAS_BUILTIN)
+    #error "declaration-only container headers must not leak feature query macros"
+#endif
+
 auto main() -> int {
     return 0;
 }
