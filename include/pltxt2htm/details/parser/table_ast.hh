@@ -21,7 +21,7 @@
 #include "../utils.hh"
 #include "../../ast/ast.hh"
 #include "../../ast/node_kind.hh"
-#include "../push_macro.hh"
+#include "../macros/push_contracts.hh"
 
 namespace pltxt2htm::details {
 
@@ -193,4 +193,4 @@ constexpr void push_table_section_node(::pltxt2htm::Ast& table_ast, TableRowSect
 
 } // namespace pltxt2htm::details
 
-#include "../pop_macro.hh"
+#include "../macros/pop_contracts.hh"

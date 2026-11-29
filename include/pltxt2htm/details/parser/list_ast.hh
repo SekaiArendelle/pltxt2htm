@@ -16,7 +16,7 @@
 #include "../../container/string_view.hh"
 #include "../../container/vector.hh"
 #include "../utils.hh"
-#include "../push_macro.hh"
+#include "../macros/push_contracts.hh"
 
 namespace pltxt2htm::details {
 
@@ -467,4 +467,4 @@ concept is_list_node_type =
 
 } // namespace pltxt2htm::details
 
-#include "../pop_macro.hh"
+#include "../macros/pop_contracts.hh"

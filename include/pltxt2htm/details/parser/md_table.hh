@@ -15,7 +15,7 @@
 #include "../utils.hh"
 #include "../../ast/node_kind.hh"
 #include "table_ast.hh"
-#include "../push_macro.hh"
+#include "../macros/push_contracts.hh"
 
 namespace pltxt2htm::details {
 
@@ -286,4 +286,4 @@ constexpr auto try_parse_md_table_raw(::pltxt2htm::container::U8StringView pltex
 
 } // namespace pltxt2htm::details
 
-#include "../pop_macro.hh"
+#include "../macros/pop_contracts.hh"

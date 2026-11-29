@@ -114,7 +114,7 @@ General:
 Keep core headers lightweight and cross-platform:
 
 - **ASCII only:** Keep files ASCII-only; use `\uXXXX` or `\UXXXXXXXX` for non-ASCII characters in literals.
-- **Includes:** Use quoted relative paths for internal headers, e.g. `#include "../details/contracts.hh"`; use angle brackets for standard/external headers.
+- **Includes:** Use quoted relative paths for internal headers, e.g. `#include "../details/contracts.hh"`; use angle brackets for standard/external headers, not project-root `pltxt2htm` paths.
 - **Lambdas:** Do not name lambdas; use a normal `constexpr` function for named callables. Immediately invoked lambdas are allowed only when necessary to compute a `constexpr` value where `if constexpr` cannot be used directly.
 - **String views:** Parse each view from its start; pass a sliced view instead of a redundant `(string_view, offset)` pair.
 - **Trailing `requires`:**
@@ -132,7 +132,7 @@ Keep core headers lightweight and cross-platform:
   - Avoid heavy facilities such as iostream and locale. Prefer `pltxt2htm::container`; retain suitable lightweight `fast_io` I/O, allocator, and exception utilities.
   - Do not throw/catch in core paths; use existing assertions and terminate/panic infrastructure.
   - Do not introduce RTTI or runtime polymorphism (`dynamic_cast`, new virtual dispatch).
-- **Macros:** Prefer `constexpr`/`consteval` functions and templates. New macros are allowed only for unavoidable, narrowly scoped compatibility/assertion infrastructure. Include `push_macro.hh` last and pair it with `pop_macro.hh` after the dependent code.
+- **Macros:** Prefer `constexpr`/`consteval` functions and templates; add macros only for unavoidable, narrowly scoped compatibility/assertion infrastructure. Scoped macro pairs live under `details/macros/`, have no include guards, save/restore only their own macros, and restore nested pairs in reverse order. Include `push_contracts.hh` after dependencies and `pop_contracts.hh` after use; place dependency-free feature/hygiene pairs around the code or includes they cover.
 - **Forbidden keywords:** Do not introduce `volatile` or `register`.
 - **C++23 deducing-`this`:** Prefer explicit object parameters where practical:
   - `this Class& self` for mutation/non-const reference access; `this Class const& self` for read-only, by-value access.

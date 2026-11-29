@@ -14,7 +14,8 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "../details/push_macro.hh"
+#include "../details/macros/push_contracts.hh"
+#include "../details/macros/push_features.hh"
 
 namespace pltxt2htm::numeric {
 
@@ -150,13 +151,8 @@ private:
     [[nodiscard]]
     friend constexpr auto bit_width_impl(UInt128 const& self) noexcept -> int {
 #if defined(__SIZEOF_INT128__)
-    #if defined(__has_builtin)
-        #if __has_builtin(__builtin_clzg)
+    #if PLTXT2HTM_HAS_BUILTIN(__builtin_clzg)
         return 128 - __builtin_clzg(self.native_value, 128);
-        #else
-        return UInt128::bit_width_from_limbs(static_cast<::std::uint64_t>(self.native_value),
-                                             static_cast<::std::uint64_t>(self.native_value >> 64));
-        #endif
     #else
         return UInt128::bit_width_from_limbs(static_cast<::std::uint64_t>(self.native_value),
                                              static_cast<::std::uint64_t>(self.native_value >> 64));
@@ -307,4 +303,5 @@ public:
 
 } // namespace pltxt2htm::numeric
 
-#include "../details/pop_macro.hh"
+#include "../details/macros/pop_features.hh"
+#include "../details/macros/pop_contracts.hh"

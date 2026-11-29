@@ -20,8 +20,9 @@
 #include <cstddef>
 #include <cstdint>
 
+#include "../container/array.hh"
 #include "uint128.hh"
-#include "../details/push_macro.hh"
+#include "../details/macros/push_contracts.hh"
 
 namespace pltxt2htm::numeric {
 
@@ -402,8 +403,9 @@ public:
         }
         auto const limb_shift = count / 64;
         auto const bit_shift = count % 64;
-        ::std::uint64_t const source[3]{self.low_limb, self.middle_limb, self.high_limb};
-        ::std::uint64_t result[3]{};
+        auto const source =
+            ::pltxt2htm::container::to_array<::std::uint64_t>({self.low_limb, self.middle_limb, self.high_limb});
+        auto result = ::pltxt2htm::container::Array<::std::uint64_t, 3>{};
         for (unsigned i{}; i < 3; ++i) {
             auto const destination = i + limb_shift;
             if (destination >= 3) {
@@ -428,8 +430,9 @@ public:
         }
         auto const limb_shift = count / 64;
         auto const bit_shift = count % 64;
-        ::std::uint64_t const source[3]{self.low_limb, self.middle_limb, self.high_limb};
-        ::std::uint64_t result[3]{};
+        auto const source =
+            ::pltxt2htm::container::to_array<::std::uint64_t>({self.low_limb, self.middle_limb, self.high_limb});
+        auto result = ::pltxt2htm::container::Array<::std::uint64_t, 3>{};
         for (unsigned i{}; i < 3; ++i) {
             if (i < limb_shift) {
                 continue;
@@ -528,4 +531,4 @@ constexpr auto divide(UInt192 const numerator, UInt192 const divisor) noexcept -
 
 } // namespace pltxt2htm::numeric
 
-#include "../details/pop_macro.hh"
+#include "../details/macros/pop_contracts.hh"

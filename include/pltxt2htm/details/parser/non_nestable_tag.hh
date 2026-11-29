@@ -22,7 +22,7 @@
 
 #include "try_parse.hh"
 #include "frame_context.hh"
-#include "../push_macro.hh"
+#include "../macros/push_contracts.hh"
 
 namespace pltxt2htm::details {
 
@@ -257,4 +257,4 @@ constexpr auto try_parse_link_tag(::pltxt2htm::container::U8StringView pltext,
 
 } // namespace pltxt2htm::details
 
-#include "../pop_macro.hh"
+#include "../macros/pop_contracts.hh"
