@@ -1,37 +1,10 @@
 #include <meta>
-#include <concepts>
 #include <string>
 #include <vector>
 
 import pltxt2htm;
 
 #include "excluded_namespaces.hh"
-
-namespace {
-
-[[nodiscard]]
-consteval auto numeric_operators_available() -> bool {
-    using ::pltxt2htm::numeric::UInt128;
-    using ::pltxt2htm::numeric::UInt192;
-    auto value = UInt128{7};
-    value += -1;
-    value *= 3;
-    value /= 2;
-    value %= 7;
-    value |= 8;
-    value &= 15;
-    value ^= 3;
-    value <<= UInt192{1};
-    value >>= UInt128{1};
-    ++value;
-    value--;
-    static_assert(::std::same_as<decltype(UInt128{1} + UInt192{2}), UInt192>);
-    return value == 9 && (1u << UInt128{3}) == 8 && UInt192{-1} > UInt128{-1};
-}
-
-static_assert(numeric_operators_available());
-
-} // namespace
 
 template<::std::meta::info ns>
 consteval auto collect_module_info() -> ::std::vector<::std::meta::info> {

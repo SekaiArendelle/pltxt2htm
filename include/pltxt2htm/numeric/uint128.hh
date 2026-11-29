@@ -139,6 +139,24 @@ public:
 #endif
     }
 
+    // UInt128 owns only mixed operations whose common type is UInt128. UInt192 owns
+    // cross-width operations, so ADL never finds two competing promotion wrappers.
+    template<typename L, typename R>
+    [[nodiscard]]
+    friend constexpr auto operator==(L const& left, R const& right) noexcept -> bool
+        requires (details::mixed_integer_operands<L, R> && ::std::same_as<details::common_integer_t<L, R>, UInt128>)
+    {
+        return UInt128{left} == UInt128{right};
+    }
+
+    template<typename L, typename R>
+    [[nodiscard]]
+    friend constexpr auto operator<=>(L const& left, R const& right) noexcept -> ::std::strong_ordering
+        requires (details::mixed_integer_operands<L, R> && ::std::same_as<details::common_integer_t<L, R>, UInt128>)
+    {
+        return UInt128{left} <=> UInt128{right};
+    }
+
 private:
     [[nodiscard]]
     static constexpr auto bit_width_from_limbs(::std::uint64_t const low, ::std::uint64_t const high) noexcept -> int {
@@ -214,6 +232,14 @@ private:
 #endif
     }
 
+    template<typename L, typename R>
+    [[nodiscard]]
+    friend constexpr auto operator+(L const& left, R const& right) noexcept -> UInt128
+        requires (details::mixed_integer_operands<L, R> && ::std::same_as<details::common_integer_t<L, R>, UInt128>)
+    {
+        return UInt128{left} + UInt128{right};
+    }
+
     /// Subtracts two values modulo 2^128.
     [[nodiscard]]
     friend constexpr auto operator-(UInt128 const& self, UInt128 const& other) noexcept -> UInt128 {
@@ -227,6 +253,14 @@ private:
 #endif
     }
 
+    template<typename L, typename R>
+    [[nodiscard]]
+    friend constexpr auto operator-(L const& left, R const& right) noexcept -> UInt128
+        requires (details::mixed_integer_operands<L, R> && ::std::same_as<details::common_integer_t<L, R>, UInt128>)
+    {
+        return UInt128{left} - UInt128{right};
+    }
+
     [[nodiscard]]
     friend constexpr auto operator&(UInt128 const& self, UInt128 const& other) noexcept -> UInt128 {
 #if defined(__SIZEOF_INT128__)
@@ -234,6 +268,14 @@ private:
 #else
         return UInt128{self.low_limb & other.low_limb, self.high_limb & other.high_limb};
 #endif
+    }
+
+    template<typename L, typename R>
+    [[nodiscard]]
+    friend constexpr auto operator&(L const& left, R const& right) noexcept -> UInt128
+        requires (details::mixed_integer_operands<L, R> && ::std::same_as<details::common_integer_t<L, R>, UInt128>)
+    {
+        return UInt128{left} & UInt128{right};
     }
 
     [[nodiscard]]
@@ -245,6 +287,14 @@ private:
 #endif
     }
 
+    template<typename L, typename R>
+    [[nodiscard]]
+    friend constexpr auto operator|(L const& left, R const& right) noexcept -> UInt128
+        requires (details::mixed_integer_operands<L, R> && ::std::same_as<details::common_integer_t<L, R>, UInt128>)
+    {
+        return UInt128{left} | UInt128{right};
+    }
+
     [[nodiscard]]
     friend constexpr auto operator^(UInt128 const& self, UInt128 const& other) noexcept -> UInt128 {
 #if defined(__SIZEOF_INT128__)
@@ -252,6 +302,14 @@ private:
 #else
         return UInt128{self.low_limb ^ other.low_limb, self.high_limb ^ other.high_limb};
 #endif
+    }
+
+    template<typename L, typename R>
+    [[nodiscard]]
+    friend constexpr auto operator^(L const& left, R const& right) noexcept -> UInt128
+        requires (details::mixed_integer_operands<L, R> && ::std::same_as<details::common_integer_t<L, R>, UInt128>)
+    {
+        return UInt128{left} ^ UInt128 { right };
     }
 
 #if !defined(__SIZEOF_INT128__)
@@ -348,11 +406,27 @@ private:
         return UInt128::divide_impl(numerator, divisor, remainder);
     }
 
+    template<typename L, typename R>
+    [[nodiscard]]
+    friend constexpr auto operator/(L const& left, R const& right) noexcept -> UInt128
+        requires (details::mixed_integer_operands<L, R> && ::std::same_as<details::common_integer_t<L, R>, UInt128>)
+    {
+        return UInt128{left} / UInt128{right};
+    }
+
     [[nodiscard]]
     friend constexpr auto operator%(UInt128 const& numerator, UInt128 const& divisor) noexcept -> UInt128 {
         auto remainder = UInt128{};
         [[maybe_unused]] auto const quotient = UInt128::divide_impl(numerator, divisor, remainder);
         return remainder;
+    }
+
+    template<typename L, typename R>
+    [[nodiscard]]
+    friend constexpr auto operator%(L const& left, R const& right) noexcept -> UInt128
+        requires (details::mixed_integer_operands<L, R> && ::std::same_as<details::common_integer_t<L, R>, UInt128>)
+    {
+        return UInt128{left} % UInt128{right};
     }
 
     /// Storage-level shifts take an already validated, non-negative count.
@@ -403,11 +477,196 @@ public:
         return self.shift_left(details::shift_count(count, 128));
     }
 
+    template<details::integer L, typename R>
+    [[nodiscard]]
+    friend constexpr auto operator<<(L const left, R const& right) noexcept
+        requires (::std::same_as<R, UInt128>)
+    {
+        auto const count = details::shift_count(right, static_cast<unsigned>(sizeof(decltype(+left)) * 8));
+        if (count >= sizeof(decltype(+left)) * 8) {
+            return decltype(+left){};
+        }
+        return left << count;
+    }
+
     /// Logical right shift by a non-negative count; counts of 128 or more produce zero.
     template<details::integer_operand T>
     [[nodiscard]]
     constexpr auto operator>>(this UInt128 const& self, T const& count) noexcept -> UInt128 {
         return self.shift_right(details::shift_count(count, 128));
+    }
+
+    template<details::integer L, typename R>
+    [[nodiscard]]
+    friend constexpr auto operator>>(L const left, R const& right) noexcept
+        requires (::std::same_as<R, UInt128>)
+    {
+        auto const count = details::shift_count(right, static_cast<unsigned>(sizeof(decltype(+left)) * 8));
+        if (count >= sizeof(decltype(+left)) * 8) {
+            return decltype(+left){};
+        }
+        return left >> count;
+    }
+
+    // Evaluate in the binary operator's type before narrowing, including wide divisors.
+    template<details::integer_operand T>
+    constexpr auto operator+=(this UInt128& self, T const& other) noexcept -> UInt128& {
+        self = static_cast<UInt128>(self + other);
+        return self;
+    }
+
+    template<details::integer L, typename R>
+    friend constexpr auto operator+=(L& left, R const& right) noexcept -> L&
+        requires (::std::same_as<R, UInt128> && !::std::is_const_v<L>)
+    {
+        left = static_cast<L>(left + right);
+        return left;
+    }
+
+    template<details::integer_operand T>
+    constexpr auto operator-=(this UInt128& self, T const& other) noexcept -> UInt128& {
+        self = static_cast<UInt128>(self - other);
+        return self;
+    }
+
+    template<details::integer L, typename R>
+    friend constexpr auto operator-=(L& left, R const& right) noexcept -> L&
+        requires (::std::same_as<R, UInt128> && !::std::is_const_v<L>)
+    {
+        left = static_cast<L>(left - right);
+        return left;
+    }
+
+    template<details::integer_operand T>
+    constexpr auto operator*=(this UInt128& self, T const& other) noexcept -> UInt128& {
+        self = static_cast<UInt128>(self * other);
+        return self;
+    }
+
+    template<details::integer L, typename R>
+    friend constexpr auto operator*=(L& left, R const& right) noexcept -> L&
+        requires (::std::same_as<R, UInt128> && !::std::is_const_v<L>)
+    {
+        left = static_cast<L>(left * right);
+        return left;
+    }
+
+    template<details::integer_operand T>
+    constexpr auto operator/=(this UInt128& self, T const& other) noexcept -> UInt128& {
+        self = static_cast<UInt128>(self / other);
+        return self;
+    }
+
+    template<details::integer L, typename R>
+    friend constexpr auto operator/=(L& left, R const& right) noexcept -> L&
+        requires (::std::same_as<R, UInt128> && !::std::is_const_v<L>)
+    {
+        left = static_cast<L>(left / right);
+        return left;
+    }
+
+    template<details::integer_operand T>
+    constexpr auto operator%=(this UInt128& self, T const& other) noexcept -> UInt128& {
+        self = static_cast<UInt128>(self % other);
+        return self;
+    }
+
+    template<details::integer L, typename R>
+    friend constexpr auto operator%=(L& left, R const& right) noexcept -> L&
+        requires (::std::same_as<R, UInt128> && !::std::is_const_v<L>)
+    {
+        left = static_cast<L>(left % right);
+        return left;
+    }
+
+    template<details::integer_operand T>
+    constexpr auto operator&=(this UInt128& self, T const& other) noexcept -> UInt128& {
+        self = static_cast<UInt128>(self & other);
+        return self;
+    }
+
+    template<details::integer L, typename R>
+    friend constexpr auto operator&=(L& left, R const& right) noexcept -> L&
+        requires (::std::same_as<R, UInt128> && !::std::is_const_v<L>)
+    {
+        left = static_cast<L>(left & right);
+        return left;
+    }
+
+    template<details::integer_operand T>
+    constexpr auto operator|=(this UInt128& self, T const& other) noexcept -> UInt128& {
+        self = static_cast<UInt128>(self | other);
+        return self;
+    }
+
+    template<details::integer L, typename R>
+    friend constexpr auto operator|=(L& left, R const& right) noexcept -> L&
+        requires (::std::same_as<R, UInt128> && !::std::is_const_v<L>)
+    {
+        left = static_cast<L>(left | right);
+        return left;
+    }
+
+    template<details::integer_operand T>
+    constexpr auto operator^=(this UInt128& self, T const& other) noexcept -> UInt128& {
+        self = static_cast<UInt128>(self ^ other);
+        return self;
+    }
+
+    template<details::integer L, typename R>
+    friend constexpr auto operator^=(L& left, R const& right) noexcept -> L&
+        requires (::std::same_as<R, UInt128> && !::std::is_const_v<L>)
+    {
+        left = static_cast<L>(left ^ right);
+        return left;
+    }
+
+    template<details::integer_operand T>
+    constexpr auto operator<<=(this UInt128& self, T const& count) noexcept -> UInt128& {
+        self = self << count;
+        return self;
+    }
+
+    template<details::integer L, typename R>
+    friend constexpr auto operator<<=(L& left, R const& right) noexcept -> L&
+        requires (::std::same_as<R, UInt128> && !::std::is_const_v<L>)
+    {
+        left = static_cast<L>(left << right);
+        return left;
+    }
+
+    template<details::integer_operand T>
+    constexpr auto operator>>=(this UInt128& self, T const& count) noexcept -> UInt128& {
+        self = self >> count;
+        return self;
+    }
+
+    template<details::integer L, typename R>
+    friend constexpr auto operator>>=(L& left, R const& right) noexcept -> L&
+        requires (::std::same_as<R, UInt128> && !::std::is_const_v<L>)
+    {
+        left = static_cast<L>(left >> right);
+        return left;
+    }
+
+    constexpr auto operator++(this UInt128& self) noexcept -> UInt128& {
+        return self += 1u;
+    }
+
+    constexpr auto operator++(this UInt128& self, int) noexcept -> UInt128 {
+        auto const previous = self;
+        ++self;
+        return previous;
+    }
+
+    constexpr auto operator--(this UInt128& self) noexcept -> UInt128& {
+        return self -= 1u;
+    }
+
+    constexpr auto operator--(this UInt128& self, int) noexcept -> UInt128 {
+        auto const previous = self;
+        --self;
+        return previous;
     }
 };
 

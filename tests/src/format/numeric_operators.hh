@@ -11,10 +11,86 @@
 #include <doctest/doctest.h>
 #include <pltxt2htm/numeric/uint192.hh>
 
+namespace pltxt2htm_numeric_operator_lookup_fallback {
+
+// Give ordinary lookup a valid name even when numeric provides only hidden friends.
+struct Operand {};
+
+auto operator+(Operand, Operand) -> Operand;
+auto operator-(Operand, Operand) -> Operand;
+auto operator*(Operand, Operand) -> Operand;
+auto operator/(Operand, Operand) -> Operand;
+auto operator%(Operand, Operand) -> Operand;
+auto operator&(Operand, Operand) -> Operand;
+auto operator|(Operand, Operand) -> Operand;
+auto operator^(Operand, Operand) -> Operand;
+auto operator==(Operand, Operand) -> bool;
+auto operator<=>(Operand, Operand) -> ::std::strong_ordering;
+auto operator<<(Operand, Operand) -> Operand;
+auto operator>>(Operand, Operand) -> Operand;
+auto operator+=(Operand&, Operand) -> Operand&;
+auto operator-=(Operand&, Operand) -> Operand&;
+auto operator*=(Operand&, Operand) -> Operand&;
+auto operator/=(Operand&, Operand) -> Operand&;
+auto operator%=(Operand&, Operand) -> Operand&;
+auto operator&=(Operand&, Operand) -> Operand&;
+auto operator|=(Operand&, Operand) -> Operand&;
+auto operator^=(Operand&, Operand) -> Operand&;
+auto operator<<=(Operand&, Operand) -> Operand&;
+auto operator>>=(Operand&, Operand) -> Operand&;
+auto operator++(Operand&) -> Operand&;
+auto operator++(Operand&, int) -> Operand;
+auto operator--(Operand&) -> Operand&;
+auto operator--(Operand&, int) -> Operand;
+
+} // namespace pltxt2htm_numeric_operator_lookup_fallback
+
 namespace pltxt2htm_test::numeric_operator_details {
 
 using ::pltxt2htm::numeric::UInt128;
 using ::pltxt2htm::numeric::UInt192;
+
+namespace ordinary_lookup {
+
+// Both directives contribute at global scope. Parenthesizing an operator name suppresses
+// ADL, so a successful call here would expose a namespace-scope numeric overload.
+using namespace ::pltxt2htm_numeric_operator_lookup_fallback;
+using namespace ::pltxt2htm::numeric;
+
+template<typename L, typename R>
+concept binary_visible = requires(L const& left, R const& right) { (operator+)(left, right); } ||
+                         requires(L const& left, R const& right) { (operator-)(left, right); } ||
+                         requires(L const& left, R const& right) { (operator*)(left, right); } ||
+                         requires(L const& left, R const& right) { (operator/)(left, right); } ||
+                         requires(L const& left, R const& right) { (operator%)(left, right); } ||
+                         requires(L const& left, R const& right) { (operator&)(left, right); } ||
+                         requires(L const& left, R const& right) { (operator|)(left, right); } ||
+                         requires(L const& left, R const& right) { (operator^)(left, right); } ||
+                         requires(L const& left, R const& right) { (operator==)(left, right); } ||
+                         requires(L const& left, R const& right) { (operator<=>)(left, right); };
+
+template<typename L, typename R>
+concept modifying_visible = requires(L& left, R const& right) { (operator+=)(left, right); } ||
+                            requires(L& left, R const& right) { (operator-=)(left, right); } ||
+                            requires(L& left, R const& right) { (operator*=)(left, right); } ||
+                            requires(L& left, R const& right) { (operator/=)(left, right); } ||
+                            requires(L& left, R const& right) { (operator%=)(left, right); } ||
+                            requires(L& left, R const& right) { (operator&=)(left, right); } ||
+                            requires(L& left, R const& right) { (operator|=)(left, right); } ||
+                            requires(L& left, R const& right) { (operator^=)(left, right); } ||
+                            requires(L& left, R const& right) { (operator<<=)(left, right); } ||
+                            requires(L& left, R const& right) { (operator>>=)(left, right); };
+
+template<typename T>
+concept increment_visible = requires(T& value) { (operator++)(value); } || requires(T& value) {
+    (operator++)(value, 0);
+} || requires(T& value) { (operator--)(value); } || requires(T& value) { (operator--)(value, 0); };
+
+template<typename T>
+concept shift_visible =
+    requires(T const& count) { (operator<<)(1u, count); } || requires(T const& count) { (operator>>)(1u, count); };
+
+} // namespace ordinary_lookup
 
 template<typename L, typename R, typename Result>
 concept binary_contract = requires(L const& left, R const& right) {
@@ -227,6 +303,18 @@ consteval auto native_division_cases() -> ::std::array<native_division_case, 102
 } // namespace pltxt2htm_test::numeric_operator_details
 
 TEST_SUITE("numeric_operators") {
+    TEST_CASE_TEMPLATE("adl-only-operator-lookup", T, ::pltxt2htm::numeric::UInt128, ::pltxt2htm::numeric::UInt192) {
+        using namespace ::pltxt2htm_test::numeric_operator_details;
+        static_assert(!ordinary_lookup::binary_visible<T, int>);
+        static_assert(!ordinary_lookup::binary_visible<int, T>);
+        static_assert(!ordinary_lookup::modifying_visible<T, int>);
+        static_assert(!ordinary_lookup::modifying_visible<int, T>);
+        static_assert(!ordinary_lookup::increment_visible<T>);
+        static_assert(!ordinary_lookup::shift_visible<T>);
+        CHECK(operator+(T{7}, -2) == 5);
+        CHECK(operator+(-2, T{7}) == 5);
+    }
+
     TEST_CASE_TEMPLATE("integer-expression-contracts", T, ::pltxt2htm::numeric::UInt128,
                        ::pltxt2htm::numeric::UInt192) {
         using namespace ::pltxt2htm_test::numeric_operator_details;
@@ -247,6 +335,20 @@ TEST_SUITE("numeric_operators") {
         static_assert(requires(T& value, T const& other) {
             { value = other } noexcept -> ::std::same_as<T&>;
             { value = -1 } noexcept -> ::std::same_as<T&>;
+            { value.operator+=(other) } noexcept -> ::std::same_as<T&>;
+            { value.operator-=(other) } noexcept -> ::std::same_as<T&>;
+            { value.operator*=(other) } noexcept -> ::std::same_as<T&>;
+            { value.operator/=(other) } noexcept -> ::std::same_as<T&>;
+            { value.operator%=(other) } noexcept -> ::std::same_as<T&>;
+            { value.operator&=(other) } noexcept -> ::std::same_as<T&>;
+            { value.operator|=(other) } noexcept -> ::std::same_as<T&>;
+            { value.operator^=(other) } noexcept -> ::std::same_as<T&>;
+            { value.operator<<=(other) } noexcept -> ::std::same_as<T&>;
+            { value.operator>>=(other) } noexcept -> ::std::same_as<T&>;
+            { value.operator++() } noexcept -> ::std::same_as<T&>;
+            { value.operator--() } noexcept -> ::std::same_as<T&>;
+            { value.operator++(0) } noexcept -> ::std::same_as<T>;
+            { value.operator--(0) } noexcept -> ::std::same_as<T>;
             { ++value } noexcept -> ::std::same_as<T&>;
             { --value } noexcept -> ::std::same_as<T&>;
             { value++ } noexcept -> ::std::same_as<T>;
@@ -376,6 +478,8 @@ TEST_SUITE("numeric_operators") {
 
     TEST_CASE("cross-width-and-built-in-destinations") {
         using namespace ::pltxt2htm_test::numeric_operator_details;
+        static_assert(!ordinary_lookup::binary_visible<UInt128, UInt192>);
+        static_assert(!ordinary_lookup::binary_visible<UInt192, UInt128>);
         static_assert(binary_contract<UInt128, UInt192, UInt192>);
         static_assert(binary_contract<UInt192, UInt128, UInt192>);
         static_assert(compound_contract<UInt128, UInt192> && compound_contract<UInt192, UInt128>);
