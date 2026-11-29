@@ -23,7 +23,7 @@
 #include "../../details/literal_string.hh"
 #include "string_view_decl.hh"
 
-#include "../../details/macros/push_min_max.hh"
+#include "../../details/macros/push_macro_hygiene.hh"
 
 namespace pltxt2htm::container {
 
@@ -1092,4 +1092,4 @@ constexpr auto whole_get(::pltxt2htm::container::BasicString<CharType, Allocator
 
 } // namespace fast_io::manipulators
 
-#include "../../details/macros/pop_min_max.hh"
+#include "../../details/macros/pop_macro_hygiene.hh"

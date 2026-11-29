@@ -169,7 +169,7 @@ Follow the existing low-runtime, cross-platform style used in core headers:
   - Prefer `constexpr`/`consteval` functions and templates.
   - Keep macro usage only for tightly scoped compatibility/assertion infrastructure when unavoidable.
   - Scoped macro facilities live under `details/macros/` as repeatable `push_*.hh` / `pop_*.hh` pairs without include guards or `#pragma once`. Each pair saves and restores only its own macros; restore nested scopes in reverse order.
-  - Include `push_contracts.hh` after ordinary dependency headers and pair it with `pop_contracts.hh` after the macro-dependent code. `push_features.hh` and `push_min_max.hh` have no header dependencies; place their pairs around the code or includes they need to cover.
+  - Include `push_contracts.hh` after ordinary dependency headers and pair it with `pop_contracts.hh` after the macro-dependent code. `push_features.hh` and `push_macro_hygiene.hh` have no header dependencies; place their pairs around the code or includes they need to cover.
 - **Forbid `volatile` and `register`:**
   - Do not introduce `volatile` or `register` in new code.
 - **Prefer C++23 deducing-`this`:**

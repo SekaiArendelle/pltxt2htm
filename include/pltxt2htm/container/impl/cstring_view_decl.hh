@@ -26,7 +26,7 @@
 #include "string_view_decl.hh"
 #include "string_decl.hh"
 
-#include "../../details/macros/push_min_max.hh"
+#include "../../details/macros/push_macro_hygiene.hh"
 
 namespace pltxt2htm::container {
 
@@ -723,4 +723,4 @@ using U32CStringView = BasicCStringView<char32_t>;
 
 } // namespace pltxt2htm::container
 
-#include "../../details/macros/pop_min_max.hh"
+#include "../../details/macros/pop_macro_hygiene.hh"

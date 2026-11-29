@@ -24,7 +24,7 @@
 
 #include "../../details/concepts.hh"
 
-#include "../../details/macros/push_min_max.hh"
+#include "../../details/macros/push_macro_hygiene.hh"
 
 namespace pltxt2htm::container {
 
@@ -769,4 +769,4 @@ constexpr void swap(Deque<T, Allocator>& left, Deque<T, Allocator>& right) noexc
 
 } // namespace pltxt2htm::container
 
-#include "../../details/macros/pop_min_max.hh"
+#include "../../details/macros/pop_macro_hygiene.hh"

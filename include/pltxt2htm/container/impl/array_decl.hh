@@ -20,7 +20,7 @@
 
 #include "../../details/concepts.hh"
 
-#include "../../details/macros/push_min_max.hh"
+#include "../../details/macros/push_macro_hygiene.hh"
 
 namespace pltxt2htm::container {
 
@@ -255,4 +255,4 @@ constexpr auto to_array(T (&&source)[extent]) noexcept(::std::is_nothrow_move_co
 
 } // namespace pltxt2htm::container
 
-#include "../../details/macros/pop_min_max.hh"
+#include "../../details/macros/pop_macro_hygiene.hh"

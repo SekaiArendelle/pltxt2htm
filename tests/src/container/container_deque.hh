@@ -17,7 +17,7 @@
 #include "details/concepts.hh"
 #include "details/structs.hh"
 
-#include <pltxt2htm/details/macros/push_min_max.hh>
+#include <pltxt2htm/details/macros/push_macro_hygiene.hh>
 
 using IntDeque = ::pltxt2htm::container::Deque<int>;
 
@@ -714,4 +714,4 @@ TEST_SUITE("container_deque") {
     }
 }
 
-#include <pltxt2htm/details/macros/pop_min_max.hh>
+#include <pltxt2htm/details/macros/pop_macro_hygiene.hh>

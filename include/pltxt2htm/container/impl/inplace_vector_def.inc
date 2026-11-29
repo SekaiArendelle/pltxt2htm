@@ -5,7 +5,7 @@
 
 #pragma once
 
-#include "../../details/macros/push_min_max.hh"
+#include "../../details/macros/push_macro_hygiene.hh"
 
 #include "../../details/macros/push_contracts.hh"
 
@@ -302,4 +302,4 @@ constexpr auto InplaceVector<T, extent>::erase(
 
 #include "../../details/macros/pop_contracts.hh"
 
-#include "../../details/macros/pop_min_max.hh"
+#include "../../details/macros/pop_macro_hygiene.hh"

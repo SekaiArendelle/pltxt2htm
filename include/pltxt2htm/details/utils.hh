@@ -19,7 +19,7 @@
 #include "ascii.hh"
 
 #include "macros/push_contracts.hh"
-#include "macros/push_min_max.hh"
+#include "macros/push_macro_hygiene.hh"
 
 namespace pltxt2htm::details {
 
@@ -437,5 +437,5 @@ constexpr auto double2str(double value) noexcept -> ::pltxt2htm::container::U8St
 
 } // namespace pltxt2htm::details
 
-#include "macros/pop_min_max.hh"
+#include "macros/pop_macro_hygiene.hh"
 #include "macros/pop_contracts.hh"

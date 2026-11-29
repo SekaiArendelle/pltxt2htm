@@ -5,7 +5,7 @@
 #include <pltxt2htm/details/utils.hh>
 #include "precompile.hh"
 
-#include <pltxt2htm/details/macros/push_min_max.hh>
+#include <pltxt2htm/details/macros/push_macro_hygiene.hh>
 
 namespace {
 
@@ -222,4 +222,4 @@ int main() noexcept {
     return 0;
 }
 
-#include <pltxt2htm/details/macros/pop_min_max.hh>
+#include <pltxt2htm/details/macros/pop_macro_hygiene.hh>

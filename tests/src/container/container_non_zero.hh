@@ -11,7 +11,7 @@
 
 #include "doctest_config.hh"
 
-#include <pltxt2htm/details/macros/push_min_max.hh>
+#include <pltxt2htm/details/macros/push_macro_hygiene.hh>
 
 template<typename T>
 concept can_form_non_zero = requires { typename ::pltxt2htm::container::NonZero<T>; };
@@ -86,4 +86,4 @@ consteval auto test_constexpr_non_zero() noexcept -> bool {
 
 static_assert(test_constexpr_non_zero());
 
-#include <pltxt2htm/details/macros/pop_min_max.hh>
+#include <pltxt2htm/details/macros/pop_macro_hygiene.hh>
