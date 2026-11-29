@@ -403,8 +403,8 @@ public:
         }
         auto const limb_shift = count / 64;
         auto const bit_shift = count % 64;
-        ::pltxt2htm::container::Array<::std::uint64_t, 3> const source{
-            {self.low_limb, self.middle_limb, self.high_limb}};
+        auto const source =
+            ::pltxt2htm::container::to_array<::std::uint64_t>({self.low_limb, self.middle_limb, self.high_limb});
         auto result = ::pltxt2htm::container::Array<::std::uint64_t, 3>{};
         for (unsigned i{}; i < 3; ++i) {
             auto const destination = i + limb_shift;
@@ -430,8 +430,8 @@ public:
         }
         auto const limb_shift = count / 64;
         auto const bit_shift = count % 64;
-        ::pltxt2htm::container::Array<::std::uint64_t, 3> const source{
-            {self.low_limb, self.middle_limb, self.high_limb}};
+        auto const source =
+            ::pltxt2htm::container::to_array<::std::uint64_t>({self.low_limb, self.middle_limb, self.high_limb});
         auto result = ::pltxt2htm::container::Array<::std::uint64_t, 3>{};
         for (unsigned i{}; i < 3; ++i) {
             if (i < limb_shift) {

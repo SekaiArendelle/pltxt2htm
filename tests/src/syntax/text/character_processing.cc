@@ -91,8 +91,8 @@ int main() {
     }
     {
         constexpr auto text_capacity = ::pltxt2htm::Text::capacity();
-        for (auto const size : ::pltxt2htm::container::Array<::std::size_t, 6>{
-                 0, 1, text_capacity - 1, text_capacity, text_capacity + 1, text_capacity * 2 + 1}) {
+        for (auto const size : ::pltxt2htm::container::to_array<::std::size_t>(
+                 {0, 1, text_capacity - 1, text_capacity, text_capacity + 1, text_capacity * 2 + 1})) {
             ::pltxt2htm::container::U8String input{};
             for (::std::size_t index{}; index < size; ++index) {
                 input.push_back(u8'a');
@@ -127,21 +127,21 @@ int main() {
         pltxt2htm_test_assert_true(decoded.code_point == char32_t{0x20AC});
     }
     {
-        constexpr auto bytes = ::pltxt2htm::container::Array{char8_t{0xE2}, char8_t{0x82}};
+        constexpr auto bytes = ::pltxt2htm::container::to_array<char8_t>({0xE2, 0x82});
         auto const decoded = ::pltxt2htm::details::decode_utf8_code_point(
             ::pltxt2htm::container::U8StringView{bytes.data(), bytes.size()});
         pltxt2htm_test_assert_true(decoded.valid == false);
         pltxt2htm_test_assert_true(decoded.consumed_size == 2);
     }
     {
-        constexpr auto bytes = ::pltxt2htm::container::Array{char8_t{0xF0}, char8_t{0x90}, char8_t{'A'}};
+        constexpr auto bytes = ::pltxt2htm::container::to_array<char8_t>({0xF0, 0x90, 'A'});
         auto const decoded = ::pltxt2htm::details::decode_utf8_code_point(
             ::pltxt2htm::container::U8StringView{bytes.data(), bytes.size()});
         pltxt2htm_test_assert_true(decoded.valid == false);
         pltxt2htm_test_assert_true(decoded.consumed_size == 2);
     }
     {
-        constexpr auto bytes = ::pltxt2htm::container::Array{char8_t{0xED}, char8_t{0xA0}, char8_t{0x80}};
+        constexpr auto bytes = ::pltxt2htm::container::to_array<char8_t>({0xED, 0xA0, 0x80});
         auto const decoded = ::pltxt2htm::details::decode_utf8_code_point(
             ::pltxt2htm::container::U8StringView{bytes.data(), bytes.size()});
         pltxt2htm_test_assert_true(decoded.valid == false);
@@ -198,8 +198,7 @@ int main() {
     }
 
     // Parser-produced ASTs never store raw ASCII control bytes in Text nodes.
-    for (auto const code_point :
-         ::pltxt2htm::container::Array{char32_t{0x01}, char32_t{0x0D}, char32_t{0x7F}}) {
+    for (auto const code_point : ::pltxt2htm::container::to_array<char32_t>({0x01, 0x0D, 0x7F})) {
         ::pltxt2htm::Ast ast{};
         ast.append_code_point(code_point);
         pltxt2htm_test_assert_true(ast.size() == 1);
