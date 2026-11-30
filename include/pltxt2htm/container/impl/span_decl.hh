@@ -94,9 +94,16 @@ public:
     using reference = element_type&;
     using const_reference = element_type const&;
     using iterator = pointer;
-    using const_iterator = ::std::const_iterator<iterator>;
     using reverse_iterator = ::std::reverse_iterator<iterator>;
+
+#if __cpp_lib_ranges_as_const >= 202207L
+    using const_iterator = ::std::const_iterator<iterator>;
     using const_reverse_iterator = ::std::const_iterator<reverse_iterator>;
+#else
+    // Some C++23 standard libraries do not yet provide std::const_iterator.
+    using const_iterator = const_pointer;
+    using const_reverse_iterator = ::std::reverse_iterator<const_iterator>;
+#endif
 
     static constexpr size_type extent = Extent;
 

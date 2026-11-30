@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <concepts>
 #include <cstddef>
+#include <iterator>
 #include <ranges>
 #include <span>
 #include <type_traits>
@@ -92,9 +93,19 @@ static_assert(::std::same_as<IntSpan::element_type, int>);
 static_assert(::std::same_as<IntSpan::value_type, int>);
 static_assert(::std::same_as<IntSpan::pointer, int*>);
 static_assert(::std::same_as<IntSpan::iterator, int*>);
+#if __cpp_lib_ranges_as_const >= 202207L
 static_assert(::std::same_as<IntSpan::const_iterator, ::std::const_iterator<IntSpan::iterator>>);
 static_assert(::std::same_as<IntSpan::const_reverse_iterator, ::std::const_iterator<IntSpan::reverse_iterator>>);
+#else
+static_assert(::std::same_as<IntSpan::const_iterator, int const*>);
+static_assert(::std::same_as<IntSpan::const_reverse_iterator, ::std::reverse_iterator<int const*>>);
+#endif
+static_assert(::std::contiguous_iterator<IntSpan::const_iterator>);
+static_assert(::std::random_access_iterator<IntSpan::const_reverse_iterator>);
 static_assert(::std::same_as<::std::iter_reference_t<IntSpan::const_iterator>, int const&>);
+static_assert(::std::same_as<::std::iter_reference_t<IntSpan::const_reverse_iterator>, int const&>);
+static_assert(::std::same_as<::std::iter_reference_t<ConstIntSpan::const_iterator>, int const&>);
+static_assert(::std::same_as<::std::iter_reference_t<ConstIntSpan::const_reverse_iterator>, int const&>);
 static_assert(::std::same_as<ConstIntSpan::element_type, int const>);
 static_assert(::std::same_as<ConstIntSpan::value_type, int>);
 static_assert(::std::same_as<ConstIntSpan::reference, int const&>);
@@ -248,7 +259,7 @@ TEST_SUITE("container_span") {
     consteval auto test_constexpr_span() noexcept -> bool {
         IntSpan const empty{};
         if (!empty.is_empty() || empty.size() != 0 || empty.data() != nullptr || empty.begin() != empty.end() ||
-            empty.size_bytes() != 0) {
+            empty.cbegin() != empty.cend() || empty.crbegin() != empty.crend() || empty.size_bytes() != 0) {
             return false;
         }
 
@@ -339,7 +350,8 @@ TEST_SUITE("container_span") {
         }
 
         ConstIntSpan const const_view{view};
-        if (const_view.data() != values || const_view.size() != 4) {
+        if (const_view.data() != values || const_view.size() != 4 || *const_view.cbegin() != 10 ||
+            *const_view.crbegin() != 4) {
             return false;
         }
 
