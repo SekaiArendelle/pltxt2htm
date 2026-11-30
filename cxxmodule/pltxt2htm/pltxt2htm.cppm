@@ -16,6 +16,7 @@ using ::pltxt2htm::container::U8String;
 using ::pltxt2htm::container::U16String;
 using ::pltxt2htm::container::U32String;
 using ::pltxt2htm::container::Array;
+using ::pltxt2htm::container::is_array;
 using ::pltxt2htm::container::to_array;
 using ::pltxt2htm::container::BasicStringView;
 using ::pltxt2htm::container::StringView;

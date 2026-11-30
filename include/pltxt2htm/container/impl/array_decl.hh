@@ -212,6 +212,22 @@ template<typename T, typename... U>
     requires (::std::constructible_from<T, U> && ...)
 Array(T, U...) -> Array<T, 1 + sizeof...(U)>;
 
+namespace details {
+
+template<typename T>
+inline constexpr bool is_array_v = false;
+
+template<typename T, ::std::size_t extent>
+inline constexpr bool is_array_v<Array<T, extent>> = true;
+
+} // namespace details
+
+/**
+ * @brief Tests whether a type is a container::Array specialization.
+ */
+template<typename T>
+concept is_array = details::is_array_v<::std::remove_cvref_t<T>>;
+
 template<typename T, ::std::size_t extent>
     requires (extent != 0 && ::std::is_swappable_v<T>)
 constexpr void swap(Array<T, extent>& left, Array<T, extent>& right) noexcept(noexcept(left.swap(right))) {
