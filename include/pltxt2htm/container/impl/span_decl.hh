@@ -19,6 +19,7 @@
 #include <utility>
 
 #include "array_decl.hh"
+#include "../../details/concepts.hh"
 #include "../../details/contracts.hh"
 
 #include "../../details/macros/push_macro_hygiene.hh"
@@ -43,7 +44,7 @@ inline constexpr bool is_span_v<Span<T, Extent>> = true;
 
 template<::std::size_t Extent>
 struct SpanExtentStorage {
-    static constexpr ::std::size_t value = Extent;
+    static constexpr ::std::size_t value{Extent};
 
     constexpr SpanExtentStorage() noexcept = default;
 
@@ -105,7 +106,7 @@ public:
     using const_reverse_iterator = ::std::reverse_iterator<const_iterator>;
 #endif
 
-    static constexpr size_type extent = Extent;
+    static constexpr size_type extent{Extent};
 
 private:
     pointer data_pointer{};
@@ -129,8 +130,8 @@ public:
      */
     template<::std::contiguous_iterator First, ::std::sized_sentinel_for<First> Last>
     constexpr explicit(Extent != dynamic_extent) Span(First first, Last last) noexcept(noexcept(last - first))
-        requires (::std::is_convertible_v<::std::remove_reference_t<::std::iter_reference_t<First>> (*)[],
-                                          element_type (*)[]> &&
+        requires (::pltxt2htm::details::qualification_convertible_to<
+                      ::std::remove_reference_t<::std::iter_reference_t<First>>, element_type> &&
                   !::std::is_convertible_v<Last, size_type>);
 
     /**
@@ -140,8 +141,8 @@ public:
      */
     template<::std::contiguous_iterator First>
     constexpr explicit(Extent != dynamic_extent) Span(First first, size_type count) noexcept
-        requires (::std::is_convertible_v<::std::remove_reference_t<::std::iter_reference_t<First>> (*)[],
-                                          element_type (*)[]>);
+        requires (::pltxt2htm::details::qualification_convertible_to<
+                  ::std::remove_reference_t<::std::iter_reference_t<First>>, element_type>);
 
     /**
      * @brief Builds a view over a built-in array, including a string literal's terminator.
@@ -155,7 +156,8 @@ public:
 
     template<typename U, ::std::size_t N>
     constexpr Span(Array<U, N>& array) noexcept
-        requires ((Extent == dynamic_extent || Extent == N) && ::std::is_convertible_v<U (*)[], element_type (*)[]>)
+        requires ((Extent == dynamic_extent || Extent == N) &&
+                  ::pltxt2htm::details::qualification_convertible_to<U, element_type>)
         : data_pointer{array.data()},
           size_storage{N} {
     }
@@ -163,7 +165,7 @@ public:
     template<typename U, ::std::size_t N>
     constexpr Span(Array<U, N> const& array) noexcept
         requires ((Extent == dynamic_extent || Extent == N) &&
-                  ::std::is_convertible_v<U const (*)[], element_type (*)[]>)
+                  ::pltxt2htm::details::qualification_convertible_to<U const, element_type>)
         : data_pointer{array.data()},
           size_storage{N} {
     }
@@ -177,7 +179,7 @@ public:
     template<typename U, ::std::size_t OtherExtent>
     constexpr explicit(Extent != dynamic_extent && OtherExtent == dynamic_extent)
         Span(Span<U, OtherExtent> const& other) noexcept
-        requires (::std::is_convertible_v<U (*)[], element_type (*)[]> &&
+        requires (::pltxt2htm::details::qualification_convertible_to<U, element_type> &&
                   (Extent == dynamic_extent || OtherExtent == dynamic_extent || Extent == OtherExtent));
 
     /**
@@ -191,8 +193,8 @@ public:
         requires (!is_span<Range> && !is_array<Range> && !::std::is_array_v<::std::remove_cvref_t<Range>> &&
                   ::std::ranges::contiguous_range<Range> && ::std::ranges::sized_range<Range> &&
                   (::std::ranges::borrowed_range<Range> || ::std::is_const_v<element_type>) &&
-                  ::std::is_convertible_v<::std::remove_reference_t<::std::ranges::range_reference_t<Range>> (*)[],
-                                          element_type (*)[]>);
+                  ::pltxt2htm::details::qualification_convertible_to<
+                      ::std::remove_reference_t<::std::ranges::range_reference_t<Range>>, element_type>);
 
     [[nodiscard]]
     constexpr auto data(this Span const& self) noexcept -> pointer {

@@ -15,6 +15,7 @@
 #include <pltxt2htm/container/span.hh>
 #include <pltxt2htm/container/string.hh>
 #include <pltxt2htm/container/vector.hh>
+#include <pltxt2htm/details/concepts.hh>
 
 #include "doctest_config.hh"
 #include "details/concepts.hh"
@@ -31,6 +32,21 @@ struct SpanTestBase {
 struct SpanTestDerived : SpanTestBase {
     int derived_value;
 };
+
+static_assert(::pltxt2htm::details::qualification_convertible_to<int, int>);
+static_assert(::pltxt2htm::details::qualification_convertible_to<int, int const>);
+static_assert(::pltxt2htm::details::qualification_convertible_to<int, int volatile>);
+static_assert(::pltxt2htm::details::qualification_convertible_to<int const, int const volatile>);
+static_assert(!::pltxt2htm::details::qualification_convertible_to<int const, int>);
+static_assert(!::pltxt2htm::details::qualification_convertible_to<int volatile, int>);
+static_assert(!::pltxt2htm::details::qualification_convertible_to<int, long>);
+static_assert(!::pltxt2htm::details::qualification_convertible_to<SpanTestDerived, SpanTestBase>);
+static_assert(!::pltxt2htm::details::qualification_convertible_to<SpanTestDerived, SpanTestBase const>);
+static_assert(::pltxt2htm::details::qualification_convertible_to<int*, int const* const>);
+static_assert(!::pltxt2htm::details::qualification_convertible_to<int*, int const*>);
+static_assert(!::pltxt2htm::details::qualification_convertible_to<void, int>);
+static_assert(!::pltxt2htm::details::qualification_convertible_to<int, void>);
+static_assert(!::pltxt2htm::details::qualification_convertible_to<int&, int>);
 
 struct SpanTestSentinel {
     int* base;
