@@ -5,7 +5,7 @@
 
 #pragma once
 
-#include "../../details/push_macro.hh"
+#include "../../details/macros/push_contracts.hh"
 
 namespace pltxt2htm::container {
 
@@ -118,4 +118,4 @@ constexpr auto Span<T, Extent>::last(this Span const& self, size_type count) noe
 
 } // namespace pltxt2htm::container
 
-#include "../../details/pop_macro.hh"
+#include "../../details/macros/pop_contracts.hh"
