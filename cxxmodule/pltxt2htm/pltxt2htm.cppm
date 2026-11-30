@@ -21,8 +21,6 @@ using ::pltxt2htm::container::to_array;
 using ::pltxt2htm::container::Span;
 using ::pltxt2htm::container::dynamic_extent;
 using ::pltxt2htm::container::is_span;
-using ::pltxt2htm::container::as_bytes;
-using ::pltxt2htm::container::as_writable_bytes;
 using ::pltxt2htm::container::BasicStringView;
 using ::pltxt2htm::container::StringView;
 using ::pltxt2htm::container::WStringView;

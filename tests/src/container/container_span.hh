@@ -236,13 +236,6 @@ static_assert(::std::same_as<decltype(::std::declval<StaticIntSpan>().first(2)),
 static_assert(::std::same_as<decltype(::std::declval<StaticIntSpan>().last(2)), IntSpan>);
 static_assert(::std::same_as<decltype(::std::declval<StaticIntSpan>().subspan(1)), IntSpan>);
 
-template<typename View>
-concept can_make_writable_span_bytes = requires(View view) { ::pltxt2htm::container::as_writable_bytes(view); };
-
-static_assert(can_make_writable_span_bytes<IntSpan>);
-static_assert(can_make_writable_span_bytes<StaticIntSpan>);
-static_assert(!can_make_writable_span_bytes<ConstIntSpan>);
-
 TEST_SUITE("container_span") {
     template<::std::size_t Offset, ::std::size_t Count>
     consteval auto test_template_subspan() noexcept -> bool {
@@ -513,39 +506,5 @@ TEST_SUITE("container_span") {
         CHECK(read_only.data() == source.data());
         CHECK(::std::ranges::equal(copy, source));
         CHECK(::std::ranges::equal(read_only, copy));
-    }
-
-    TEST_CASE("byte-views-preserve-extent-and-storage") {
-        int values[]{1, 2, 3};
-        StaticIntSpan const fixed{values};
-        IntSpan const dynamic{values};
-        auto const fixed_bytes = ::pltxt2htm::container::as_bytes(fixed);
-        auto const dynamic_bytes = ::pltxt2htm::container::as_bytes(dynamic);
-        auto const writable_bytes = ::pltxt2htm::container::as_writable_bytes(fixed);
-        auto const expected = ::std::as_bytes(::std::span{values});
-        static_assert(decltype(fixed_bytes)::extent == 3 * sizeof(int));
-        static_assert(decltype(dynamic_bytes)::extent == ::pltxt2htm::container::dynamic_extent);
-        static_assert(decltype(writable_bytes)::extent == 3 * sizeof(int));
-        static_assert(::std::same_as<decltype(fixed_bytes)::element_type, ::std::byte const>);
-        static_assert(::std::same_as<decltype(writable_bytes)::element_type, ::std::byte>);
-        CHECK(fixed_bytes.data() == expected.data());
-        CHECK(fixed_bytes.size() == expected.size());
-        CHECK(dynamic_bytes.data() == expected.data());
-        CHECK(dynamic_bytes.size() == expected.size());
-        CHECK(writable_bytes.data() == ::std::as_writable_bytes(::std::span{values}).data());
-        CHECK(writable_bytes.size() == expected.size());
-
-        // Mutating an existing representation byte avoids assumptions about endianness.
-        auto const original_byte = expected[0];
-        writable_bytes[0] ^= ::std::byte{1};
-        CHECK(expected[0] == (original_byte ^ ::std::byte{1}));
-
-        auto const const_bytes = ::pltxt2htm::container::as_bytes(ConstIntSpan{fixed});
-        CHECK(const_bytes.data() == expected.data());
-        CHECK(const_bytes.size() == expected.size());
-
-        auto const empty_bytes = ::pltxt2htm::container::as_bytes(IntSpan{});
-        CHECK(empty_bytes.is_empty());
-        CHECK(empty_bytes.data() == nullptr);
     }
 }

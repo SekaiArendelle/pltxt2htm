@@ -387,32 +387,6 @@ Span(Array<T, N> const&) -> Span<T const, N>;
 template<::std::ranges::contiguous_range Range>
 Span(Range&&) -> Span<::std::remove_reference_t<::std::ranges::range_reference_t<Range>>>;
 
-/**
- * @brief Views the object representation of the referenced elements as bytes.
- */
-template<typename T, ::std::size_t Extent>
-[[nodiscard]]
-constexpr auto as_bytes(Span<T, Extent> view) noexcept
-    -> Span<::std::byte const, Extent == dynamic_extent ? dynamic_extent : Extent * sizeof(T)>
-    requires (!::std::is_volatile_v<T>)
-{
-    using Result = Span<::std::byte const, Extent == dynamic_extent ? dynamic_extent : Extent * sizeof(T)>;
-    return Result{reinterpret_cast<::std::byte const*>(view.data()), view.size_bytes()};
-}
-
-/**
- * @brief Views the object representation of mutable elements as writable bytes.
- */
-template<typename T, ::std::size_t Extent>
-[[nodiscard]]
-constexpr auto as_writable_bytes(Span<T, Extent> view) noexcept
-    -> Span<::std::byte, Extent == dynamic_extent ? dynamic_extent : Extent * sizeof(T)>
-    requires (!::std::is_const_v<T> && !::std::is_volatile_v<T>)
-{
-    using Result = Span<::std::byte, Extent == dynamic_extent ? dynamic_extent : Extent * sizeof(T)>;
-    return Result{reinterpret_cast<::std::byte*>(view.data()), view.size_bytes()};
-}
-
 } // namespace pltxt2htm::container
 
 #include "../../details/macros/pop_macro_hygiene.hh"
