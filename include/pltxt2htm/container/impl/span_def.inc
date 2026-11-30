@@ -46,9 +46,8 @@ template<typename T, ::std::size_t Extent>
 template<typename Range>
 constexpr Span<T, Extent>::Span(Range&& range) noexcept(noexcept(::std::ranges::data(range)) &&
                                                         noexcept(::std::ranges::size(range)))
-    requires (!is_span<Range> && !details::is_span_array_v<::std::remove_cvref_t<Range>> &&
-              !::std::is_array_v<::std::remove_cvref_t<Range>> && ::std::ranges::contiguous_range<Range> &&
-              ::std::ranges::sized_range<Range> &&
+    requires (!is_span<Range> && !is_array<Range> && !::std::is_array_v<::std::remove_cvref_t<Range>> &&
+              ::std::ranges::contiguous_range<Range> && ::std::ranges::sized_range<Range> &&
               (::std::ranges::borrowed_range<Range> || ::std::is_const_v<element_type>) &&
               ::std::is_convertible_v<::std::remove_reference_t<::std::ranges::range_reference_t<Range>> (*)[],
                                       element_type (*)[]>)

@@ -41,12 +41,6 @@ inline constexpr bool is_span_v = false;
 template<typename T, ::std::size_t Extent>
 inline constexpr bool is_span_v<Span<T, Extent>> = true;
 
-template<typename T>
-inline constexpr bool is_span_array_v = false;
-
-template<typename T, ::std::size_t N>
-inline constexpr bool is_span_array_v<Array<T, N>> = true;
-
 template<::std::size_t Extent>
 struct SpanExtentStorage {
     static constexpr ::std::size_t value = Extent;
@@ -187,9 +181,8 @@ public:
     template<typename Range>
     constexpr explicit(Extent != dynamic_extent)
         Span(Range&& range) noexcept(noexcept(::std::ranges::data(range)) && noexcept(::std::ranges::size(range)))
-        requires (!is_span<Range> && !details::is_span_array_v<::std::remove_cvref_t<Range>> &&
-                  !::std::is_array_v<::std::remove_cvref_t<Range>> && ::std::ranges::contiguous_range<Range> &&
-                  ::std::ranges::sized_range<Range> &&
+        requires (!is_span<Range> && !is_array<Range> && !::std::is_array_v<::std::remove_cvref_t<Range>> &&
+                  ::std::ranges::contiguous_range<Range> && ::std::ranges::sized_range<Range> &&
                   (::std::ranges::borrowed_range<Range> || ::std::is_const_v<element_type>) &&
                   ::std::is_convertible_v<::std::remove_reference_t<::std::ranges::range_reference_t<Range>> (*)[],
                                           element_type (*)[]>);
