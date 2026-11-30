@@ -17,6 +17,20 @@ concept can_form_array = requires { typename ::pltxt2htm::container::Array<int, 
 
 using IntArray = ::pltxt2htm::container::Array<int, 3>;
 
+static_assert(::pltxt2htm::container::is_array<IntArray>);
+static_assert(::pltxt2htm::container::is_array<IntArray const>);
+static_assert(::pltxt2htm::container::is_array<IntArray&>);
+static_assert(::pltxt2htm::container::is_array<IntArray const&>);
+static_assert(::pltxt2htm::container::is_array<IntArray&&>);
+static_assert(::pltxt2htm::container::is_array<IntArray const&&>);
+static_assert(::pltxt2htm::container::is_array<::pltxt2htm::container::Array<int const, 1>>);
+static_assert(!::pltxt2htm::container::is_array<int>);
+static_assert(!::pltxt2htm::container::is_array<void>);
+static_assert(!::pltxt2htm::container::is_array<IntArray*>);
+static_assert(!::pltxt2htm::container::is_array<int[3]>);
+static_assert(!::pltxt2htm::container::is_array<int (&)[3]>);
+static_assert(!::pltxt2htm::container::is_array<::std::string_view>);
+
 static_assert(can_form_array<1>);
 static_assert(!can_form_array<0>);
 static_assert(::std::is_aggregate_v<IntArray>);
