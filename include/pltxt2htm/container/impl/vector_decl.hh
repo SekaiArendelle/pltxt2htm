@@ -23,12 +23,7 @@
 
 #include "../../details/concepts.hh"
 
-// windows.h defines min and max as function-like macros, which would expand
-// inside std::numeric_limits<...>::max(). Keep them undefined in this header.
-#pragma push_macro("min")
-#pragma push_macro("max")
-#undef min
-#undef max
+#include "../../details/macros/push_macro_hygiene.hh"
 
 namespace pltxt2htm::container {
 
@@ -83,13 +78,8 @@ private:
     static consteval auto is_nothrow_append_range() noexcept -> bool {
         using iterator_type = ::std::ranges::iterator_t<R>;
         using sentinel_type = ::std::ranges::sentinel_t<R>;
-        if constexpr (!requires(R& range, iterator_type& iterator, sentinel_type& sentinel) {
-                          { ::std::ranges::begin(range) } noexcept;
-                          { ::std::ranges::end(range) } noexcept;
-                          { *iterator } noexcept;
-                          { ++iterator } noexcept;
-                          { static_cast<bool>(iterator != sentinel) } noexcept -> ::std::same_as<bool>;
-                      }) {
+        if constexpr (!::pltxt2htm::details::nothrow_range_access<R> ||
+                      !::pltxt2htm::details::nothrow_input_range<iterator_type, sentinel_type>) {
             return false;
         }
 
@@ -514,11 +504,7 @@ public:
     template<::std::input_iterator InputIterator, ::std::sentinel_for<InputIterator> Sentinel>
         requires (::std::is_nothrow_move_constructible_v<value_type> && ::std::is_nothrow_destructible_v<value_type> &&
                   ::std::is_nothrow_constructible_v<value_type, ::std::iter_reference_t<InputIterator>> &&
-                  requires(InputIterator& iterator, Sentinel& sentinel) {
-                      { *iterator } noexcept;
-                      { ++iterator } noexcept;
-                      { static_cast<bool>(iterator != sentinel) } noexcept -> ::std::same_as<bool>;
-                  })
+                  ::pltxt2htm::details::nothrow_input_range<InputIterator, Sentinel>)
     constexpr void assign(this Vector& self, InputIterator first, Sentinel last) noexcept {
         self.clear();
         for (; first != last; ++first) {
@@ -633,15 +619,16 @@ public:
         other.current_capacity = current_capacity;
     }
 
+    template<typename RightAllocator>
     [[nodiscard]]
-    constexpr auto operator==(this Vector const& self, Vector const& other) noexcept -> bool
+    constexpr auto operator==(this Vector const& self, Vector<T, RightAllocator> const& other) noexcept -> bool
         requires ::pltxt2htm::details::nothrow_equality_comparable<T>
     {
         if (self.size() != other.size()) {
             return false;
         }
-        const_iterator left{self.begin_pointer};
-        const_iterator right{other.begin_pointer};
+        const_iterator left{self.begin()};
+        const_iterator right{other.begin()};
         const_iterator const left_end{self.end()};
         for (; left != left_end; ++left, ++right) {
             if (!static_cast<bool>(*left == *right)) {
@@ -663,5 +650,4 @@ constexpr void swap(Vector<T, Allocator>& left, Vector<T, Allocator>& right) noe
 
 } // namespace pltxt2htm::container
 
-#pragma pop_macro("max")
-#pragma pop_macro("min")
+#include "../../details/macros/pop_macro_hygiene.hh"

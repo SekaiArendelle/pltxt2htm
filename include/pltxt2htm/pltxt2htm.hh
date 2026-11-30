@@ -16,6 +16,7 @@
 #endif
 
 #include "container/deque.hh"
+#include "container/inplace_vector.hh"
 #include "container/string.hh"
 #include "container/array.hh"
 #include "container/span.hh"
@@ -23,7 +24,9 @@
 #include "container/cstring_view.hh"
 #include "container/optional.hh"
 #include "container/vector.hh"
-#include "details/contracts.hh"
+#include "numeric/uint128.hh"
+#include "numeric/uint192.hh"
+#include "numeric/bit.hh"
 #include "parser.hh"
 #include "inline_parser.hh"
 #include "optimizer.hh"
@@ -44,7 +47,6 @@ namespace pltxt2htm {
  * @param[in] visitor Visitor identifier for Physics-Lab context
  * @param[in] author Author identifier for Physics-Lab context
  * @param[in] coauthors Co-authors identifier for Physics-Lab context
- * @note The host parameter is used for generating proper internal links to experiments and discussions
  */
 template<bool optimize = true>
 [[nodiscard]]
@@ -59,14 +61,12 @@ constexpr auto pltxt2fixedadv_html(::pltxt2htm::container::U8StringView pltext,
     if constexpr (optimize) {
         ::pltxt2htm::optimize_ast(ast);
     }
-    return ::pltxt2htm::details::plweb_text_backend< ::pltxt2htm::details::PlWebTextBackendMode::fixedadv_html>(
+    return ::pltxt2htm::details::plweb_text_backend<::pltxt2htm::details::PlWebTextBackendMode::fixedadv_html>(
         ast, host, project, visitor, author, coauthors);
 }
 
 /**
  * @brief Convert Physics-Lab text to PLUnity introduction HTML
- * @details Generates HTML using the PLUnity introduction backend with caller-provided
- *          project and user context values for link/text rendering.
  * Contract mode follows PLTXT2HTM_CONTRACTS.
  * @tparam optimize Whether to optimize the AST before HTML generation (default: true)
  * @param[in] pltext The Physics-Lab text content to convert
@@ -105,15 +105,11 @@ constexpr auto pltxt2plunity_introduction(::pltxt2htm::container::U8StringView p
  *          This function is suitable for:
  *          - Simple text formatting needs
  *          - Header rendering where complex formatting isn't needed
- *          - Performance-critical applications that don't need full features
  * Contract mode follows PLTXT2HTM_CONTRACTS.
  * @tparam optimize Whether to optimize the AST before HTML generation (default: false)
  * @param[in] pltext The Physics-Lab text content to convert
  * @return Generated HTML string with basic formatting support
  * @retval container::U8String UTF-8 string containing the generated basic HTML
- * @note This function is faster than the advanced versions but supports fewer features
- * @note Markdown block syntax and block-level HTML tags render as literal text in this mode
- * @warning AST optimization is disabled by default for this function
  */
 template<bool optimize = false>
 [[nodiscard]]
