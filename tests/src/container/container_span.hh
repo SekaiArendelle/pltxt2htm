@@ -105,6 +105,8 @@ static_assert(sizeof(StaticIntSpan) == sizeof(int*));
 static_assert(sizeof(::pltxt2htm::container::Span<int, 0>) == sizeof(int*));
 static_assert(sizeof(IntSpan) == sizeof(::std::span<int>));
 static_assert(::std::is_trivially_copy_assignable_v<StaticIntSpan>);
+static_assert(::std::is_assignable_v<IntSpan&, IntSpan const&>);
+static_assert(!::std::is_assignable_v<IntSpan&&, IntSpan const&>);
 static_assert(::std::same_as<IntSpan::element_type, int>);
 static_assert(::std::same_as<IntSpan::value_type, int>);
 static_assert(::std::same_as<IntSpan::pointer, int*>);

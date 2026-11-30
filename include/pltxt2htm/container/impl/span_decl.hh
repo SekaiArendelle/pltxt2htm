@@ -208,6 +208,10 @@ public:
           size_storage{static_cast<size_type>(::std::ranges::size(range))} {
     }
 
+    constexpr ~Span() noexcept = default;
+
+    constexpr auto operator=(Span const&) & noexcept -> Span& = default;
+
     [[nodiscard]]
     constexpr auto data(this Span const& self) noexcept -> pointer {
         return self.data_pointer;
