@@ -5,5 +5,6 @@
 
 #pragma once
 
+#include "array.hh"
 #include "impl/span_decl.hh"
 #include "impl/span_def.inc"
