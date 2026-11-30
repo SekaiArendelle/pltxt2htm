@@ -1,10 +1,10 @@
 /**
  * @file span_decl.hh
  * @brief Declarations for container::Span.
- * @details Contract-checked members are declared here and defined in
- *          span_def.inc. Members defined inline that call those members also
- *          need span_def.inc in the same translation unit; include
- *          container/span.hh for the complete API.
+ * @details Members that directly use contract macros are declared here and
+ *          defined in span_def.inc. Inline members that call them, including
+ *          constructors validating static extents, also need span_def.inc;
+ *          include container/span.hh for the complete API.
  */
 
 #pragma once
@@ -132,7 +132,10 @@ public:
     constexpr explicit(Extent != dynamic_extent) Span(First first, Last last) noexcept(noexcept(last - first))
         requires (::pltxt2htm::details::qualification_convertible_to<
                       ::std::remove_reference_t<::std::iter_reference_t<First>>, element_type> &&
-                  !::std::is_convertible_v<Last, size_type>);
+                  !::std::is_convertible_v<Last, size_type>)
+        : data_pointer{::std::to_address(first)},
+          size_storage{static_cast<size_type>(last - first)} {
+    }
 
     /**
      * @brief Builds a view of `count` elements starting at the contiguous iterator `first`.
@@ -142,7 +145,10 @@ public:
     template<::std::contiguous_iterator First>
     constexpr explicit(Extent != dynamic_extent) Span(First first, size_type count) noexcept
         requires (::pltxt2htm::details::qualification_convertible_to<
-                  ::std::remove_reference_t<::std::iter_reference_t<First>>, element_type>);
+                     ::std::remove_reference_t<::std::iter_reference_t<First>>, element_type>)
+        : data_pointer{::std::to_address(first)},
+          size_storage{count} {
+    }
 
     /**
      * @brief Builds a view over a built-in array, including a string literal's terminator.
@@ -180,7 +186,10 @@ public:
     constexpr explicit(Extent != dynamic_extent && OtherExtent == dynamic_extent)
         Span(Span<U, OtherExtent> const& other) noexcept
         requires (::pltxt2htm::details::qualification_convertible_to<U, element_type> &&
-                  (Extent == dynamic_extent || OtherExtent == dynamic_extent || Extent == OtherExtent));
+                  (Extent == dynamic_extent || OtherExtent == dynamic_extent || Extent == OtherExtent))
+        : data_pointer{other.data()},
+          size_storage{other.size()} {
+    }
 
     /**
      * @brief Builds a view over a contiguous sized range.
@@ -194,7 +203,10 @@ public:
                   ::std::ranges::contiguous_range<Range> && ::std::ranges::sized_range<Range> &&
                   (::std::ranges::borrowed_range<Range> || ::std::is_const_v<element_type>) &&
                   ::pltxt2htm::details::qualification_convertible_to<
-                      ::std::remove_reference_t<::std::ranges::range_reference_t<Range>>, element_type>);
+                      ::std::remove_reference_t<::std::ranges::range_reference_t<Range>>, element_type>)
+        : data_pointer{::std::ranges::data(range)},
+          size_storage{static_cast<size_type>(::std::ranges::size(range))} {
+    }
 
     [[nodiscard]]
     constexpr auto data(this Span const& self) noexcept -> pointer {

@@ -15,47 +15,6 @@ constexpr details::SpanExtentStorage<Extent>::SpanExtentStorage(::std::size_t co
 }
 
 template<typename T, ::std::size_t Extent>
-template<::std::contiguous_iterator First, ::std::sized_sentinel_for<First> Last>
-constexpr Span<T, Extent>::Span(First first, Last last) noexcept(noexcept(last - first))
-    requires (::pltxt2htm::details::qualification_convertible_to<
-                  ::std::remove_reference_t<::std::iter_reference_t<First>>, element_type> &&
-              !::std::is_convertible_v<Last, size_type>)
-    : data_pointer{::std::to_address(first)},
-      size_storage{static_cast<size_type>(last - first)} {
-}
-
-template<typename T, ::std::size_t Extent>
-template<::std::contiguous_iterator First>
-constexpr Span<T, Extent>::Span(First first, size_type count) noexcept
-    requires (::pltxt2htm::details::qualification_convertible_to<
-                 ::std::remove_reference_t<::std::iter_reference_t<First>>, element_type>)
-    : data_pointer{::std::to_address(first)},
-      size_storage{count} {
-}
-
-template<typename T, ::std::size_t Extent>
-template<typename U, ::std::size_t OtherExtent>
-constexpr Span<T, Extent>::Span(Span<U, OtherExtent> const& other) noexcept
-    requires (::pltxt2htm::details::qualification_convertible_to<U, element_type> &&
-              (Extent == dynamic_extent || OtherExtent == dynamic_extent || Extent == OtherExtent))
-    : data_pointer{other.data()},
-      size_storage{other.size()} {
-}
-
-template<typename T, ::std::size_t Extent>
-template<typename Range>
-constexpr Span<T, Extent>::Span(Range&& range) noexcept(noexcept(::std::ranges::data(range)) &&
-                                                        noexcept(::std::ranges::size(range)))
-    requires (!is_span<Range> && !is_array<Range> && !::std::is_array_v<::std::remove_cvref_t<Range>> &&
-              ::std::ranges::contiguous_range<Range> && ::std::ranges::sized_range<Range> &&
-              (::std::ranges::borrowed_range<Range> || ::std::is_const_v<element_type>) &&
-              ::pltxt2htm::details::qualification_convertible_to<
-                  ::std::remove_reference_t<::std::ranges::range_reference_t<Range>>, element_type>)
-    : data_pointer{::std::ranges::data(range)},
-      size_storage{static_cast<size_type>(::std::ranges::size(range))} {
-}
-
-template<typename T, ::std::size_t Extent>
 constexpr auto Span<T, Extent>::operator[](this Span const& self, size_type position) noexcept -> reference {
     pltxt2htm_assert(position < self.size(), u8"Index of Span out of bound");
     return self.data_pointer[position];
