@@ -19,6 +19,18 @@ concept is_char_type = ::std::same_as<T, char> || ::std::same_as<T, wchar_t> || 
                        ::std::same_as<T, char16_t> || ::std::same_as<T, char32_t>;
 
 /**
+ * @brief Identity or legal cv-qualification conversion between object types.
+ * @details Tests conversion between pointers to unknown-bound arrays, as in
+ * std::span's constructor constraints. This permits identity and legal cv
+ * qualification conversions, such as int to int const, but rejects Derived
+ * to Base even when Derived* converts to Base*: base subobjects of a Derived
+ * array do not form a Base array. From and To are element types; callers
+ * remove references without discarding cv qualifiers.
+ */
+template<typename From, typename To>
+concept qualification_convertible_to = ::std::is_convertible_v<From (*)[], To (*)[]>;
+
+/**
  * @brief The equality test performed by container comparisons is nothrow.
  * @details Checks the element `==` together with both boolean tests applied to
  * its result: `static_cast<bool>`, which Vector's operator== uses, and `!`,
