@@ -483,7 +483,7 @@ TEST_SUITE("ast_operator_eq") {
         CHECK(encoded == expected);
 
         auto atom = text.begin();
-        CHECK(atom->kind == ::pltxt2htm::InlineTextAtomKind::text);
+        CHECK(atom->kind == ::pltxt2htm::InlineTextAtomKind::code_point);
         ++atom;
         CHECK(atom->kind == ::pltxt2htm::InlineTextAtomKind::space);
         ++atom;

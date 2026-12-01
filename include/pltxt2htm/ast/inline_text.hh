@@ -18,7 +18,7 @@ namespace pltxt2htm {
 
 /** The semantic role of one character in an InlineText value. */
 enum class InlineTextAtomKind : unsigned {
-    text,
+    code_point,
     space,
     tab,
     ampersand,
@@ -129,7 +129,7 @@ public:
         }
         }
         self.atoms.emplace_back(
-            ::pltxt2htm::InlineTextAtom{.kind = ::pltxt2htm::InlineTextAtomKind::text, .code_point = code_point});
+            ::pltxt2htm::InlineTextAtom{.kind = ::pltxt2htm::InlineTextAtomKind::code_point, .code_point = code_point});
     }
 
     /**
@@ -230,7 +230,7 @@ public:
                 output.append(u8"&gt;");
                 break;
             }
-            case ::pltxt2htm::InlineTextAtomKind::text: {
+            case ::pltxt2htm::InlineTextAtomKind::code_point: {
                 ::pltxt2htm::details::append_utf8_code_point(output, atom.code_point);
                 break;
             }
