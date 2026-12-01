@@ -1257,7 +1257,7 @@ entry:
                 result.append(u8"<size=20>\uff1c</size>img src=\"");
                 result.append(active_node.get_src());
                 result.append(u8"\" alt=\"");
-                result.append(active_node.get_alt().as_string());
+                active_node.get_alt().append_utf8_to(result);
                 result.append(u8"\"<size=20>\uff1e</size>");
                 continue;
             }
@@ -1308,7 +1308,7 @@ entry:
             case ::pltxt2htm::NodeKind::md_image: {
                 auto&& active_node = node.as_md_image();
                 result.append(u8"![");
-                result.append(active_node.get_alt().as_string());
+                active_node.get_alt().append_utf8_to(result);
                 result.append(u8"](");
                 result.append(active_node.get_url().as_string());
                 result.push_back(u8')');

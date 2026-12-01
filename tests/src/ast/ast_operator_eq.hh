@@ -337,55 +337,69 @@ TEST_SUITE("ast_operator_eq") {
         CHECK_FALSE(a == b);
     }
 
-    // PlainText preserves valid UTF-8 for every code point.
-    TEST_CASE("plain-text-preserves-valid-utf8") {
-        ::pltxt2htm::PlainText text{};
+    // InlineText preserves valid UTF-8 for every code point.
+    TEST_CASE("inline-text-preserves-valid-utf8") {
+        ::pltxt2htm::InlineText text{};
         text.append_code_point(char32_t{0x10FFFF});
         text.append_code_point(char32_t{0xD800});
         text.append_code_point(char32_t{0x110000});
         auto const expected = ::pltxt2htm::container::U8String{u8"\U0010FFFF\uFFFD\uFFFD"};
-        CHECK(text.as_string() == expected);
+        auto encoded = ::pltxt2htm::container::U8String{};
+        text.append_utf8_to(encoded);
+        CHECK(encoded == expected);
     }
 
-    // PlainText preserves tab and line feed, canonicalizes spaces to the no-break form, and replaces other ASCII
-    // controls.
-    TEST_CASE("plain-text-normalizes-controls-and-spaces") {
+    // InlineText preserves tab, rejects line feed, canonicalizes spaces to the no-break form, and replaces other
+    // ASCII controls.
+    TEST_CASE("inline-text-normalizes-controls-and-spaces") {
         auto const replacement = ::pltxt2htm::container::U8String{u8"\uFFFD"};
         for (char32_t control{}; control < char32_t{0x20}; ++control) {
-            if (control == U'\t' || control == U'\n') {
+            if (control == U'\t') {
                 continue;
             }
-            ::pltxt2htm::PlainText text{};
+            ::pltxt2htm::InlineText text{};
             text.append_code_point(control);
-            CHECK(text.as_string() == replacement);
+            auto encoded = ::pltxt2htm::container::U8String{};
+            text.append_utf8_to(encoded);
+            CHECK(encoded == replacement);
         }
-        ::pltxt2htm::PlainText text{};
+        ::pltxt2htm::InlineText text{};
         text.append_code_point(char32_t{0x7F});
-        CHECK(text.as_string() == replacement);
+        auto encoded = ::pltxt2htm::container::U8String{};
+        text.append_utf8_to(encoded);
+        CHECK(encoded == replacement);
 
-        ::pltxt2htm::PlainText boundaries{};
+        ::pltxt2htm::InlineText boundaries{};
         boundaries.append_code_point(U'\t');
         boundaries.append_code_point(U'\n');
         boundaries.append_code_point(U' ');
         boundaries.append_code_point(U'~');
         boundaries.append_code_point(char32_t{0x80});
-        auto const expected = ::pltxt2htm::container::U8String{u8"\t\n\u00A0~\u0080"};
-        CHECK(boundaries.as_string() == expected);
+        auto const expected = ::pltxt2htm::container::U8String{u8"\t\uFFFD\u00A0~\u0080"};
+        encoded.clear();
+        boundaries.append_utf8_to(encoded);
+        CHECK(encoded == expected);
 
         // U+0020 and U+00A0 are the same Physics-Lab space token, so both must be stored identically.
-        ::pltxt2htm::PlainText ascii_space{};
+        ::pltxt2htm::InlineText ascii_space{};
         ascii_space.append_code_point(U' ');
-        ::pltxt2htm::PlainText no_break_space{};
+        ::pltxt2htm::InlineText no_break_space{};
         no_break_space.append_code_point(char32_t{0xA0});
-        CHECK(ascii_space.as_string() == no_break_space.as_string());
-        CHECK(ascii_space.as_string() == ::pltxt2htm::container::U8String{u8"\u00A0"});
+        auto ascii_space_text = ::pltxt2htm::container::U8String{};
+        auto no_break_space_text = ::pltxt2htm::container::U8String{};
+        ascii_space.append_utf8_to(ascii_space_text);
+        no_break_space.append_utf8_to(no_break_space_text);
+        CHECK(ascii_space_text == no_break_space_text);
+        CHECK(ascii_space_text == ::pltxt2htm::container::U8String{u8"\u00A0"});
     }
 
     // UTF-8 appends consume one sequence and preserve invalid-prefix recovery.
-    TEST_CASE("plain-text-appends-one-utf8-sequence") {
-        ::pltxt2htm::PlainText text{};
+    TEST_CASE("inline-text-appends-one-utf8-sequence") {
+        ::pltxt2htm::InlineText text{};
         CHECK(text.append_first_utf8_code_point(u8"") == 0);
-        CHECK(text.as_string() == ::pltxt2htm::container::U8String{});
+        auto encoded = ::pltxt2htm::container::U8String{};
+        text.append_utf8_to(encoded);
+        CHECK(encoded == ::pltxt2htm::container::U8String{});
         CHECK(text.append_first_utf8_code_point(u8"Ax") == 1);
         CHECK(text.append_first_utf8_code_point(u8"\u00A2x") == 2);
         CHECK(text.append_first_utf8_code_point(u8"\u20ACx") == 3);
@@ -400,16 +414,91 @@ TEST_SUITE("ast_operator_eq") {
         CHECK(text.append_first_utf8_code_point(overlong_sequence) == 2);
         constexpr char8_t invalid_lead_byte[]{0xFF, char8_t{0}};
         CHECK(text.append_first_utf8_code_point(invalid_lead_byte) == 1);
-        auto const expected = ::pltxt2htm::container::U8String{u8"A\u00A2\u20AC\U0001F600\t\n\uFFFD\uFFFD\uFFFD"};
-        CHECK(text.as_string() == expected);
+        auto const expected = ::pltxt2htm::container::U8String{u8"A\u00A2\u20AC\U0001F600\t\uFFFD\uFFFD\uFFFD\uFFFD"};
+        encoded.clear();
+        text.append_utf8_to(encoded);
+        CHECK(encoded == expected);
     }
 
-    // MdImage with plain-text alt and URL
+    TEST_CASE("inline-text-character-references-share-code-point-semantics") {
+        struct ReferenceCase {
+            ::pltxt2htm::container::U8StringView source;
+            char32_t code_point;
+        };
+
+        for (auto const& reference :
+             ::pltxt2htm::container::to_array<ReferenceCase>({{u8"&amp;", U'&'},
+                                                              {u8"&#38;", U'&'},
+                                                              {u8"&quot;", U'\"'},
+                                                              {u8"&apos;", U'\''},
+                                                              {u8"&lt;", U'<'},
+                                                              {u8"&gt;", U'>'},
+                                                              {u8"&#32;", U' '},
+                                                              {u8"&nbsp;", char32_t{0xA0}},
+                                                              {u8"&NonBreakingSpace;", char32_t{0xA0}},
+                                                              {u8"&#9;", U'\t'},
+                                                              {u8"&Tab;", U'\t'},
+                                                              {u8"&#10;", U'\n'},
+                                                              {u8"&NewLine;", U'\n'},
+                                                              {u8"&#13;", U'\r'},
+                                                              {u8"&#1;", char32_t{1}},
+                                                              {u8"&#0;", char32_t{}},
+                                                              {u8"&#xD800;", char32_t{0xD800}},
+                                                              {u8"&#1114112;", char32_t{0x110000}}})) {
+            CAPTURE(reference.source);
+            ::pltxt2htm::InlineText decoded{};
+            auto const consumed = decoded.append_html_character_reference(reference.source);
+            REQUIRE(consumed.has_value());
+            CHECK(consumed.value() == reference.source.size());
+            ::pltxt2htm::InlineText semantic{};
+            semantic.append_code_point(reference.code_point);
+            CHECK(decoded == semantic);
+        }
+
+        ::pltxt2htm::InlineText decoded{};
+        REQUIRE(decoded.append_html_character_reference(u8"&NotEqualTilde;").has_value());
+        ::pltxt2htm::InlineText semantic{};
+        semantic.append_code_point(char32_t{0x2242});
+        semantic.append_code_point(char32_t{0x0338});
+        CHECK(decoded == semantic);
+    }
+
+    TEST_CASE("inline-text-invalid-reference-does-not-append") {
+        ::pltxt2htm::InlineText text{};
+        text.append_code_point(U'x');
+        auto const original = text;
+        for (auto const source : ::pltxt2htm::container::to_array<::pltxt2htm::container::U8StringView>(
+                 {u8"", u8"&bogus;", u8"&amp", u8"&#xGG;", u8"&#;", u8"plain"})) {
+            CHECK_FALSE(text.append_html_character_reference(source).has_value());
+            CHECK(text == original);
+        }
+    }
+
+    TEST_CASE("inline-text-decodes-once-and-exposes-flat-atoms") {
+        ::pltxt2htm::InlineText text{};
+        text.append_html_text(u8"A \t&amp;nbsp;&NotEqualTilde;&unknown;\n");
+        auto const& expected = u8"A\u00A0\t&nbsp;\u2242\u0338&unknown;\uFFFD";
+        ::pltxt2htm::container::U8String encoded{};
+        text.append_utf8_to(encoded);
+        CHECK(encoded == expected);
+
+        auto atom = text.begin();
+        CHECK(atom->kind == ::pltxt2htm::InlineTextAtomKind::text);
+        ++atom;
+        CHECK(atom->kind == ::pltxt2htm::InlineTextAtomKind::space);
+        ++atom;
+        CHECK(atom->kind == ::pltxt2htm::InlineTextAtomKind::tab);
+        ++atom;
+        CHECK(atom->kind == ::pltxt2htm::InlineTextAtomKind::escaped_character);
+        CHECK(atom->code_point == U'&');
+    }
+
+    // MdImage with inline-text alt and URL
     TEST_CASE("equal-markdown-images") {
-        ::pltxt2htm::PlainText alt_a{};
+        ::pltxt2htm::InlineText alt_a{};
         alt_a.append_code_point(U'a');
 
-        ::pltxt2htm::PlainText alt_b{};
+        ::pltxt2htm::InlineText alt_b{};
         alt_b.append_code_point(U'a');
 
         auto const a = ::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::MdImage>(

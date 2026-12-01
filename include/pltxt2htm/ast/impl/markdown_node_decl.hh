@@ -12,7 +12,7 @@
 #include "../../container/string.hh"
 #include "ast_decl.hh"
 #include "url_node_decl.hh"
-#include "../plain_text.hh"
+#include "../inline_text.hh"
 #include "../node_kind.hh"
 
 namespace pltxt2htm {
@@ -628,7 +628,7 @@ public:
  * @brief Markdown image (e.g., ![alt](src))
  */
 class MdImage {
-    ::pltxt2htm::PlainText alt;
+    ::pltxt2htm::InlineText alt;
     ::pltxt2htm::Url url;
 
 public:
@@ -637,7 +637,7 @@ public:
      * @param alt The parsed alt text.
      * @param url The image source URL.
      */
-    constexpr explicit MdImage(::pltxt2htm::PlainText&& alt_, ::pltxt2htm::Url&& url_) noexcept;
+    constexpr explicit MdImage(::pltxt2htm::InlineText&& alt_, ::pltxt2htm::Url&& url_) noexcept;
     constexpr MdImage(::pltxt2htm::MdImage const&) noexcept;
     constexpr MdImage(::pltxt2htm::MdImage&&) noexcept;
     constexpr ~MdImage() noexcept = default;

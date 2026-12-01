@@ -228,4 +228,12 @@ TEST_SUITE("md_image") {
         auto const& answer = u8"![&amp;](https://example.com/image.png)";
         CHECK(html == answer);
     }
+
+    TEST_CASE("alt-character-references-stay-literal") {
+        auto const& source = u8"![&nbsp;&#9;&#10;&amp;nbsp;](https://example.com/image.png)";
+        auto const html = ::pltxt2htm_test::pltxt2fixedadv_htmld(source);
+        CHECK(html ==
+              u8"<img src=\"https://example.com/image.png\" alt=\"&amp;nbsp;&amp;#9;&amp;#10;&amp;amp;nbsp;\">");
+        CHECK(::pltxt2htm_test::pltxt2plunity_introduction(source) == source);
+    }
 }

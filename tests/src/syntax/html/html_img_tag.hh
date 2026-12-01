@@ -9,11 +9,17 @@ TEST_SUITE("html_img_tag") {
         auto const html = ::pltxt2htm_test::pltxt2fixedadv_htmld(source);
         auto const& expected =
             u8"<img src=\"https://example.com/image.png\" "
-            u8"alt=\"a&nbsp;&nbsp;&nbsp;&nbsp;\n\uFFFD\uFFFD&nbsp;&nbsp;&nbsp;&nbsp;\n&nbsp;&nbsp;&nbsp;&nbsp;\nb\">";
+            u8"alt=\"a&nbsp;&nbsp;&nbsp;&nbsp;\uFFFD\uFFFD\uFFFD&nbsp;&nbsp;&nbsp;&nbsp;\uFFFD&nbsp;&nbsp;&nbsp;&nbsp;"
+            u8"\uFFFDb\">";
         CHECK(html == expected);
         auto const second_pass =
             ::pltxt2htm_test::pltxt4htmlunittest(::pltxt2htm::container::U8StringView{html.data(), html.size()});
         CHECK(second_pass == html);
+
+        auto const unity = ::pltxt2htm_test::pltxt2plunity_introduction(source);
+        CHECK(unity ==
+              u8"<size=20>\uff1c</size>img src=\"https://example.com/image.png\" "
+              u8"alt=\"a\t\uFFFD\uFFFD\uFFFD\t\uFFFD\t\uFFFDb\"<size=20>\uff1e</size>");
     }
 
     TEST_CASE("alt-space-normalized") {
@@ -94,6 +100,15 @@ TEST_SUITE("html_img_tag") {
         auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(pltext);
         auto const& answer = u8"<img src=\"https://example.com/image.png\" alt=\"a&nbsp;&nbsp;&nbsp;&nbsp;b\">";
         CHECK(html == answer);
+    }
+
+    TEST_CASE("alt-character-references-decoded-once") {
+        auto const& source = u8"<img src=\"https://example.com/image.png\" alt=\"&amp;nbsp;&NotEqualTilde;&bogus;\">";
+        auto const html = ::pltxt2htm_test::pltxt2fixedadv_htmld(source);
+        CHECK(html == u8"<img src=\"https://example.com/image.png\" alt=\"&amp;nbsp;\u2242\u0338&amp;bogus;\">");
+        auto const second_pass =
+            ::pltxt2htm_test::pltxt4htmlunittest(::pltxt2htm::container::U8StringView{html.data(), html.size()});
+        CHECK(second_pass == html);
     }
 
     TEST_CASE("alt-invalid-utf8-replaced") {

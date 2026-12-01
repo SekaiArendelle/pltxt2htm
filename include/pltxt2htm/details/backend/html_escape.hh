@@ -6,7 +6,7 @@
 #pragma once
 
 #include <cstddef>
-#include "../../ast/plain_text.hh"
+#include "../../ast/inline_text.hh"
 #include "../../container/string.hh"
 #include "../../container/string_view.hh"
 
@@ -62,24 +62,29 @@ constexpr void append_html_escaped_attribute_value(::pltxt2htm::container::U8Str
 }
 
 /**
- * @brief Append semantic plain text as a canonical HTML attribute value.
+ * @brief Append semantic inline text as a canonical HTML attribute value.
  */
-constexpr void append_plain_text_as_html_attribute(::pltxt2htm::container::U8String& result,
-                                                   ::pltxt2htm::PlainText const& value) noexcept {
-    auto const& text = value.as_string();
-    ::std::size_t const text_size{text.size()};
-    for (::std::size_t index{}; index < text_size; ++index) {
-        char8_t const character{text[index]};
-        if (character == char8_t{0xC2} && index + 1 < text_size && text[index + 1] == char8_t{0xA0}) {
+constexpr void append_inline_text_as_html_attribute(::pltxt2htm::container::U8String& result,
+                                                    ::pltxt2htm::InlineText const& value) noexcept {
+    for (auto const& atom : value) {
+        switch (atom.kind) {
+        case ::pltxt2htm::InlineTextAtomKind::space: {
             result.append(u8"&nbsp;");
-            ++index;
-            continue;
+            break;
         }
-        if (character == u8'\t') {
+        case ::pltxt2htm::InlineTextAtomKind::tab: {
             result.append(u8"&nbsp;&nbsp;&nbsp;&nbsp;");
-            continue;
+            break;
         }
-        ::pltxt2htm::details::append_html_escaped_character(result, character);
+        case ::pltxt2htm::InlineTextAtomKind::escaped_character: {
+            ::pltxt2htm::details::append_html_escaped_character(result, static_cast<char8_t>(atom.code_point));
+            break;
+        }
+        case ::pltxt2htm::InlineTextAtomKind::text: {
+            ::pltxt2htm::details::append_utf8_code_point(result, atom.code_point);
+            break;
+        }
+        }
     }
 }
 
