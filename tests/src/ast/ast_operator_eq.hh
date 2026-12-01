@@ -489,7 +489,7 @@ TEST_SUITE("ast_operator_eq") {
         ++atom;
         CHECK(atom->kind == ::pltxt2htm::InlineTextAtomKind::tab);
         ++atom;
-        CHECK(atom->kind == ::pltxt2htm::InlineTextAtomKind::escaped_character);
+        CHECK(atom->kind == ::pltxt2htm::InlineTextAtomKind::ampersand);
         CHECK(atom->code_point == U'&');
     }
 

@@ -17,11 +17,15 @@
 namespace pltxt2htm {
 
 /** The semantic role of one character in an InlineText value. */
-enum class InlineTextAtomKind : unsigned char {
+enum class InlineTextAtomKind : unsigned {
     text,
     space,
     tab,
-    escaped_character,
+    ampersand,
+    single_quote,
+    double_quote,
+    less_than,
+    greater_than,
 };
 
 /** One non-nesting atom in an InlineText sequence. */
@@ -38,8 +42,8 @@ struct InlineTextAtom {
  * @details Character references are decoded when appended. Invalid UTF-8, invalid scalar values,
  *          line feeds, and ASCII controls other than tab become U+FFFD. U+0020 and U+00A0 share
  *          the canonical space atom; tabs remain explicit tab atoms. HTML-special characters
- *          are represented as escaped-character atoms so serializers can encode them for their
- *          output context. Source escape spelling is not retained.
+ *          are represented by dedicated atoms so serializers can encode them for their output
+ *          context. Source escape spelling is not retained.
  */
 class InlineText {
     ::pltxt2htm::container::Vector<::pltxt2htm::InlineTextAtom> atoms;
@@ -94,11 +98,35 @@ public:
                 ::pltxt2htm::InlineTextAtom{.kind = ::pltxt2htm::InlineTextAtomKind::tab, .code_point = U'\t'});
             return;
         }
-        if (code_point == U'&' || code_point == U'\'' || code_point == U'"' || code_point == U'<' ||
-            code_point == U'>') {
-            self.atoms.emplace_back(::pltxt2htm::InlineTextAtom{
-                .kind = ::pltxt2htm::InlineTextAtomKind::escaped_character, .code_point = code_point});
+        switch (code_point) {
+        case U'&': {
+            self.atoms.emplace_back(::pltxt2htm::InlineTextAtom{.kind = ::pltxt2htm::InlineTextAtomKind::ampersand,
+                                                                .code_point = code_point});
             return;
+        }
+        case U'\'': {
+            self.atoms.emplace_back(::pltxt2htm::InlineTextAtom{.kind = ::pltxt2htm::InlineTextAtomKind::single_quote,
+                                                                .code_point = code_point});
+            return;
+        }
+        case U'"': {
+            self.atoms.emplace_back(::pltxt2htm::InlineTextAtom{.kind = ::pltxt2htm::InlineTextAtomKind::double_quote,
+                                                                .code_point = code_point});
+            return;
+        }
+        case U'<': {
+            self.atoms.emplace_back(::pltxt2htm::InlineTextAtom{.kind = ::pltxt2htm::InlineTextAtomKind::less_than,
+                                                                .code_point = code_point});
+            return;
+        }
+        case U'>': {
+            self.atoms.emplace_back(::pltxt2htm::InlineTextAtom{.kind = ::pltxt2htm::InlineTextAtomKind::greater_than,
+                                                                .code_point = code_point});
+            return;
+        }
+        default: {
+            break;
+        }
         }
         self.atoms.emplace_back(
             ::pltxt2htm::InlineTextAtom{.kind = ::pltxt2htm::InlineTextAtomKind::text, .code_point = code_point});
@@ -166,6 +194,47 @@ public:
     constexpr void append_utf8_to(this InlineText const& self, ::pltxt2htm::container::U8String& output) noexcept {
         for (auto const& atom : self.atoms) {
             ::pltxt2htm::details::append_utf8_code_point(output, atom.code_point);
+        }
+    }
+
+    /** Append this sequence as a canonical HTML attribute value. */
+    constexpr void append_as_html_attribute(this InlineText const& self,
+                                            ::pltxt2htm::container::U8String& output) noexcept {
+        for (auto const& atom : self.atoms) {
+            switch (atom.kind) {
+            case ::pltxt2htm::InlineTextAtomKind::space: {
+                output.append(u8"&nbsp;");
+                break;
+            }
+            case ::pltxt2htm::InlineTextAtomKind::tab: {
+                output.append(u8"&nbsp;&nbsp;&nbsp;&nbsp;");
+                break;
+            }
+            case ::pltxt2htm::InlineTextAtomKind::ampersand: {
+                output.append(u8"&amp;");
+                break;
+            }
+            case ::pltxt2htm::InlineTextAtomKind::single_quote: {
+                output.append(u8"&apos;");
+                break;
+            }
+            case ::pltxt2htm::InlineTextAtomKind::double_quote: {
+                output.append(u8"&quot;");
+                break;
+            }
+            case ::pltxt2htm::InlineTextAtomKind::less_than: {
+                output.append(u8"&lt;");
+                break;
+            }
+            case ::pltxt2htm::InlineTextAtomKind::greater_than: {
+                output.append(u8"&gt;");
+                break;
+            }
+            case ::pltxt2htm::InlineTextAtomKind::text: {
+                ::pltxt2htm::details::append_utf8_code_point(output, atom.code_point);
+                break;
+            }
+            }
         }
     }
 };

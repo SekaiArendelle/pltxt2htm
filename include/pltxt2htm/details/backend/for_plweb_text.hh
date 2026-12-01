@@ -1235,7 +1235,7 @@ entry:
                                                                           ::pltxt2htm::container::U8StringView{src});
                 result.append(u8"\" alt=\"");
                 auto const& alt = active_node.get_alt();
-                ::pltxt2htm::details::append_inline_text_as_html_attribute(result, alt);
+                alt.append_as_html_attribute(result);
                 result.append(u8"\">");
                 continue;
             }
@@ -1323,7 +1323,7 @@ entry:
                 ::pltxt2htm::details::append_html_escaped_attribute_value(
                     result, ::pltxt2htm::container::U8StringView{img_url});
                 result.append(u8"\" alt=\"");
-                ::pltxt2htm::details::append_inline_text_as_html_attribute(result, active_node.get_alt());
+                active_node.get_alt().append_as_html_attribute(result);
                 result.append(u8"\">");
                 continue;
             }

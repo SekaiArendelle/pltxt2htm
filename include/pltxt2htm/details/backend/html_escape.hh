@@ -6,7 +6,6 @@
 #pragma once
 
 #include <cstddef>
-#include "../../ast/inline_text.hh"
 #include "../../container/string.hh"
 #include "../../container/string_view.hh"
 
@@ -58,33 +57,6 @@ constexpr void append_html_escaped_attribute_value(::pltxt2htm::container::U8Str
     ::std::size_t const value_size{value.size()};
     for (::std::size_t index{}; index < value_size; ++index) {
         ::pltxt2htm::details::append_html_escaped_character(result, value[index]);
-    }
-}
-
-/**
- * @brief Append semantic inline text as a canonical HTML attribute value.
- */
-constexpr void append_inline_text_as_html_attribute(::pltxt2htm::container::U8String& result,
-                                                    ::pltxt2htm::InlineText const& value) noexcept {
-    for (auto const& atom : value) {
-        switch (atom.kind) {
-        case ::pltxt2htm::InlineTextAtomKind::space: {
-            result.append(u8"&nbsp;");
-            break;
-        }
-        case ::pltxt2htm::InlineTextAtomKind::tab: {
-            result.append(u8"&nbsp;&nbsp;&nbsp;&nbsp;");
-            break;
-        }
-        case ::pltxt2htm::InlineTextAtomKind::escaped_character: {
-            ::pltxt2htm::details::append_html_escaped_character(result, static_cast<char8_t>(atom.code_point));
-            break;
-        }
-        case ::pltxt2htm::InlineTextAtomKind::text: {
-            ::pltxt2htm::details::append_utf8_code_point(result, atom.code_point);
-            break;
-        }
-        }
     }
 }
 
