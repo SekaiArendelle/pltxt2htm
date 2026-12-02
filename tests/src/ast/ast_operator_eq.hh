@@ -466,31 +466,28 @@ TEST_SUITE("ast_operator_eq") {
     TEST_CASE("inline-text-invalid-reference-does-not-append") {
         ::pltxt2htm::InlineText text{};
         text.append_code_point(U'x');
-        auto const original = text;
         for (auto const source : ::pltxt2htm::container::to_array<::pltxt2htm::container::U8StringView>(
                  {u8"", u8"&bogus;", u8"&amp", u8"&#xGG;", u8"&#;", u8"plain"})) {
             CHECK_FALSE(text.append_html_character_reference(source).has_value());
-            CHECK(text == original);
+            auto encoded = ::pltxt2htm::container::U8String{};
+            text.append_utf8_to(encoded);
+            CHECK(encoded == ::pltxt2htm::container::U8String{u8"x"});
         }
     }
 
-    TEST_CASE("inline-text-decodes-once-and-exposes-flat-atoms") {
+    TEST_CASE("inline-text-decodes-once-and-stores-normalized-utf8") {
         ::pltxt2htm::InlineText text{};
         text.append_html_text(u8"A \t&amp;nbsp;&NotEqualTilde;&unknown;\n");
-        auto const& expected = u8"A\u00A0\t&nbsp;\u2242\u0338&unknown;\uFFFD";
+        auto const expected = ::pltxt2htm::container::U8String{u8"A\u00A0\t&nbsp;\u2242\u0338&unknown;\uFFFD"};
         ::pltxt2htm::container::U8String encoded{};
         text.append_utf8_to(encoded);
         CHECK(encoded == expected);
+        CHECK(text.size() == expected.size());
+        CHECK(::pltxt2htm::container::U8String{text.begin(), text.end()} == expected);
 
-        auto atom = text.begin();
-        CHECK(atom->kind == ::pltxt2htm::InlineTextAtomKind::code_point);
-        ++atom;
-        CHECK(atom->kind == ::pltxt2htm::InlineTextAtomKind::space);
-        ++atom;
-        CHECK(atom->kind == ::pltxt2htm::InlineTextAtomKind::tab);
-        ++atom;
-        CHECK(atom->kind == ::pltxt2htm::InlineTextAtomKind::ampersand);
-        CHECK(atom->code_point == U'&');
+        auto attribute = ::pltxt2htm::container::U8String{};
+        text.append_as_html_attribute(attribute);
+        CHECK(attribute == u8"A&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&amp;nbsp;\u2242\u0338&amp;unknown;\uFFFD");
     }
 
     // MdImage with inline-text alt and URL

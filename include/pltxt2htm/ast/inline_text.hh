@@ -1,6 +1,6 @@
 /**
  * @file inline_text.hh
- * @brief Flat semantic inline text represented as typed character atoms.
+ * @brief Restricted inline plain text represented as a leaf-only AST fragment.
  */
 
 #pragma once
@@ -10,46 +10,24 @@
 #include "../container/optional.hh"
 #include "../container/string.hh"
 #include "../container/string_view.hh"
-#include "../container/vector.hh"
 #include "../details/parser/character_reference.hh"
 #include "../details/utf8.hh"
 
 namespace pltxt2htm {
 
-/** The semantic role of one character in an InlineText value. */
-enum class InlineTextAtomKind : unsigned {
-    code_point,
-    space,
-    tab,
-    ampersand,
-    single_quote,
-    double_quote,
-    less_than,
-    greater_than,
-};
-
-/** One non-nesting atom in an InlineText sequence. */
-struct InlineTextAtom {
-    InlineTextAtomKind kind;
-    char32_t code_point;
-
-    [[nodiscard]]
-    constexpr auto operator==(this InlineTextAtom const&, InlineTextAtom const&) noexcept -> bool = default;
-};
-
 /**
- * @brief Parsed semantic inline text stored as a flat sequence of Unicode atoms.
+ * @brief Parsed semantic inline text stored as normalized UTF-8.
  * @details Character references are decoded when appended. Invalid UTF-8, invalid scalar values,
  *          line feeds, and ASCII controls other than tab become U+FFFD. U+0020 and U+00A0 share
- *          the canonical space atom; tabs remain explicit tab atoms. HTML-special characters
- *          are represented by dedicated atoms so serializers can encode them for their output
- *          context. Source escape spelling is not retained.
+ *          canonical U+00A0 form. Tabs and HTML-special characters are retained as their semantic
+ *          UTF-8 characters; HTML attribute escaping is applied only when serialized. Source escape
+ *          spelling is not retained.
  */
 class InlineText {
-    ::pltxt2htm::container::Vector<::pltxt2htm::InlineTextAtom> atoms;
+    ::pltxt2htm::container::U8String storage;
 
 public:
-    using const_iterator = ::pltxt2htm::container::Vector<::pltxt2htm::InlineTextAtom>::const_iterator;
+    using const_iterator = ::pltxt2htm::container::U8String::const_iterator;
 
     constexpr InlineText() noexcept = default;
     constexpr InlineText(InlineText const&) noexcept = default;
@@ -63,73 +41,34 @@ public:
 
     [[nodiscard]]
     constexpr auto begin(this InlineText const& self) noexcept -> const_iterator {
-        return self.atoms.begin();
+        return self.storage.begin();
     }
 
     [[nodiscard]]
     constexpr auto end(this InlineText const& self) noexcept -> const_iterator {
-        return self.atoms.end();
+        return self.storage.end();
     }
 
     [[nodiscard]]
     constexpr auto size(this InlineText const& self) noexcept -> ::std::size_t {
-        return self.atoms.size();
+        return self.storage.size();
     }
 
     [[nodiscard]]
     constexpr auto is_empty(this InlineText const& self) noexcept -> bool {
-        return self.atoms.is_empty();
+        return self.storage.is_empty();
     }
 
     /** Append a semantic code point while maintaining the inline-text invariants. */
     constexpr void append_code_point(this InlineText& self, char32_t code_point) noexcept {
         if (::pltxt2htm::details::is_unicode_scalar_value(code_point) == false ||
-            (code_point <= char32_t{0x1F} && code_point != U'\t') || code_point == char32_t{0x7F}) {
+            (::pltxt2htm::details::is_ascii_control_code_point(code_point) && code_point != U'\t')) {
             code_point = char32_t{0xFFFD};
         }
-
-        if (code_point == U' ' || code_point == char32_t{0xA0}) {
-            self.atoms.emplace_back(::pltxt2htm::InlineTextAtom{.kind = ::pltxt2htm::InlineTextAtomKind::space,
-                                                                .code_point = char32_t{0xA0}});
-            return;
+        if (code_point == U' ') {
+            code_point = char32_t{0xA0};
         }
-        if (code_point == U'\t') {
-            self.atoms.emplace_back(
-                ::pltxt2htm::InlineTextAtom{.kind = ::pltxt2htm::InlineTextAtomKind::tab, .code_point = U'\t'});
-            return;
-        }
-        switch (code_point) {
-        case U'&': {
-            self.atoms.emplace_back(::pltxt2htm::InlineTextAtom{.kind = ::pltxt2htm::InlineTextAtomKind::ampersand,
-                                                                .code_point = code_point});
-            return;
-        }
-        case U'\'': {
-            self.atoms.emplace_back(::pltxt2htm::InlineTextAtom{.kind = ::pltxt2htm::InlineTextAtomKind::single_quote,
-                                                                .code_point = code_point});
-            return;
-        }
-        case U'"': {
-            self.atoms.emplace_back(::pltxt2htm::InlineTextAtom{.kind = ::pltxt2htm::InlineTextAtomKind::double_quote,
-                                                                .code_point = code_point});
-            return;
-        }
-        case U'<': {
-            self.atoms.emplace_back(::pltxt2htm::InlineTextAtom{.kind = ::pltxt2htm::InlineTextAtomKind::less_than,
-                                                                .code_point = code_point});
-            return;
-        }
-        case U'>': {
-            self.atoms.emplace_back(::pltxt2htm::InlineTextAtom{.kind = ::pltxt2htm::InlineTextAtomKind::greater_than,
-                                                                .code_point = code_point});
-            return;
-        }
-        default: {
-            break;
-        }
-        }
-        self.atoms.emplace_back(
-            ::pltxt2htm::InlineTextAtom{.kind = ::pltxt2htm::InlineTextAtomKind::code_point, .code_point = code_point});
+        ::pltxt2htm::details::append_utf8_code_point(self.storage, code_point);
     }
 
     /**
@@ -192,46 +131,60 @@ public:
 
     /** Append this sequence as its canonical UTF-8 semantic text, without output-context escaping. */
     constexpr void append_utf8_to(this InlineText const& self, ::pltxt2htm::container::U8String& output) noexcept {
-        for (auto const& atom : self.atoms) {
-            ::pltxt2htm::details::append_utf8_code_point(output, atom.code_point);
-        }
+        output.append(self.storage.begin(), self.storage.end());
     }
 
     /** Append this sequence as a canonical HTML attribute value. */
     constexpr void append_as_html_attribute(this InlineText const& self,
                                             ::pltxt2htm::container::U8String& output) noexcept {
-        for (auto const& atom : self.atoms) {
-            switch (atom.kind) {
-            case ::pltxt2htm::InlineTextAtomKind::space: {
+        for (auto current = self.storage.begin(); current != self.storage.end();) {
+            switch (*current) {
+            case u8' ': {
                 output.append(u8"&nbsp;");
+                ++current;
                 break;
             }
-            case ::pltxt2htm::InlineTextAtomKind::tab: {
+            case u8'\t': {
                 output.append(u8"&nbsp;&nbsp;&nbsp;&nbsp;");
+                ++current;
                 break;
             }
-            case ::pltxt2htm::InlineTextAtomKind::ampersand: {
+            case u8'&': {
                 output.append(u8"&amp;");
+                ++current;
                 break;
             }
-            case ::pltxt2htm::InlineTextAtomKind::single_quote: {
+            case u8'\'': {
                 output.append(u8"&apos;");
+                ++current;
                 break;
             }
-            case ::pltxt2htm::InlineTextAtomKind::double_quote: {
+            case u8'"': {
                 output.append(u8"&quot;");
+                ++current;
                 break;
             }
-            case ::pltxt2htm::InlineTextAtomKind::less_than: {
+            case u8'<': {
                 output.append(u8"&lt;");
+                ++current;
                 break;
             }
-            case ::pltxt2htm::InlineTextAtomKind::greater_than: {
+            case u8'>': {
                 output.append(u8"&gt;");
+                ++current;
                 break;
             }
-            case ::pltxt2htm::InlineTextAtomKind::code_point: {
-                ::pltxt2htm::details::append_utf8_code_point(output, atom.code_point);
+            case char8_t{0xC2}: {
+                if (current + 1 != self.storage.end() && current[1] == char8_t{0xA0}) {
+                    output.append(u8"&nbsp;");
+                    current += 2;
+                    break;
+                }
+                [[fallthrough]];
+            }
+            default: {
+                output.push_back(*current);
+                ++current;
                 break;
             }
             }
