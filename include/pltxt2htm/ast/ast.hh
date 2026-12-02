@@ -12,7 +12,7 @@
 
 #include "../details/utf8.hh"
 #include "node_kind.hh"
-#include "inline_text.hh"
+#include "plain_text.hh"
 
 #include "impl/basic_node_decl.hh"
 #include "impl/url_node_decl.hh"

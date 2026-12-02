@@ -13,7 +13,7 @@
 #include "../../container/string.hh"
 #include "../../container/optional.hh"
 #include "../../container/string_view.hh"
-#include "../inline_text.hh"
+#include "../plain_text.hh"
 #include "ast_decl.hh"
 #include "url_node_decl.hh"
 #include "../value_unit.hh"
@@ -50,10 +50,10 @@ public:
  */
 class HtmlImg {
     ::pltxt2htm::container::U8String src;
-    ::pltxt2htm::InlineText alt;
+    ::pltxt2htm::PlainText alt;
 
 public:
-    constexpr HtmlImg(::pltxt2htm::container::U8String&& src_, ::pltxt2htm::InlineText&& alt_) noexcept
+    constexpr HtmlImg(::pltxt2htm::container::U8String&& src_, ::pltxt2htm::PlainText&& alt_) noexcept
         : src(::std::move(src_)),
           alt(::std::move(alt_)) {
     }

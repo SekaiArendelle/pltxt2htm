@@ -2661,7 +2661,7 @@ constexpr auto try_parse_ol_tag(::pltxt2htm::container::U8StringView pltext) noe
 struct TryParseImgTagResult {
     ::std::size_t tag_len;
     ::pltxt2htm::container::U8String src;
-    ::pltxt2htm::InlineText alt;
+    ::pltxt2htm::PlainText alt;
 };
 
 /**
@@ -2685,7 +2685,7 @@ constexpr auto try_parse_img_tag(::pltxt2htm::container::U8StringView pltext) no
     bool found_src{false};
     bool found_alt{false};
     ::pltxt2htm::container::U8String src{};
-    ::pltxt2htm::InlineText alt{};
+    ::pltxt2htm::PlainText alt{};
 
     while (pos < pltext_size) {
         // skip whitespace
@@ -4047,7 +4047,7 @@ constexpr auto try_parse_md_link(::pltxt2htm::container::U8StringView pltext) no
 
 struct TryParseMdImageResult {
     ::std::size_t advance_count;
-    ::pltxt2htm::InlineText alt;
+    ::pltxt2htm::PlainText alt;
     ::pltxt2htm::Url link_url;
 };
 
@@ -4067,7 +4067,7 @@ constexpr auto try_parse_md_image(::pltxt2htm::container::U8StringView pltext) n
 
     ::std::size_t current_index{2};
 
-    ::pltxt2htm::InlineText alt{};
+    ::pltxt2htm::PlainText alt{};
     while (current_index < pltext_size) {
         char8_t const chr{pltext[current_index]};
 
@@ -4081,7 +4081,7 @@ constexpr auto try_parse_md_image(::pltxt2htm::container::U8StringView pltext) n
         if (auto const opt_space_size = ::pltxt2htm::details::try_parse_space(pltext.subview(current_index));
             opt_space_size.has_value()) {
             auto const space_size = opt_space_size.value().get();
-            // The space token is stored in the canonical no-break form by `InlineText`.
+            // The space token is stored in the canonical no-break form by `PlainText`.
             alt.append_code_point(char32_t{0x20});
             current_index += space_size;
             continue;

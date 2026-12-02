@@ -194,7 +194,7 @@ constexpr auto ::pltxt2htm::MdLink::operator=(this MdLink & self, ::pltxt2htm::M
 constexpr auto ::pltxt2htm::MdLink::operator==(this MdLink const&, ::pltxt2htm::MdLink const&) noexcept
     -> bool = default;
 
-constexpr ::pltxt2htm::MdImage::MdImage(::pltxt2htm::InlineText&& alt_, ::pltxt2htm::Url&& url_) noexcept
+constexpr ::pltxt2htm::MdImage::MdImage(::pltxt2htm::PlainText&& alt_, ::pltxt2htm::Url&& url_) noexcept
     : alt(::std::move(alt_)),
       url(::std::move(url_)) {
 }
