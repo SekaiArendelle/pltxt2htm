@@ -9,8 +9,8 @@ import sys
 def find_cpp_files(root_dirs):
     """Find all C/C++ source files in the given directories."""
     extensions = {".cc", ".cpp", ".h", ".hh", ".hpp", ".cppm", ".c", ".inc"}
-    # Vendored third-party sources keep their upstream formatting.
-    skip_dir_components = {".pixi", "vendor"}
+    # Third-party sources keep their upstream formatting.
+    skip_dir_components = {".pixi", "doctest", "vendor"}
     files = []
 
     for directory in root_dirs:
