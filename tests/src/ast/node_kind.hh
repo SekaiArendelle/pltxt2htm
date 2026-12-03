@@ -16,7 +16,7 @@ TEST_SUITE("node_kind") {
 
     // PlObjectId has no public constructor, so the node-building cases go through the factory.
     constexpr auto make_object_id(::pltxt2htm::container::U8StringView const text) -> ::pltxt2htm::PlObjectId {
-        return ::pltxt2htm::PlObjectId::try_make(text).value();
+        return ::pltxt2htm::PlObjectId::try_init(text).value();
     }
 
     consteval auto test_md_escape_result() -> bool {

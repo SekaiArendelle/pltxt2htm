@@ -5,7 +5,7 @@
  *          dedicated value type instead of the generic ::pltxt2htm::ValueWithUnit template,
  *          which stays in service for integer quantities. The class owns the numeric domain and
  *          can only be constructed with a value inside it, either through the checked factory
- *          `try_make` or through the contract-checked constructor.
+ *          `try_init` or through the contract-checked constructor.
  */
 
 #pragma once
@@ -61,7 +61,7 @@ public:
      * @param[in] value_ The numeric font-size value.
      * @param[in] unit_ The unit of the value.
      * @pre `is_representable(value_)`; enforced by the contract system.
-     * @details Use `try_make` when the value comes from untrusted input.
+     * @details Use `try_init` when the value comes from untrusted input.
      */
     constexpr FontSize(double const value_, ::pltxt2htm::Unit const unit_) noexcept
         : value(value_),
@@ -76,7 +76,7 @@ public:
      * @return The font size, or nullopt when value is outside [min_value, max_value].
      */
     [[nodiscard]]
-    static constexpr auto try_make(double const value, ::pltxt2htm::Unit const unit) noexcept
+    static constexpr auto try_init(double const value, ::pltxt2htm::Unit const unit) noexcept
         -> ::pltxt2htm::container::Optional<FontSize> {
         if (FontSize::is_representable(value) == false) {
             return ::pltxt2htm::container::nullopt;
