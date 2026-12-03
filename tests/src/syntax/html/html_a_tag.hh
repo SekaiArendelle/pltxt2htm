@@ -88,7 +88,7 @@ TEST_SUITE("html_a_tag") {
         CHECK(html == answer);
     }
 
-    // scheme-less URLs are accepted (validated by Url::try_make)
+    // scheme-less URLs are accepted (validated by Url::try_init)
     TEST_CASE("schemeless-url-accepted") {
         auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(u8"<a href=\"example.com\">text</a>");
         auto const& answer = u8"<a href=\"example.com\">text</a>";

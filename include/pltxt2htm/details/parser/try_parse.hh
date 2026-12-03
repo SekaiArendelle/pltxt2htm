@@ -900,7 +900,7 @@ struct TryParseObjectIdTagResult {
  * @details The identifier grammar is part of the tag grammar, so a payload that is not exactly
  *          `PlObjectId::hex_digits` hexadecimal digits makes this parse fail: the input is not
  *          such a tag at all, rather than a tag whose value the caller has to validate again.
- *          The identifier itself comes from `PlObjectId::try_make`, which also folds uppercase
+ *          The identifier itself comes from `PlObjectId::try_init`, which also folds uppercase
  *          digits to the lowercase spelling BSON emits.
  * Contract mode follows PLTXT2HTM_CONTRACTS.
  * @tparam prefix_str Tag-name prefix used by `is_equal_sign_tag_prefix`.
@@ -918,7 +918,7 @@ constexpr auto try_parse_object_id_tag(::pltxt2htm::container::U8StringView plte
     if (pltext.size() < value_start + id_size) {
         return ::pltxt2htm::container::nullopt;
     }
-    auto opt_id = ::pltxt2htm::PlObjectId::try_make(pltext.subview(value_start, id_size));
+    auto opt_id = ::pltxt2htm::PlObjectId::try_init(pltext.subview(value_start, id_size));
     if (opt_id.has_value() == false) {
         return ::pltxt2htm::container::nullopt;
     }
@@ -1027,7 +1027,7 @@ constexpr auto try_parse_size_tag(::pltxt2htm::container::U8StringView pltext) n
         return ::pltxt2htm::container::nullopt;
     }
     auto const tag_len = value_end + opt_close.value();
-    auto opt_font_size = ::pltxt2htm::FontSize::try_make(value.value, unit);
+    auto opt_font_size = ::pltxt2htm::FontSize::try_init(value.value, unit);
     if (opt_font_size.has_value() == false) {
         return ::pltxt2htm::container::nullopt;
     }
@@ -1086,7 +1086,7 @@ constexpr auto try_parse_font_size_value(::pltxt2htm::container::U8StringView pl
         unit = ::pltxt2htm::Unit::em;
         pos += 2;
     }
-    auto opt_font_size = ::pltxt2htm::FontSize::try_make(decimal.value, unit);
+    auto opt_font_size = ::pltxt2htm::FontSize::try_init(decimal.value, unit);
     if (opt_font_size.has_value() == false) {
         return ::pltxt2htm::container::nullopt;
     }
@@ -3836,7 +3836,7 @@ constexpr auto try_parse_html_a_tag(::pltxt2htm::container::U8StringView pltext)
     if (pos >= pltext_size || pltext[pos] != u8'>') {
         return {};
     }
-    auto opt_url = ::pltxt2htm::Url::try_make(attr_val);
+    auto opt_url = ::pltxt2htm::Url::try_init(attr_val);
     if (opt_url.has_value() == false) {
         return TryParseHtmlATagResult{pos + 1};
     }
@@ -3877,7 +3877,7 @@ constexpr auto try_parse_auto_url(::pltxt2htm::container::U8StringView pltext) n
     auto const auth_end = opt_auth_end.value().get() + scheme_end;
 
     auto const path_end = ::pltxt2htm::details::try_parse_url_path_simple(pltext.subview(auth_end)) + auth_end;
-    auto opt_url = ::pltxt2htm::Url::try_make(pltext.subview(0, path_end));
+    auto opt_url = ::pltxt2htm::Url::try_init(pltext.subview(0, path_end));
     if (opt_url.has_value() == false) {
         return ::pltxt2htm::container::nullopt;
     }
@@ -3916,7 +3916,7 @@ constexpr auto try_parse_md_url(::pltxt2htm::container::U8StringView pltext) noe
             }
             if (path_end < pltext_size && pltext[path_end] == u8')') {
                 auto const url_vw = pltext.subview(0, path_end);
-                auto opt_url = ::pltxt2htm::Url::try_make(url_vw);
+                auto opt_url = ::pltxt2htm::Url::try_init(url_vw);
                 if (opt_url.has_value()) {
                     return TryParseMdUrlResult{.consumed_size = path_end, .url = ::std::move(opt_url.value())};
                 }
@@ -3961,7 +3961,7 @@ constexpr auto try_parse_md_url(::pltxt2htm::container::U8StringView pltext) noe
     if (retry_path_end != encoded_vw.size()) {
         return ::pltxt2htm::container::nullopt;
     }
-    auto opt_url = ::pltxt2htm::Url::try_make(encoded_vw);
+    auto opt_url = ::pltxt2htm::Url::try_init(encoded_vw);
     if (opt_url.has_value() == false) {
         return ::pltxt2htm::container::nullopt;
     }

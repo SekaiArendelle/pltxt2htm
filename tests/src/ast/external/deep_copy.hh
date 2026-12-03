@@ -97,7 +97,7 @@ TEST_SUITE("deep_copy") {
         text_ast.emplace_back(::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::Text>(u8't'));
 
         auto const original = ::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::MdLink>(
-            ::std::move(text_ast), ::pltxt2htm::Url::try_make(u8"https://example.com").value());
+            ::std::move(text_ast), ::pltxt2htm::Url::try_init(u8"https://example.com").value());
 
         auto const copy = original;
         CHECK(original == copy);
