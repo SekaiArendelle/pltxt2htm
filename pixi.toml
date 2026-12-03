@@ -220,7 +220,6 @@ PLTXT2HTM_PYTHON = "%CONDA_PREFIX%\\python.exe"
 # One task per Python script in scripts/.
 gen-compile-commands = { cmd = "\"$PLTXT2HTM_PYTHON\" scripts/gen_compile_commands.py --compiler \"$PLTXT2HTM_CLANGXX\"", depends-on = ["prepare-tmp"] }
 gen-dockerignore = "\"$PLTXT2HTM_PYTHON\" scripts/gen_dockerignore.py"
-gen-format-ninja = "\"$PLTXT2HTM_PYTHON\" scripts/gen_format_ninja.py"
 gen-html-named-character-references = "\"$PLTXT2HTM_PYTHON\" scripts/gen_html_named_character_references.py"
 gen-version = "\"$PLTXT2HTM_PYTHON\" scripts/gen_version.py"
 run-clang-tidy = "\"$PLTXT2HTM_PYTHON\" scripts/run_clang_tidy.py --cmake \"$PLTXT2HTM_CMAKE\" --ninja \"$PLTXT2HTM_NINJA\" --clang-tidy \"$PLTXT2HTM_CLANG_TIDY\" --clangxx \"$PLTXT2HTM_CLANGXX\""
@@ -228,9 +227,6 @@ windows-symbols = "\"$PLTXT2HTM_PYTHON\" scripts/gen_windows_symbols.py --clang 
 windows-symbols-check = "\"$PLTXT2HTM_PYTHON\" scripts/gen_windows_symbols.py --clang \"$PLTXT2HTM_CLANGXX\" --llvm-nm \"$PLTXT2HTM_LLVM_NM\" --check"
 git-clang-format-diff = "\"$PLTXT2HTM_PYTHON\" \"$PLTXT2HTM_GIT_CLANG_FORMAT\" --binary \"$PLTXT2HTM_CLANG_FORMAT\" --diff main"
 git-clang-format = "\"$PLTXT2HTM_PYTHON\" \"$PLTXT2HTM_GIT_CLANG_FORMAT\" --binary \"$PLTXT2HTM_CLANG_FORMAT\" --force main"
-
-# Full-tree formatting is discouraged; prefer the git-clang-format tasks for changed lines.
-format-all-cpp = { cmd = "\"$PLTXT2HTM_NINJA\" -f format_cpp.ninja", depends-on = ["gen-format-ninja"] }
 
 [environments]
 default = []
