@@ -27,6 +27,8 @@ class PlainText {
     ::pltxt2htm::container::U8String storage;
 
 public:
+    using size_type = ::std::size_t;
+    using difference_type = ::std::ptrdiff_t;
     using const_iterator = ::pltxt2htm::container::U8String::const_iterator;
 
     constexpr PlainText() noexcept = default;
@@ -50,7 +52,7 @@ public:
     }
 
     [[nodiscard]]
-    constexpr auto size(this PlainText const& self) noexcept -> ::std::size_t {
+    constexpr auto size(this PlainText const& self) noexcept -> size_type {
         return self.storage.size();
     }
 
@@ -77,7 +79,7 @@ public:
      */
     [[nodiscard]]
     constexpr auto append_first_utf8_code_point(this PlainText& self,
-                                                ::pltxt2htm::container::U8StringView input) noexcept -> ::std::size_t {
+                                                ::pltxt2htm::container::U8StringView input) noexcept -> size_type {
         if (input.is_empty()) {
             return 0;
         }
@@ -97,7 +99,7 @@ public:
     [[nodiscard]]
     constexpr auto append_html_character_reference(this PlainText& self,
                                                    ::pltxt2htm::container::U8StringView input) noexcept
-        -> ::pltxt2htm::container::Optional<::std::size_t> {
+        -> ::pltxt2htm::container::Optional<size_type> {
         auto const decoded = ::pltxt2htm::details::try_decode_character_reference(input);
         if (decoded.has_value() == false) {
             return ::pltxt2htm::container::nullopt;
@@ -116,8 +118,8 @@ public:
      *          remain literal text. Every resulting code point follows the same plain-text normalization.
      */
     constexpr void append_html_text(this PlainText& self, ::pltxt2htm::container::U8StringView input) noexcept {
-        ::std::size_t const input_size{input.size()};
-        for (::std::size_t index{}; index < input_size;) {
+        size_type const input_size{input.size()};
+        for (size_type index{}; index < input_size;) {
             if (input[index] == u8'&') {
                 auto const consumed = self.append_html_character_reference(input.subview(index));
                 if (consumed.has_value()) {
