@@ -426,25 +426,26 @@ TEST_SUITE("ast_operator_eq") {
             char32_t code_point;
         };
 
-        for (auto const& reference :
-             ::pltxt2htm::container::to_array<ReferenceCase>({{u8"&amp;", U'&'},
-                                                              {u8"&#38;", U'&'},
-                                                              {u8"&quot;", U'\"'},
-                                                              {u8"&apos;", U'\''},
-                                                              {u8"&lt;", U'<'},
-                                                              {u8"&gt;", U'>'},
-                                                              {u8"&#32;", U' '},
-                                                              {u8"&nbsp;", char32_t{0xA0}},
-                                                              {u8"&NonBreakingSpace;", char32_t{0xA0}},
-                                                              {u8"&#9;", U'\t'},
-                                                              {u8"&Tab;", U'\t'},
-                                                              {u8"&#10;", U'\n'},
-                                                              {u8"&NewLine;", U'\n'},
-                                                              {u8"&#13;", U'\r'},
-                                                              {u8"&#1;", char32_t{1}},
-                                                              {u8"&#0;", char32_t{}},
-                                                              {u8"&#xD800;", char32_t{0xD800}},
-                                                              {u8"&#1114112;", char32_t{0x110000}}})) {
+        auto const arr = ::pltxt2htm::container::to_array<ReferenceCase>(
+            {{.source = u8"&amp;", .code_point = U'&'},
+             {.source = u8"&#38;", .code_point = U'&'},
+             {.source = u8"&quot;", .code_point = U'\"'},
+             {.source = u8"&apos;", .code_point = U'\''},
+             {.source = u8"&lt;", .code_point = U'<'},
+             {.source = u8"&gt;", .code_point = U'>'},
+             {.source = u8"&#32;", .code_point = U' '},
+             {.source = u8"&nbsp;", .code_point = char32_t{0xA0}},
+             {.source = u8"&NonBreakingSpace;", .code_point = char32_t{0xA0}},
+             {.source = u8"&#9;", .code_point = U'\t'},
+             {.source = u8"&Tab;", .code_point = U'\t'},
+             {.source = u8"&#10;", .code_point = U'\n'},
+             {.source = u8"&NewLine;", .code_point = U'\n'},
+             {.source = u8"&#13;", .code_point = U'\r'},
+             {.source = u8"&#1;", .code_point = char32_t{1}},
+             {.source = u8"&#0;", .code_point = char32_t{}},
+             {.source = u8"&#xD800;", .code_point = char32_t{0xD800}},
+             {.source = u8"&#1114112;", .code_point = char32_t{0x110000}}});
+        for (auto const& reference : arr) {
             CAPTURE(reference.source);
             ::pltxt2htm::PlainText decoded{};
             auto const consumed = decoded.append_html_character_reference(reference.source);
