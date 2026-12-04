@@ -16,7 +16,11 @@ using ::pltxt2htm::container::U8String;
 using ::pltxt2htm::container::U16String;
 using ::pltxt2htm::container::U32String;
 using ::pltxt2htm::container::Array;
+using ::pltxt2htm::container::is_array;
 using ::pltxt2htm::container::to_array;
+using ::pltxt2htm::container::Span;
+using ::pltxt2htm::container::dynamic_extent;
+using ::pltxt2htm::container::is_span;
 using ::pltxt2htm::container::BasicStringView;
 using ::pltxt2htm::container::StringView;
 using ::pltxt2htm::container::WStringView;
@@ -66,6 +70,18 @@ using ::pltxt2htm::version::minor;
 using ::pltxt2htm::version::patch;
 
 } // namespace version
+
+namespace numeric {
+
+using ::pltxt2htm::numeric::UInt128;
+using ::pltxt2htm::numeric::UInt192;
+using ::pltxt2htm::numeric::bittest;
+using ::pltxt2htm::numeric::bit_width;
+using ::pltxt2htm::numeric::DivisionResult;
+using ::pltxt2htm::numeric::divide;
+using ::pltxt2htm::numeric::pow;
+
+} // namespace numeric
 
 // exported nodes
 using ::pltxt2htm::NodeKind;
@@ -195,6 +211,7 @@ using ::pltxt2htm::PlMacroAuthor;
 using ::pltxt2htm::PlMacroCoauthors;
 
 // unity_node
+using ::pltxt2htm::FontSize;
 using ::pltxt2htm::UnityColor;
 using ::pltxt2htm::UnitySize;
 using ::pltxt2htm::UnityVoffset;

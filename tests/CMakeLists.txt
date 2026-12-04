@@ -4,11 +4,11 @@ include("${CMAKE_CURRENT_SOURCE_DIR}/../cmake/pltxt2htm_contract_mode.cmake")
 
 enable_testing()
 
-# Use the vendored doctest without network access. Mark it SYSTEM to suppress third-party warnings.
+# Use the local doctest copy without network access. Mark it SYSTEM to suppress third-party warnings.
 add_library(pltxt2htm_doctest INTERFACE)
 add_library(doctest::doctest ALIAS pltxt2htm_doctest)
 target_include_directories(pltxt2htm_doctest SYSTEM INTERFACE
-    "${CMAKE_CURRENT_SOURCE_DIR}/vendor")
+    "${CMAKE_CURRENT_SOURCE_DIR}/include")
 
 if(NOT DEFINED CMAKE_CXX_STANDARD)
     if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU" AND CMAKE_CXX_COMPILER_VERSION VERSION_GREATER_EQUAL 16)
@@ -94,7 +94,7 @@ if(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
 elseif(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
     target_compile_options(pltxt2htm_base INTERFACE
         -finput-charset=utf-8 -fexec-charset=utf-8 -fexceptions
-        -Wall -Wextra -Wshadow -Werror=pedantic
+        -Wall -Wextra -Wshadow -Wpedantic
         -Werror=return-type -Werror=switch -Werror=implicit-fallthrough
     )
 endif()

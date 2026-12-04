@@ -15,7 +15,6 @@
 #include "ast_decl.hh"
 #include "url_node_decl.hh"
 #include "../node_kind.hh"
-#include "../../details/contracts.hh"
 
 namespace pltxt2htm {
 
@@ -35,7 +34,7 @@ class PlObjectId {
     /**
      * @brief Constructs an identifier from an already-canonical spelling.
      * @details Private and trust-based. Unlike ::pltxt2htm::Url, whose spelling has no checkable
-     *          grammar, an ObjectId payload can be validated, so try_make stays the only way to
+     *          grammar, an ObjectId payload can be validated, so try_init stays the only way to
      *          produce a value outside the class and the invariant needs no second guarantee.
      * @param text_ Exactly 24 lowercase hexadecimal digits.
      */
@@ -63,7 +62,7 @@ public:
      * @return The canonical identifier, or nullopt when the length or a digit is wrong.
      */
     [[nodiscard]]
-    static constexpr auto try_make(::pltxt2htm::container::U8StringView input) noexcept
+    static constexpr auto try_init(::pltxt2htm::container::U8StringView input) noexcept
         -> ::pltxt2htm::container::Optional<PlObjectId> {
         if (input.size() != hex_digits) {
             return ::pltxt2htm::container::nullopt;

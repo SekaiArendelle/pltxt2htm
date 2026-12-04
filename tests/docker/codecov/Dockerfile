@@ -25,6 +25,6 @@ COPY tests/ /pltxt2htm/tests/
 RUN cmake -S tests -B build -GNinja -DCMAKE_BUILD_TYPE=Debug -DPLTXT2HTM_ENABLE_COVERAGE=ON -DCMAKE_CXX_COMPILER=g++ \
     && cmake --build build -v \
     && ctest --test-dir build -V -j $(nproc)
-RUN mkdir /codecov && lcov --rc geninfo_unexecuted_blocks=1 --capture --directory build --output-file /codecov/coverage.info --exclude "*/fast_io/*" --exclude "*/c++/*" --exclude "*/tests/vendor/doctest/*"
+RUN mkdir /codecov && lcov --rc geninfo_unexecuted_blocks=1 --capture --directory build --output-file /codecov/coverage.info --exclude "*/fast_io/*" --exclude "*/c++/*" --exclude "*/tests/include/doctest/*"
 RUN genhtml /codecov/coverage.info --output-directory /codecov/html
 RUN tar cJf /pltxt2htm-codecov.tar.xz /codecov

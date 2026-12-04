@@ -10,7 +10,6 @@
 
 #include <memory>
 
-#include "../details/contracts.hh"
 #include "../details/utf8.hh"
 #include "node_kind.hh"
 #include "plain_text.hh"
@@ -25,7 +24,7 @@
 #include "impl/table_node_decl.hh"
 #include "impl/unity_node_decl.hh"
 #include "impl/pltxt_node_traits.hh"
-#include "../details/push_macro.hh"
+#include "../details/macros/push_contracts.hh"
 
 namespace pltxt2htm {
 
@@ -2237,7 +2236,7 @@ public:
 } // namespace pltxt2htm
 
 #include "impl/ast_def.inc"
-#include "../details/pop_macro.hh"
+#include "../details/macros/pop_contracts.hh"
 #include "impl/basic_node_def.inc"
 #include "impl/html_node_def.inc"
 #include "impl/list_node_def.inc"

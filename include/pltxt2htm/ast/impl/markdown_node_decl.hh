@@ -638,10 +638,20 @@ public:
      * @param url The image source URL.
      */
     constexpr explicit MdImage(::pltxt2htm::PlainText&& alt_, ::pltxt2htm::Url&& url_) noexcept;
-    constexpr MdImage(::pltxt2htm::MdImage const&) noexcept;
+#if defined(PLTXT2HTM_INTERNAL_USE)
+    constexpr MdImage(::pltxt2htm::MdImage const&) noexcept = delete;
+#else
+    constexpr MdImage(::pltxt2htm::MdImage const&) noexcept = default;
+#endif
     constexpr MdImage(::pltxt2htm::MdImage&&) noexcept;
     constexpr ~MdImage() noexcept = default;
-    constexpr auto operator=(::pltxt2htm::MdImage const&) noexcept -> ::pltxt2htm::MdImage& = default;
+#if defined(PLTXT2HTM_INTERNAL_USE)
+    constexpr auto operator=(this MdImage& self, ::pltxt2htm::MdImage const&) noexcept
+        -> ::pltxt2htm::MdImage& = delete;
+#else
+    constexpr auto operator=(this MdImage& self, ::pltxt2htm::MdImage const&) noexcept
+        -> ::pltxt2htm::MdImage& = default;
+#endif
     constexpr auto operator=(this MdImage& self, ::pltxt2htm::MdImage&&) noexcept -> ::pltxt2htm::MdImage&;
 
     [[nodiscard]]

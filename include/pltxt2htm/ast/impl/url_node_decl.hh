@@ -10,7 +10,6 @@
 #include "../../container/string.hh"
 #include "../../container/optional.hh"
 #include "../../container/string_view.hh"
-#include "../../details/contracts.hh"
 #include "../../details/parser/url_parsing.hh"
 
 namespace pltxt2htm {
@@ -23,7 +22,7 @@ class Url {
     ::pltxt2htm::container::U8String url_str;
 
     /**
-     * @brief Construct from a URL already validated and encoded by try_make.
+     * @brief Construct from a URL already validated and encoded by try_init.
      */
     constexpr explicit Url(::pltxt2htm::container::U8String&& url) noexcept
         : url_str(::std::move(url)) {
@@ -35,7 +34,7 @@ public:
      * @return A URL on success, or nullopt if any URL component is invalid.
      */
     [[nodiscard]]
-    static constexpr auto try_make(::pltxt2htm::container::U8StringView url) noexcept
+    static constexpr auto try_init(::pltxt2htm::container::U8StringView url) noexcept
         -> ::pltxt2htm::container::Optional<Url> {
         auto const opt_scheme_end = ::pltxt2htm::details::try_parse_url_scheme(url);
         auto const scheme_end = opt_scheme_end.has_value() ? opt_scheme_end.value().get() : ::std::size_t{};

@@ -11,7 +11,6 @@
 #include "../../container/optional.hh"
 #include "../../container/string.hh"
 #include "../../container/string_view.hh"
-#include "../contracts.hh"
 #include "../utf8.hh"
 #include "../utils.hh"
 #include "character_reference.hh"
@@ -236,7 +235,7 @@ constexpr auto try_parse_url_path_simple(::pltxt2htm::container::U8StringView pl
  * @brief Parse a URL path that may contain non-ASCII bytes (percent-encoded later).
  * @details Like try_parse_url_path_simple but also accepts bytes >= 0x7F so tag URLs
  *          (html_a / pl_external / unity_link) can carry UTF-8 characters (e.g. CJK);
- *          Url::try_make percent-encodes them. Auto-detected URLs stay ASCII-only.
+ *          Url::try_init percent-encodes them. Auto-detected URLs stay ASCII-only.
  *          `pltext` must start at the path (the caller subviews past the authority); the
  *          returned index is relative to `pltext`.
  * Contract mode follows PLTXT2HTM_CONTRACTS.

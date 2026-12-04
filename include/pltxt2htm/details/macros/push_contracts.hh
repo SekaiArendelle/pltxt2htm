@@ -1,18 +1,18 @@
 /**
- * @file push_macro.hh
- * @brief Macro definitions for pltxt2htm assertions and debugging
- * @details This header defines assertion macros and debugging utilities.
- *          It should be paired with pop_macro.hh to properly manage macro scope.
- * @note This header may be included multiple times with pop_macro.hh,
+ * @file push_contracts.hh
+ * @brief Scoped macro definitions for pltxt2htm contracts
+ * @details This header defines assumption, assertion, and unreachable macros.
+ *          It should be paired with pop_contracts.hh to properly manage macro scope.
+ * @note This header may be included multiple times with pop_contracts.hh,
  *       therefore, do not use `#pragma once`
- * @warning Always include pop_macro.hh after this file to restore previous macro state
+ * @warning Always include pop_contracts.hh after this file to restore previous macro state
  */
 
 #include <source_location>
 #if !defined(PLTXT2HTM_CONTRACTS) || PLTXT2HTM_CONTRACTS == 0
-    #include "panic.hh"
+    #include "../panic.hh"
 #endif
-#include "trap.hh"
+#include "../trap.hh"
 
 #pragma push_macro("pltxt2htm_assume")
 #undef pltxt2htm_assume
@@ -42,8 +42,8 @@
  * macro: enforce (default or `0`) panics with diagnostics, quick_enforce
  * (`1`) traps without diagnostics, and ignore (`2`) replaces the assertion
  * with an optimizer assumption. Invalid macro values are rejected by the
- * `#error` in `contracts.hh`, which this header includes first, so the
- * dispatch below needs no fallback branch.
+ * `#error` below. `contracts.hh` also validates the value when defining
+ * `contract_mode` for code that uses it.
  *
  * @param condition The condition expression to evaluate
  * @param message A descriptive error message to display if the assertion fails

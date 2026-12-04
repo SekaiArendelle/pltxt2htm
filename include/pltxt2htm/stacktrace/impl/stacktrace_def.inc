@@ -9,7 +9,7 @@
 
 #pragma once
 
-#include "../../details/push_macro.hh"
+#include "../../details/macros/push_contracts.hh"
 
 namespace pltxt2htm::stacktrace::details {
 
@@ -39,4 +39,4 @@ constexpr auto BasicStacktrace<Backend, Allocator>::operator[](this BasicStacktr
 
 } // namespace pltxt2htm::stacktrace::details
 
-#include "../../details/pop_macro.hh"
+#include "../../details/macros/pop_contracts.hh"

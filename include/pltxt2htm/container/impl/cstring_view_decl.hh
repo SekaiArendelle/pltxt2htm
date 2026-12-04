@@ -23,15 +23,11 @@
 #include "../../details/concepts.hh"
 #include "../../details/literal_string.hh"
 #include "../../details/impl/inplace_string_decl.hh"
+#include "array_decl.hh"
 #include "string_view_decl.hh"
 #include "string_decl.hh"
 
-// windows.h defines min and max as function-like macros, which would expand
-// inside std::numeric_limits<...>::max(). Keep them undefined in this header.
-#pragma push_macro("min")
-#pragma push_macro("max")
-#undef min
-#undef max
+#include "../../details/macros/push_macro_hygiene.hh"
 
 namespace pltxt2htm::container {
 
@@ -47,9 +43,9 @@ namespace details {
  *          span into a larger buffer, a view of a string literal, or any other
  *          contiguous range. The range constructor additionally requires an
  *          lvalue: binding a temporary would dangle the view. Ranges excluded
- *          structurally are the project literal/inplace strings (their storage
- *          is exactly N code units, so the one-past-the-end element cannot
- *          exist).
+ *          structurally are the project literal/inplace strings, including the
+ *          character vectors underlying the inplace aliases: they do not reserve
+ *          a live element for the terminator after size() code units.
  */
 template<typename RangeType, typename CharType>
 concept is_ntcts_range = ::std::ranges::contiguous_range<RangeType> && ::std::ranges::sized_range<RangeType> &&
@@ -91,7 +87,7 @@ public:
 
 private:
     // Backs the default-constructed view; always null-terminated.
-    static constexpr value_type empty_storage[1]{};
+    static constexpr ::pltxt2htm::container::Array<value_type, 1> empty_storage{};
 
     const_pointer pointer{};
     size_type length{};
@@ -102,7 +98,7 @@ public:
      * @post size() == 0 and data() addresses a null-terminated empty string.
      */
     constexpr BasicCStringView() noexcept
-        : pointer{empty_storage} {
+        : pointer{empty_storage.data()} {
     }
 
     // Declaring the copy assignment operator, even defaulted, deprecates the implicit
@@ -728,5 +724,4 @@ using U32CStringView = BasicCStringView<char32_t>;
 
 } // namespace pltxt2htm::container
 
-#pragma pop_macro("max")
-#pragma pop_macro("min")
+#include "../../details/macros/pop_macro_hygiene.hh"
