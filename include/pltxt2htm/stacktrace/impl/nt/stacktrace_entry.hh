@@ -55,6 +55,8 @@ class DbgHelpLock {
     template<::std::size_t capacity>
     static auto append_decimal(char16_t (&buffer)[capacity], ::std::size_t offset, ::std::uint32_t value) noexcept
         -> ::std::size_t {
+        // TODO: Use pltxt2htm::format once it supports allocation-free integer
+        // formatting into a caller-provided UTF-16 buffer.
         ::std::size_t end{offset};
         do {
             buffer[end] = static_cast<char16_t>(u'0' + (value % 10));
