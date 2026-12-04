@@ -82,8 +82,8 @@ public:
      * @param name_capacity Bytes reserved for the name, including its terminator;
      *        the default matches DbgHelp's MAX_SYM_NAME.
      * @details Only an unrepresentable capacity leaves the storage invalid;
-     *          allocator exhaustion terminates. Callers report an invalid storage
-     *          as a truncated frame instead of resolving it.
+     *          allocator exhaustion terminates. Callers leave the description
+     *          unavailable when storage is invalid.
      */
     explicit SymbolInfoStorage(::std::size_t name_capacity = default_name_capacity) noexcept
         : record{SymbolInfoStorage::allocate(name_capacity)} {

@@ -98,9 +98,6 @@ void panic() noexcept {
                     ::fast_io::io::perr(":", frame.source_line);
                 }
             }
-            if (frame.text_truncated) {
-                ::fast_io::io::perr(" <text truncated>");
-            }
             ::fast_io::io::perr("\n");
         }
         if (trace.size() > printed) {

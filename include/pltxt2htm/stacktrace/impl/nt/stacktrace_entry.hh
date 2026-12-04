@@ -407,7 +407,6 @@ inline void resolve_description(ResolvedFrame& result, DbgHelpSession const& ses
                                 ::std::uintptr_t native_address) noexcept {
     SymbolInfoStorage storage{};
     if (storage.is_valid() == false) {
-        result.text_truncated = true;
         return;
     }
     bool refreshed{};
@@ -423,7 +422,6 @@ inline void resolve_description(ResolvedFrame& result, DbgHelpSession const& ses
                                                 storage.symbol_info()) != 0;
         if (storage.is_name_truncated()) {
             if (!storage.grow()) {
-                result.text_truncated = true;
                 return;
             }
             continue;

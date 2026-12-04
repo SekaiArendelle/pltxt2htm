@@ -26,7 +26,6 @@ struct ResolvedFrame {
     /// information. Stored as size_t so backends with wider line numbers do not
     /// need a distinct frame type.
     ::std::size_t source_line{};
-    bool text_truncated{};
 };
 
 } // namespace pltxt2htm::stacktrace

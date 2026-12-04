@@ -149,6 +149,5 @@ inline void check_empty_resolved_frame(::pltxt2htm::stacktrace::ResolvedFrame co
     CHECK(frame.description.is_empty());
     CHECK(frame.source_file.is_empty());
     CHECK(frame.source_line == 0);
-    CHECK_FALSE(frame.text_truncated);
     CHECK(frame.displacement == 0);
 }
