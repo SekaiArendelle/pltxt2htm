@@ -95,12 +95,17 @@ PLTXT2HTM_VISIBILITY_DEFAULT auto pltxt4htmlunittest(::pltxt2htm::container::U8S
 #if __has_cpp_attribute(__gnu__::__pure__)
 [[__gnu__::__pure__]]
 #endif
-PLTXT2HTM_VISIBILITY_DEFAULT auto pltxt2roundtrip_htmld(::pltxt2htm::container::U8StringView pltext) noexcept
+PLTXT2HTM_VISIBILITY_DEFAULT auto pltxt2roundtrip_htmld(::pltxt2htm::container::U8StringView pltext,
+                                                        ::pltxt2htm::container::U8StringView host,
+                                                        ::pltxt2htm::container::U8StringView project,
+                                                        ::pltxt2htm::container::U8StringView visitor,
+                                                        ::pltxt2htm::container::U8StringView author,
+                                                        ::pltxt2htm::container::U8StringView coauthors) noexcept
     -> ::pltxt2htm::container::U8String {
     auto ast = ::pltxt2htm::parse_pltxt(pltext);
     ::pltxt2htm::optimize_ast(ast);
     return ::pltxt2htm::details::plweb_text_backend<::pltxt2htm::details::PlWebTextBackendMode::roundtrip>(
-        ast, u8"_", u8"_", u8"_", u8"_", u8"_");
+        ast, host, project, visitor, author, coauthors);
 }
 
 #if __has_cpp_attribute(__gnu__::__used__)
