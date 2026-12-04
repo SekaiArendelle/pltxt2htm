@@ -31,7 +31,6 @@
 #include "../container/impl/cstring_view_decl.hh"
 #include "impl/none/backend.hh"
 #include "impl/nt/backend.hh"
-#include "impl/std/backend.hh"
 #include "impl/backend_concept.hh"
 
 // windows.h defines min and max as function-like macros, which would expand
@@ -46,8 +45,8 @@ namespace pltxt2htm::stacktrace {
 namespace details {
 
 /**
- * @brief The backend the public front-end selects: the Windows option first,
- *        then the C++23-standard fallback, then the no-resolver fallback.
+ * @brief The backend the public front-end selects: the Windows NT backend when
+ *        available, otherwise the no-resolver backend.
  */
 using DefaultBackend = ::std::conditional_t<NtBackend::capture::supported, NtBackend, NoneBackend>;
 

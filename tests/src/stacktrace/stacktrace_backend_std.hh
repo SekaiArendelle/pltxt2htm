@@ -1,5 +1,7 @@
 #pragma once
 
+#include <pltxt2htm/stacktrace/impl/std/backend.hh>
+
 #include "doctest_config.hh"
 #include "details/helpers.hh"
 
