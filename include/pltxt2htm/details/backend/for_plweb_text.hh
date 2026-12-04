@@ -187,7 +187,7 @@ entry:
                 call_stack.push_frame(BackendFrame(active_node.get_subast(), ::pltxt2htm::NodeKind::pl_experiments));
                 result.append(u8"&lt;experiments=");
                 auto const& experiments_value = active_node.get_value();
-                ::pltxt2htm::details::append_html_escaped_attribute_value(
+                ::pltxt2htm::details::append_html_escaped_text_value(
                     result, ::pltxt2htm::container::U8StringView{experiments_value});
                 result.append(u8"&gt;");
 #if __cpp_break_label >= 202611L
@@ -201,7 +201,7 @@ entry:
                 call_stack.push_frame(BackendFrame(active_node.get_subast(), ::pltxt2htm::NodeKind::pl_discussions));
                 result.append(u8"&lt;discussions=");
                 auto const& discussions_value = active_node.get_value();
-                ::pltxt2htm::details::append_html_escaped_attribute_value(
+                ::pltxt2htm::details::append_html_escaped_text_value(
                     result, ::pltxt2htm::container::U8StringView{discussions_value});
                 result.append(u8"&gt;");
 #if __cpp_break_label >= 202611L
@@ -215,7 +215,7 @@ entry:
                 call_stack.push_frame(BackendFrame(active_node.get_subast(), ::pltxt2htm::NodeKind::pl_trigger));
                 result.append(u8"&lt;trigger=");
                 auto const& trigger_value = active_node.get_value();
-                ::pltxt2htm::details::append_html_escaped_attribute_value(
+                ::pltxt2htm::details::append_html_escaped_text_value(
                     result, ::pltxt2htm::container::U8StringView{trigger_value});
                 result.append(u8"&gt;");
 #if __cpp_break_label >= 202611L
@@ -229,7 +229,7 @@ entry:
                 call_stack.push_frame(BackendFrame(active_node.get_subast(), ::pltxt2htm::NodeKind::pl_internal));
                 result.append(u8"&lt;internal=");
                 auto const& internal_value = active_node.get_value();
-                ::pltxt2htm::details::append_html_escaped_attribute_value(
+                ::pltxt2htm::details::append_html_escaped_text_value(
                     result, ::pltxt2htm::container::U8StringView{internal_value});
                 result.append(u8"&gt;");
 #if __cpp_break_label >= 202611L
