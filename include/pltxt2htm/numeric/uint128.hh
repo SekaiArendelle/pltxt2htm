@@ -62,29 +62,6 @@ class UInt128 {
         : low_limb{low},
           high_limb{high} {
     }
-
-    /**
-     * @brief Portable 64x64->128 multiplication on 32-bit halves.
-     */
-    [[nodiscard]]
-    static constexpr auto multiply_64x64(::std::uint64_t const left, ::std::uint64_t const right) noexcept -> UInt128 {
-        auto const left_low = static_cast<::std::uint64_t>(static_cast<::std::uint32_t>(left));
-        auto const left_high = static_cast<::std::uint64_t>(left >> 32);
-        auto const right_low = static_cast<::std::uint64_t>(static_cast<::std::uint32_t>(right));
-        auto const right_high = static_cast<::std::uint64_t>(right >> 32);
-
-        auto const low_product = left_low * right_low;
-        auto const cross_left = left_low * right_high;
-        auto const cross_right = left_high * right_low;
-        auto const high_product = left_high * right_high;
-
-        auto const middle = cross_left + cross_right;
-        ::std::uint64_t const middle_carry = middle < cross_left ? 1 : 0;
-        auto const low = low_product + (middle << 32);
-        ::std::uint64_t const low_carry = low < low_product ? 1 : 0;
-        auto const high = high_product + (middle >> 32) + (middle_carry << 32) + low_carry;
-        return UInt128{low, high};
-    }
 #endif
 
 public:
@@ -203,6 +180,29 @@ private:
     }
 
 #if !defined(__SIZEOF_INT128__)
+    /**
+     * @brief Portable 64x64->128 multiplication on 32-bit halves.
+     */
+    [[nodiscard]]
+    static constexpr auto multiply_64x64(::std::uint64_t const left, ::std::uint64_t const right) noexcept -> UInt128 {
+        auto const left_low = static_cast<::std::uint64_t>(static_cast<::std::uint32_t>(left));
+        auto const left_high = static_cast<::std::uint64_t>(left >> 32);
+        auto const right_low = static_cast<::std::uint64_t>(static_cast<::std::uint32_t>(right));
+        auto const right_high = static_cast<::std::uint64_t>(right >> 32);
+
+        auto const low_product = left_low * right_low;
+        auto const cross_left = left_low * right_high;
+        auto const cross_right = left_high * right_low;
+        auto const high_product = left_high * right_high;
+
+        auto const middle = cross_left + cross_right;
+        ::std::uint64_t const middle_carry = middle < cross_left ? 1 : 0;
+        auto const low = low_product + (middle << 32);
+        ::std::uint64_t const low_carry = low < low_product ? 1 : 0;
+        auto const high = high_product + (middle >> 32) + (middle_carry << 32) + low_carry;
+        return UInt128{low, high};
+    }
+
     /// Multiplies by a 64-bit factor, keeping the low 128 bits.
     [[nodiscard]]
     constexpr auto multiply_64(this UInt128 const& self, ::std::uint64_t const factor) noexcept -> UInt128 {

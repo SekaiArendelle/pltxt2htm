@@ -380,6 +380,16 @@ TEST_SUITE("html_table") {
         CHECK(html == answer);
     }
 
+    TEST_CASE("td-uppercase-right-rejected") {
+        // <td style="text-align:Right"> -> uppercase -> whole table rejected, escaped
+        auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(
+            u8"<table><tr><td style=\"text-align:Right\">cell</td></tr></table>");
+        auto const& answer =
+            u8"&lt;table&gt;&lt;tr&gt;&lt;td&nbsp;style=&quot;text-align:Right&quot;&gt;cell&lt;/td&gt;&lt;/tr&gt;&lt;/"
+            u8"table&gt;";
+        CHECK(html == answer);
+    }
+
     TEST_CASE("th-no-style-attr") {
         // <th> without style -> no style attribute
         auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(u8"<table><tr><th>header</th></tr></table>");
@@ -505,16 +515,6 @@ TEST_SUITE("html_table") {
             u8"<table><tr><th style=\"text-align:center\">h</th><td style=\"text-align:right\">d</td></tr></table>");
         auto const& answer =
             u8"<table><tr><th style=\"text-align:center\">h</th><td style=\"text-align:right\">d</td></tr></table>";
-        CHECK(html == answer);
-    }
-
-    TEST_CASE("td-uppercase-right-rejected") {
-        // <td style="text-align:Right"> -> uppercase -> whole table rejected, escaped
-        auto html =
-            ::pltxt2htm_test::pltxt2fixedadv_htmld(u8"<table><tr><td style=\"text-align:Right\">cell</td></tr></table>");
-        auto const& answer =
-            u8"&lt;table&gt;&lt;tr&gt;&lt;td&nbsp;style=&quot;text-align:Right&quot;&gt;cell&lt;/td&gt;&lt;/tr&gt;&lt;/"
-            u8"table&gt;";
         CHECK(html == answer);
     }
 

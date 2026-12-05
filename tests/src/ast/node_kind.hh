@@ -10,6 +10,8 @@
 #include <pltxt2htm/container/vector.hh>
 #include <pltxt2htm/ast/ast.hh>
 #include <pltxt2htm/details/parser/try_parse.hh>
+#include <pltxt2htm/inline_parser.hh>
+#include <pltxt2htm/parser.hh>
 
 TEST_SUITE("node_kind") {
     using TestNode = ::pltxt2htm::PlTxtNode;
@@ -104,5 +106,25 @@ TEST_SUITE("node_kind") {
         CHECK(invalid_utf8.get_node_kind() == ::pltxt2htm::NodeKind::invalid_utf8);
         CHECK(unity_color.get_node_kind() == ::pltxt2htm::NodeKind::unity_color);
         CHECK(unity_color.as_unity_color().get_color() == ::pltxt2htm::container::U8String{u8"blue"});
+    }
+
+    TEST_CASE("unclosed strong tag keeps node kind") {
+        // A <strong> that is never closed is attached by the end-of-input path. It has to
+        // keep its own kind, so that the node kind never depends on whether the closing tag
+        // was written. Every render backend prints html_strong and unity_b alike, so only an
+        // AST-level check can pin this; the syntax cases stay end-to-end.
+        constexpr ::pltxt2htm::container::U8StringView unclosed_strong[]{
+            u8"<strong>text",
+            u8"<strong>text</q>",
+        };
+        for (auto const pltext : unclosed_strong) {
+            auto const ast = ::pltxt2htm::parse_pltxt(pltext);
+            REQUIRE(ast.size() == 1);
+            CHECK(ast[0].get_node_kind() == ::pltxt2htm::NodeKind::html_strong);
+
+            auto const inline_ast = ::pltxt2htm::inline_parse_pltxt(pltext);
+            REQUIRE(inline_ast.size() == 1);
+            CHECK(inline_ast[0].get_node_kind() == ::pltxt2htm::NodeKind::html_strong);
+        }
     }
 }
