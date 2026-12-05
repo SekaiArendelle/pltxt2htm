@@ -81,7 +81,14 @@ constexpr auto append_plunity_rendered_code_style(::pltxt2htm::RenderedCodeStyle
             break;
         }
         case ::pltxt2htm::Unit::px: {
-            result.append(::pltxt2htm::details::double2str(font_size.get_value() * 2));
+            // Match regular spans: two Unity scale units per CSS px, capped at the maximum.
+            constexpr double max_font_size{::pltxt2htm::FontSize::max_value};
+            if (font_size.get_value() > max_font_size / 2) {
+                result.append(::pltxt2htm::details::double2str(max_font_size));
+            }
+            else {
+                result.append(::pltxt2htm::details::double2str(font_size.get_value() * 2));
+            }
             break;
         }
 #ifdef PLTXT2HTM_ENABLE_RUNTIME_EXHAUSTIVE_SWITCH_CHECK
