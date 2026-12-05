@@ -15,7 +15,7 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "integer_operators.hh"
+#include "details/integer_operator_support.hh"
 #include "../details/macros/push_contracts.hh"
 #include "../details/macros/push_features.hh"
 

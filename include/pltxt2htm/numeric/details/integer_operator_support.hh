@@ -1,5 +1,5 @@
 /**
- * @file integer_operators.hh
+ * @file integer_operator_support.hh
  * @brief Shared operand constraints and shift-count validation for the wide unsigned integers.
  */
 
@@ -9,7 +9,7 @@
 #include <concepts>
 #include <type_traits>
 
-#include "../details/macros/push_contracts.hh"
+#include "../../details/macros/push_contracts.hh"
 
 namespace pltxt2htm::numeric {
 
@@ -20,8 +20,8 @@ namespace details {
 
 #if defined(__SIZEOF_INT128__)
 // Strict standard-library modes do not always classify the compiler extensions as integral.
-__extension__ using NativeUInt128 = unsigned __int128;
 __extension__ using NativeInt128 = __int128;
+__extension__ using NativeUInt128 = unsigned __int128;
 
 template<typename T>
 concept unsigned_integer = ::std::unsigned_integral<T> || ::std::same_as<T, NativeUInt128>;
@@ -73,4 +73,4 @@ constexpr auto shift_count(T const& count, unsigned const width) noexcept -> uns
 
 } // namespace pltxt2htm::numeric
 
-#include "../details/macros/pop_contracts.hh"
+#include "../../details/macros/pop_contracts.hh"
