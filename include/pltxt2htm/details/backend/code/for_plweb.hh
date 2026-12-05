@@ -11,7 +11,7 @@
 #include "../../../container/string_view.hh"
 #include "../../utils.hh"
 #include "style.hh"
-#include "../../push_macro.hh"
+#include "../../macros/push_contracts.hh"
 
 namespace pltxt2htm::details {
 
@@ -90,8 +90,8 @@ constexpr void append_plweb_rendered_style(::pltxt2htm::RenderedCodeStyle const&
     if (style.get_font_size().has_value()) {
         auto const& font_size{style.get_font_size().value()};
         result.append(u8"font-size:");
-        result.append(::pltxt2htm::details::double2str(font_size.value));
-        ::pltxt2htm::details::append_plweb_code_unit(font_size.unit, result);
+        result.append(::pltxt2htm::details::double2str(font_size.get_value()));
+        ::pltxt2htm::details::append_plweb_code_unit(font_size.get_unit(), result);
         result.push_back(u8';');
     }
     if (style.get_vertical_align().has_value()) {
@@ -169,4 +169,4 @@ constexpr void append_plweb_code_ast(::pltxt2htm::RenderedCodeAst const& ast,
 
 } // namespace pltxt2htm::details
 
-#include "../../pop_macro.hh"
+#include "../../macros/pop_contracts.hh"

@@ -5,6 +5,8 @@
 #include <pltxt2htm/details/utils.hh>
 #include "precompile.hh"
 
+#include <pltxt2htm/details/macros/push_macro_hygiene.hh>
+
 namespace {
 
 /**
@@ -102,7 +104,7 @@ consteval auto test_write_decimal_digits_backward() noexcept -> bool {
     }
     if constexpr (::std::numeric_limits<::std::uintmax_t>::digits10 == 19) {
         if (!buffer_matches(::pltxt2htm::details::write_decimal_digits_backward(
-                                (::std::numeric_limits<::std::uintmax_t>::max)(), end),
+                                ::std::numeric_limits<::std::uintmax_t>::max(), end),
                             end, u8"18446744073709551615")) {
             return false;
         }
@@ -120,6 +122,12 @@ int main() noexcept {
         pltxt2htm_test_assert_equal(::pltxt2htm::details::double2str(0.125), u8"0.125");
         pltxt2htm_test_assert_equal(::pltxt2htm::details::double2str(0.03125), u8"0.03125");
         pltxt2htm_test_assert_equal(::pltxt2htm::details::double2str(1.0625), u8"1.0625");
+        // 2^63 is representable as double but not as ptrdiff_t; it must take the unsigned
+        // fallback path instead of relying on an out-of-range signed conversion.
+        if constexpr (sizeof(::std::size_t) == 8) {
+            pltxt2htm_test_assert_equal(::pltxt2htm::details::double2str(9223372036854775808.0),
+                                        ::pltxt2htm::container::U8StringView{u8"9223372036854775808"});
+        }
     }
 
     // size_t2str: boundary values around the single-digit / pair / loop transitions
@@ -182,23 +190,23 @@ int main() noexcept {
     // extremes, including the PTRDIFF_MIN path that relies on unsigned negation
     {
         if constexpr (sizeof(::std::size_t) == 8) {
-            pltxt2htm_test_assert_equal(::pltxt2htm::details::size_t2str((::std::numeric_limits<::std::size_t>::max)()),
+            pltxt2htm_test_assert_equal(::pltxt2htm::details::size_t2str(::std::numeric_limits<::std::size_t>::max()),
                                         ::pltxt2htm::container::U8StringView{u8"18446744073709551615"});
             pltxt2htm_test_assert_equal(
-                ::pltxt2htm::details::ptrdiff_t2str((::std::numeric_limits<::std::ptrdiff_t>::max)()),
+                ::pltxt2htm::details::ptrdiff_t2str(::std::numeric_limits<::std::ptrdiff_t>::max()),
                 ::pltxt2htm::container::U8StringView{u8"9223372036854775807"});
             pltxt2htm_test_assert_equal(
-                ::pltxt2htm::details::ptrdiff_t2str((::std::numeric_limits<::std::ptrdiff_t>::min)()),
+                ::pltxt2htm::details::ptrdiff_t2str(::std::numeric_limits<::std::ptrdiff_t>::min()),
                 ::pltxt2htm::container::U8StringView{u8"-9223372036854775808"});
         }
         else {
-            pltxt2htm_test_assert_equal(::pltxt2htm::details::size_t2str((::std::numeric_limits<::std::size_t>::max)()),
+            pltxt2htm_test_assert_equal(::pltxt2htm::details::size_t2str(::std::numeric_limits<::std::size_t>::max()),
                                         ::pltxt2htm::container::U8StringView{u8"4294967295"});
             pltxt2htm_test_assert_equal(
-                ::pltxt2htm::details::ptrdiff_t2str((::std::numeric_limits<::std::ptrdiff_t>::max)()),
+                ::pltxt2htm::details::ptrdiff_t2str(::std::numeric_limits<::std::ptrdiff_t>::max()),
                 ::pltxt2htm::container::U8StringView{u8"2147483647"});
             pltxt2htm_test_assert_equal(
-                ::pltxt2htm::details::ptrdiff_t2str((::std::numeric_limits<::std::ptrdiff_t>::min)()),
+                ::pltxt2htm::details::ptrdiff_t2str(::std::numeric_limits<::std::ptrdiff_t>::min()),
                 ::pltxt2htm::container::U8StringView{u8"-2147483648"});
         }
     }
@@ -213,3 +221,5 @@ int main() noexcept {
 
     return 0;
 }
+
+#include <pltxt2htm/details/macros/pop_macro_hygiene.hh>

@@ -4,11 +4,11 @@ include("${CMAKE_CURRENT_SOURCE_DIR}/../cmake/pltxt2htm_contract_mode.cmake")
 
 enable_testing()
 
-# Use the vendored doctest without network access. Mark it SYSTEM to suppress third-party warnings.
+# Use the local doctest copy without network access. Mark it SYSTEM to suppress third-party warnings.
 add_library(pltxt2htm_doctest INTERFACE)
 add_library(doctest::doctest ALIAS pltxt2htm_doctest)
 target_include_directories(pltxt2htm_doctest SYSTEM INTERFACE
-    "${CMAKE_CURRENT_SOURCE_DIR}/vendor")
+    "${CMAKE_CURRENT_SOURCE_DIR}/include")
 
 if(NOT DEFINED CMAKE_CXX_STANDARD)
     if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU" AND CMAKE_CXX_COMPILER_VERSION VERSION_GREATER_EQUAL 16)
@@ -106,8 +106,8 @@ endif()
 target_compile_definitions(pltxt2htm_base INTERFACE PLTXT2HTM_ENABLE_CONTEXT_BRANCH_CHECK)
 
 if(PLTXT2HTM_SANITIZER)
-    if(NOT PLTXT2HTM_SANITIZER MATCHES "^(address|undefined|memory)$")
-        message(FATAL_ERROR "PLTXT2HTM_SANITIZER must be one of: address, undefined, memory (got: ${PLTXT2HTM_SANITIZER})")
+    if(NOT PLTXT2HTM_SANITIZER MATCHES "^(address|undefined|memory)(,(address|undefined|memory))*$")
+        message(FATAL_ERROR "PLTXT2HTM_SANITIZER must be a comma-separated list of: address, undefined, memory (got: ${PLTXT2HTM_SANITIZER})")
     endif()
     if(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
         message(FATAL_ERROR "PLTXT2HTM_SANITIZER is not supported on MSVC (use clang or gcc instead)")
@@ -133,8 +133,8 @@ if(PLTXT2HTM_SANITIZER)
         message(STATUS
             "PLTXT2HTM_SANITIZER: MSVC runtime library ${CMAKE_MSVC_RUNTIME_LIBRARY} (the debug CRT is incompatible with sanitizers)")
     endif()
-    target_compile_options(pltxt2htm_base INTERFACE -fsanitize=${PLTXT2HTM_SANITIZER})
-    target_link_options(pltxt2htm_base INTERFACE -fsanitize=${PLTXT2HTM_SANITIZER})
+    target_compile_options(pltxt2htm_base INTERFACE "-fsanitize=${PLTXT2HTM_SANITIZER}")
+    target_link_options(pltxt2htm_base INTERFACE "-fsanitize=${PLTXT2HTM_SANITIZER}")
 endif()
 
 if(PLTXT2HTM_ENABLE_COVERAGE)
@@ -148,7 +148,11 @@ endif()
 if(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
     target_compile_options(pltxt2htm_base INTERFACE /utf-8 /EHsc)
 elseif(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
-    target_compile_options(pltxt2htm_base INTERFACE -finput-charset=utf-8 -fexec-charset=utf-8 -fexceptions)
+    target_compile_options(pltxt2htm_base INTERFACE
+        -finput-charset=utf-8 -fexec-charset=utf-8 -fexceptions
+        -Wall -Wextra -Wshadow -Wpedantic
+        -Werror=return-type -Werror=switch -Werror=implicit-fallthrough
+    )
 endif()
 if(CMAKE_CXX_STANDARD STREQUAL "26"
    AND CMAKE_CXX_COMPILER_ID STREQUAL "GNU" AND CMAKE_CXX_COMPILER_VERSION VERSION_GREATER_EQUAL 16)
@@ -161,10 +165,7 @@ if(WIN32)
     target_link_libraries(precompile PUBLIC ntdll)
 endif()
 if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
-    target_compile_options(precompile PRIVATE
-        -g -Wall -Wextra -Wshadow
-        -Werror=return-type -Werror=switch -Werror=implicit-fallthrough
-    )
+    target_compile_options(precompile PRIVATE -g)
 endif()
 
 # Each .cc under src/ becomes a test executable. Header-only cases are collected below.
@@ -200,6 +201,15 @@ pltxt2htm_generate_cases(doctest_external_use
     "${CMAKE_CURRENT_SOURCE_DIR}/src/ast/external/*.hh")
 pltxt2htm_generate_cases(doctest_container
     "${CMAKE_CURRENT_SOURCE_DIR}/src/container/*.hh")
+pltxt2htm_generate_cases(doctest_format
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/format/*.hh")
+
+set(PLTXT2HTM_DOCTEST_RUNNERS
+    doctest_precompile_suites
+    doctest_ast
+    doctest_external_use
+    doctest_container
+    doctest_format)
 
 foreach(TEST_SOURCE ${TEST_SOURCES})
     get_filename_component(TEST_NAME ${TEST_SOURCE} NAME_WE)
@@ -209,8 +219,7 @@ foreach(TEST_SOURCE ${TEST_SOURCES})
         target_link_libraries(${TEST_NAME} PRIVATE dbghelp)
     endif()
     # The doctest runners consume their generated include lists.
-    if(TEST_NAME STREQUAL "doctest_precompile_suites" OR TEST_NAME STREQUAL "doctest_ast"
-       OR TEST_NAME STREQUAL "doctest_external_use" OR TEST_NAME STREQUAL "doctest_container")
+    if(TEST_NAME IN_LIST PLTXT2HTM_DOCTEST_RUNNERS)
         target_include_directories(${TEST_NAME} PRIVATE
             "${CMAKE_CURRENT_BINARY_DIR}/generated"
             "${CMAKE_CURRENT_SOURCE_DIR}/src")
@@ -221,7 +230,7 @@ foreach(TEST_SOURCE ${TEST_SOURCES})
         target_compile_definitions(${TEST_NAME} PRIVATE PLTXT2HTM_INTERNAL_USE)
     endif()
     if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
-        target_compile_options(${TEST_NAME} PRIVATE -g -Werror=switch)
+        target_compile_options(${TEST_NAME} PRIVATE -g)
     endif()
     add_test(NAME ${TEST_NAME} COMMAND ${TEST_NAME})
 endforeach()

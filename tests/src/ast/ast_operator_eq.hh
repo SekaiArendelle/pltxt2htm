@@ -6,7 +6,7 @@
 
 TEST_SUITE("ast_operator_eq") {
     auto make_object_id(::pltxt2htm::container::U8StringView const text) -> ::pltxt2htm::PlObjectId {
-        return ::pltxt2htm::PlObjectId::try_make(text).value();
+        return ::pltxt2htm::PlObjectId::try_init(text).value();
     }
 
     // Empty/stateless nodes
@@ -266,9 +266,9 @@ TEST_SUITE("ast_operator_eq") {
         text_b.emplace_back(::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::Text>(u8'a'));
 
         auto const a = ::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::MdLink>(
-            ::std::move(text_a), ::pltxt2htm::Url::try_make(u8"https://example.com").value());
+            ::std::move(text_a), ::pltxt2htm::Url::try_init(u8"https://example.com").value());
         auto const b = ::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::MdLink>(
-            ::std::move(text_b), ::pltxt2htm::Url::try_make(u8"https://example.com").value());
+            ::std::move(text_b), ::pltxt2htm::Url::try_init(u8"https://example.com").value());
         CHECK(a == b);
     }
 
@@ -281,9 +281,9 @@ TEST_SUITE("ast_operator_eq") {
         text_b.emplace_back(::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::Text>(u8'a'));
 
         auto const a = ::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::MdLink>(
-            ::std::move(text_a), ::pltxt2htm::Url::try_make(u8"https://example.com").value());
+            ::std::move(text_a), ::pltxt2htm::Url::try_init(u8"https://example.com").value());
         auto const b = ::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::MdLink>(
-            ::std::move(text_b), ::pltxt2htm::Url::try_make(u8"https://example.org").value());
+            ::std::move(text_b), ::pltxt2htm::Url::try_init(u8"https://example.org").value());
         CHECK_FALSE(a == b);
     }
 
@@ -363,9 +363,9 @@ TEST_SUITE("ast_operator_eq") {
         alt_b.append_code_point(U'a');
 
         auto const a = ::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::MdImage>(
-            ::std::move(alt_a), ::pltxt2htm::Url::try_make(u8"https://example.com").value());
+            ::std::move(alt_a), ::pltxt2htm::Url::try_init(u8"https://example.com").value());
         auto const b = ::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::MdImage>(
-            ::std::move(alt_b), ::pltxt2htm::Url::try_make(u8"https://example.com").value());
+            ::std::move(alt_b), ::pltxt2htm::Url::try_init(u8"https://example.com").value());
         CHECK(a == b);
     }
 
@@ -481,15 +481,15 @@ TEST_SUITE("ast_operator_eq") {
         CHECK_FALSE(a == b);
     }
 
-    // UnitySize (sub-AST + ValueWithUnit)
+    // UnitySize (sub-AST + FontSize)
     TEST_CASE("equal-unity-sizes") {
         ::pltxt2htm::Ast ast_a{};
         ::pltxt2htm::Ast ast_b{};
 
         auto const a = ::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::UnitySize>(
-            ::std::move(ast_a), ::pltxt2htm::ValueWithUnit<double>{.value = 14, .unit = ::pltxt2htm::Unit::px});
+            ::std::move(ast_a), ::pltxt2htm::FontSize{14, ::pltxt2htm::Unit::px});
         auto const b = ::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::UnitySize>(
-            ::std::move(ast_b), ::pltxt2htm::ValueWithUnit<double>{.value = 14, .unit = ::pltxt2htm::Unit::px});
+            ::std::move(ast_b), ::pltxt2htm::FontSize{14, ::pltxt2htm::Unit::px});
         CHECK(a == b);
     }
 
@@ -498,9 +498,9 @@ TEST_SUITE("ast_operator_eq") {
         ::pltxt2htm::Ast ast_b{};
 
         auto const a = ::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::UnitySize>(
-            ::std::move(ast_a), ::pltxt2htm::ValueWithUnit<double>{.value = 14, .unit = ::pltxt2htm::Unit::px});
+            ::std::move(ast_a), ::pltxt2htm::FontSize{14, ::pltxt2htm::Unit::px});
         auto const b = ::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::UnitySize>(
-            ::std::move(ast_b), ::pltxt2htm::ValueWithUnit<double>{.value = 16, .unit = ::pltxt2htm::Unit::px});
+            ::std::move(ast_b), ::pltxt2htm::FontSize{16, ::pltxt2htm::Unit::px});
         CHECK_FALSE(a == b);
     }
 
@@ -509,9 +509,9 @@ TEST_SUITE("ast_operator_eq") {
         ::pltxt2htm::Ast ast_b{};
 
         auto const a = ::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::UnitySize>(
-            ::std::move(ast_a), ::pltxt2htm::ValueWithUnit<double>{.value = 14, .unit = ::pltxt2htm::Unit::px});
+            ::std::move(ast_a), ::pltxt2htm::FontSize{14, ::pltxt2htm::Unit::px});
         auto const b = ::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::UnitySize>(
-            ::std::move(ast_b), ::pltxt2htm::ValueWithUnit<double>{.value = 14, .unit = ::pltxt2htm::Unit::percent});
+            ::std::move(ast_b), ::pltxt2htm::FontSize{14, ::pltxt2htm::Unit::percent});
         CHECK_FALSE(a == b);
     }
 
@@ -522,79 +522,10 @@ TEST_SUITE("ast_operator_eq") {
         ::pltxt2htm::Ast ast_b{};
 
         auto const a = ::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::PlExternal>(
-            ::std::move(ast_a), ::pltxt2htm::Url::try_make(u8"https://example.com").value());
+            ::std::move(ast_a), ::pltxt2htm::Url::try_init(u8"https://example.com").value());
         auto const b = ::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::PlExternal>(
-            ::std::move(ast_b), ::pltxt2htm::Url::try_make(u8"https://example.com").value());
+            ::std::move(ast_b), ::pltxt2htm::Url::try_init(u8"https://example.com").value());
         CHECK(a == b);
-    }
-
-    // Ast-level comparison (empty)
-    TEST_CASE("equal-empty-asts") {
-        ::pltxt2htm::Ast const ast_a{};
-        ::pltxt2htm::Ast const ast_b{};
-        CHECK(ast_a == ast_b);
-    }
-
-    // Ast-level comparison (single matching elements)
-    TEST_CASE("equal-single-node-asts") {
-        ::pltxt2htm::Ast ast_a{};
-        ast_a.emplace_back(::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::Text>(u8'A'));
-
-        ::pltxt2htm::Ast ast_b{};
-        ast_b.emplace_back(::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::Text>(u8'A'));
-
-        CHECK(ast_a == ast_b);
-    }
-
-    // Ast-level comparison (multiple matching elements)
-    TEST_CASE("equal-multi-node-asts") {
-        ::pltxt2htm::Ast ast_a{};
-        ast_a.emplace_back(::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::Text>(u8'A'));
-        ast_a.emplace_back(::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::Text>(u8'B'));
-
-        ::pltxt2htm::Ast ast_b{};
-        ast_b.emplace_back(::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::Text>(u8'A'));
-        ast_b.emplace_back(::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::Text>(u8'B'));
-
-        CHECK(ast_a == ast_b);
-    }
-
-    // Ast-level comparison (different elements)
-    TEST_CASE("different-ast-elements") {
-        ::pltxt2htm::Ast ast_a{};
-        ast_a.emplace_back(::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::Text>(u8'A'));
-        ast_a.emplace_back(::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::Text>(u8'B'));
-
-        ::pltxt2htm::Ast ast_b{};
-        ast_b.emplace_back(::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::Text>(u8'A'));
-        ast_b.emplace_back(::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::Text>(u8'C'));
-
-        CHECK_FALSE(ast_a == ast_b);
-    }
-
-    // Ast-level comparison (different sizes)
-    TEST_CASE("different-ast-sizes") {
-        ::pltxt2htm::Ast ast_a{};
-        ast_a.emplace_back(::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::Text>(u8'A'));
-
-        ::pltxt2htm::Ast ast_b{};
-        ast_b.emplace_back(::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::Text>(u8'A'));
-        ast_b.emplace_back(::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::Text>(u8'B'));
-
-        CHECK_FALSE(ast_a == ast_b);
-    }
-
-    // C++20 operator!= auto-generation
-    TEST_CASE("text-inequality-operator") {
-        auto const a = ::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::Text>(u8'A');
-        auto const b = ::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::Text>(u8'B');
-        CHECK(a != b);
-    }
-
-    TEST_CASE("inequality-operator-for-equal-text") {
-        auto const a = ::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::Text>(u8'A');
-        auto const b = ::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::Text>(u8'A');
-        CHECK_FALSE(a != b);
     }
 
     // MdEscape with same/different escaped characters
@@ -718,5 +649,74 @@ TEST_SUITE("ast_operator_eq") {
         auto const a = ::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::HtmlH1>(::std::move(ast_a));
         auto const b = ::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::HtmlH1>(::std::move(ast_b));
         CHECK_FALSE(a == b);
+    }
+
+    // Ast-level comparison (empty)
+    TEST_CASE("equal-empty-asts") {
+        ::pltxt2htm::Ast const ast_a{};
+        ::pltxt2htm::Ast const ast_b{};
+        CHECK(ast_a == ast_b);
+    }
+
+    // Ast-level comparison (single matching elements)
+    TEST_CASE("equal-single-node-asts") {
+        ::pltxt2htm::Ast ast_a{};
+        ast_a.emplace_back(::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::Text>(u8'A'));
+
+        ::pltxt2htm::Ast ast_b{};
+        ast_b.emplace_back(::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::Text>(u8'A'));
+
+        CHECK(ast_a == ast_b);
+    }
+
+    // Ast-level comparison (multiple matching elements)
+    TEST_CASE("equal-multi-node-asts") {
+        ::pltxt2htm::Ast ast_a{};
+        ast_a.emplace_back(::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::Text>(u8'A'));
+        ast_a.emplace_back(::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::Text>(u8'B'));
+
+        ::pltxt2htm::Ast ast_b{};
+        ast_b.emplace_back(::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::Text>(u8'A'));
+        ast_b.emplace_back(::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::Text>(u8'B'));
+
+        CHECK(ast_a == ast_b);
+    }
+
+    // Ast-level comparison (different elements)
+    TEST_CASE("different-ast-elements") {
+        ::pltxt2htm::Ast ast_a{};
+        ast_a.emplace_back(::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::Text>(u8'A'));
+        ast_a.emplace_back(::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::Text>(u8'B'));
+
+        ::pltxt2htm::Ast ast_b{};
+        ast_b.emplace_back(::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::Text>(u8'A'));
+        ast_b.emplace_back(::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::Text>(u8'C'));
+
+        CHECK_FALSE(ast_a == ast_b);
+    }
+
+    // Ast-level comparison (different sizes)
+    TEST_CASE("different-ast-sizes") {
+        ::pltxt2htm::Ast ast_a{};
+        ast_a.emplace_back(::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::Text>(u8'A'));
+
+        ::pltxt2htm::Ast ast_b{};
+        ast_b.emplace_back(::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::Text>(u8'A'));
+        ast_b.emplace_back(::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::Text>(u8'B'));
+
+        CHECK_FALSE(ast_a == ast_b);
+    }
+
+    // C++20 operator!= auto-generation
+    TEST_CASE("text-inequality-operator") {
+        auto const a = ::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::Text>(u8'A');
+        auto const b = ::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::Text>(u8'B');
+        CHECK(a != b);
+    }
+
+    TEST_CASE("inequality-operator-for-equal-text") {
+        auto const a = ::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::Text>(u8'A');
+        auto const b = ::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::Text>(u8'A');
+        CHECK_FALSE(a != b);
     }
 }

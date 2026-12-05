@@ -16,13 +16,23 @@ using ::pltxt2htm::container::U8String;
 using ::pltxt2htm::container::U16String;
 using ::pltxt2htm::container::U32String;
 using ::pltxt2htm::container::Array;
+using ::pltxt2htm::container::is_array;
 using ::pltxt2htm::container::to_array;
+using ::pltxt2htm::container::Span;
+using ::pltxt2htm::container::dynamic_extent;
+using ::pltxt2htm::container::is_span;
 using ::pltxt2htm::container::BasicStringView;
 using ::pltxt2htm::container::StringView;
 using ::pltxt2htm::container::WStringView;
 using ::pltxt2htm::container::U8StringView;
 using ::pltxt2htm::container::U16StringView;
 using ::pltxt2htm::container::U32StringView;
+using ::pltxt2htm::container::BasicCStringView;
+using ::pltxt2htm::container::CStringView;
+using ::pltxt2htm::container::WCStringView;
+using ::pltxt2htm::container::U8CStringView;
+using ::pltxt2htm::container::U16CStringView;
+using ::pltxt2htm::container::U32CStringView;
 using ::pltxt2htm::container::print_alias_define;
 using ::pltxt2htm::container::scan_alias_define;
 using ::pltxt2htm::container::scan_context_define;
@@ -39,8 +49,7 @@ using ::pltxt2htm::container::NonZeroU32;
 using ::pltxt2htm::container::NonZeroU64;
 using ::pltxt2htm::container::NonZeroUsize;
 using ::pltxt2htm::container::Vector;
-using ::pltxt2htm::container::operator==;
-using ::pltxt2htm::container::operator<=>;
+using ::pltxt2htm::container::InplaceVector;
 using ::pltxt2htm::container::swap;
 
 } // namespace container
@@ -61,6 +70,18 @@ using ::pltxt2htm::version::minor;
 using ::pltxt2htm::version::patch;
 
 } // namespace version
+
+namespace numeric {
+
+using ::pltxt2htm::numeric::UInt128;
+using ::pltxt2htm::numeric::UInt192;
+using ::pltxt2htm::numeric::bittest;
+using ::pltxt2htm::numeric::bit_width;
+using ::pltxt2htm::numeric::DivisionResult;
+using ::pltxt2htm::numeric::divide;
+using ::pltxt2htm::numeric::pow;
+
+} // namespace numeric
 
 // exported nodes
 using ::pltxt2htm::NodeKind;
@@ -200,6 +221,7 @@ using ::pltxt2htm::PlMacroAuthor;
 using ::pltxt2htm::PlMacroCoauthors;
 
 // unity_node
+using ::pltxt2htm::FontSize;
 using ::pltxt2htm::UnityColor;
 using ::pltxt2htm::UnitySize;
 using ::pltxt2htm::UnityVoffset;

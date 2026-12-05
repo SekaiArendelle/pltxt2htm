@@ -16,11 +16,10 @@
 #include "list_ast.hh"
 #include "md_table.hh"
 #include "html_table.hh"
-#include "../contracts.hh"
 #include "../../ast/ast.hh"
 #include "../../ast/value_unit.hh"
 #include "../../ast/vertical_align_value.hh"
-#include "../push_macro.hh"
+#include "../macros/push_contracts.hh"
 
 namespace pltxt2htm::details {
 
@@ -78,7 +77,7 @@ class ParserFrameContextWithHtmlSpanInfo {
 public:
     ::pltxt2htm::container::U8StringView pltext;
     ::pltxt2htm::container::U8String color;
-    ::pltxt2htm::container::Optional<::pltxt2htm::ValueWithUnit<double>> font_size;
+    ::pltxt2htm::container::Optional<::pltxt2htm::FontSize> font_size;
     ::pltxt2htm::container::Optional<::pltxt2htm::VerticalAlignValue> vertical_align;
 };
 
@@ -118,7 +117,7 @@ public:
 class ParserFrameContextWithUnitySizeTagInfo {
 public:
     ::pltxt2htm::container::U8StringView pltext;
-    ::pltxt2htm::ValueWithUnit<double> value;
+    ::pltxt2htm::FontSize value;
 };
 
 /**
@@ -1575,4 +1574,4 @@ constexpr auto process_table_frame(::pltxt2htm::details::CallStack<ParserFrame>&
 } // namespace pltxt2htm::details
 
 #pragma pop_macro("pltxt2htm_assert_context_branch")
-#include "../pop_macro.hh"
+#include "../macros/pop_contracts.hh"

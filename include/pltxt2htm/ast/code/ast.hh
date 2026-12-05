@@ -12,16 +12,17 @@
 #include "../../container/string.hh"
 #include "../../container/string_view.hh"
 #include "../../container/vector.hh"
+#include "../font_size.hh"
 #include "../value_unit.hh"
 #include "../vertical_align_value.hh"
 #include "node.hh"
-#include "../../details/push_macro.hh"
+#include "../../details/macros/push_contracts.hh"
 
 namespace pltxt2htm {
 
 class RenderedCodeStyle {
     ::pltxt2htm::container::U8String color;
-    ::pltxt2htm::container::Optional<::pltxt2htm::ValueWithUnit<double>> font_size{::pltxt2htm::container::nullopt};
+    ::pltxt2htm::container::Optional<::pltxt2htm::FontSize> font_size{::pltxt2htm::container::nullopt};
     ::pltxt2htm::container::Optional<::pltxt2htm::VerticalAlignValue> vertical_align{::pltxt2htm::container::nullopt};
 
 public:
@@ -29,7 +30,7 @@ public:
 
     constexpr RenderedCodeStyle(
         ::pltxt2htm::container::U8String&& color_value,
-        ::pltxt2htm::container::Optional<::pltxt2htm::ValueWithUnit<double>> font_size_value,
+        ::pltxt2htm::container::Optional<::pltxt2htm::FontSize> font_size_value,
         ::pltxt2htm::container::Optional<::pltxt2htm::VerticalAlignValue>&& vertical_align_value) noexcept
         : color(::std::move(color_value)),
           font_size(font_size_value),
@@ -53,7 +54,7 @@ public:
 
     [[nodiscard]]
     constexpr auto get_font_size(this RenderedCodeStyle const& self) noexcept
-        -> ::pltxt2htm::container::Optional<::pltxt2htm::ValueWithUnit<double>> const& {
+        -> ::pltxt2htm::container::Optional<::pltxt2htm::FontSize> const& {
         return self.font_size;
     }
 
@@ -187,7 +188,7 @@ public:
 
     constexpr auto add_style(
         this RenderedCodeAst& self, ::pltxt2htm::container::U8String&& color,
-        ::pltxt2htm::container::Optional<::pltxt2htm::ValueWithUnit<double>> const font_size,
+        ::pltxt2htm::container::Optional<::pltxt2htm::FontSize> const font_size,
         ::pltxt2htm::container::Optional<::pltxt2htm::VerticalAlignValue>&& vertical_align) noexcept -> ::std::size_t {
         ::std::size_t const index{self.styles.size()};
         self.styles.push_back(
@@ -252,4 +253,4 @@ public:
 
 } // namespace pltxt2htm
 
-#include "../../details/pop_macro.hh"
+#include "../../details/macros/pop_contracts.hh"

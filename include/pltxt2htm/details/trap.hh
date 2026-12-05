@@ -11,6 +11,8 @@
     #include <intrin.h>
 #endif
 
+#include "macros/push_features.hh"
+
 namespace pltxt2htm::details {
 
 /**
@@ -30,22 +32,21 @@ inline void trap() noexcept {
 /**
  * @brief Marks a code path as unreachable for the optimizer.
  * @details Pure optimizer hint with no diagnostic behavior in any contract mode.
- *          Prefer the pltxt2htm_unreachable macro (details/push_macro.hh), which
- *          panics with a message in enforce mode and only falls back to this
- *          function in ignore mode. Only use this function directly at call sites
+ *          Prefer the pltxt2htm_unreachable macro (details/macros/push_contracts.hh), which
+ *          panics with a message in enforce mode, traps without diagnostics in
+ *          quick_enforce mode, and only falls back to this function in ignore
+ *          mode. Only use this function directly at call sites
  *          whose unreachability is proven, or when the optimizer hint is the goal.
  */
 [[noreturn]]
 inline void unreachable() noexcept {
-#if defined(__has_builtin)
-    #if __has_builtin(__builtin_unreachable)
-        __builtin_unreachable();
-    #else
-        ::std::unreachable();
-    #endif
+#if PLTXT2HTM_HAS_BUILTIN(__builtin_unreachable)
+    __builtin_unreachable();
 #else
-        ::std::unreachable();
+    ::std::unreachable();
 #endif
 }
 
 } // namespace pltxt2htm::details
+
+#include "macros/pop_features.hh"

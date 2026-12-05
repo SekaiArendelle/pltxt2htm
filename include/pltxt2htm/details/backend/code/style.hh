@@ -7,7 +7,7 @@
 
 #include "../../../ast/code/node.hh"
 #include "../../../container/string_view.hh"
-#include "../../push_macro.hh"
+#include "../../macros/push_contracts.hh"
 
 namespace pltxt2htm::details {
 
@@ -51,4 +51,4 @@ constexpr auto code_style_color(::pltxt2htm::CodeHighlightKind const kind) noexc
 
 } // namespace pltxt2htm::details
 
-#include "../../pop_macro.hh"
+#include "../../macros/pop_contracts.hh"

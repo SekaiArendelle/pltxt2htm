@@ -2,9 +2,12 @@
 
 #include <concepts>
 #include <cstddef>
+#include <memory>
+#include <type_traits>
 #include <utility>
 
 #include "doctest_config.hh"
+#include "details/structs.hh"
 
 #include <pltxt2htm/container/non_zero.hh>
 #include <pltxt2htm/container/optional.hh>
@@ -134,109 +137,6 @@ static_assert(::std::same_as<decltype(static_cast<IntReferenceValueFunction*>(&I
 
 namespace pltxt2htm_test {
 
-struct OptionalTrackedValue {
-    int value{};
-
-    constexpr OptionalTrackedValue() noexcept = default;
-
-    constexpr explicit OptionalTrackedValue(int value_) noexcept
-        : value{value_} {
-    }
-
-    constexpr OptionalTrackedValue(OptionalTrackedValue const&) noexcept = default;
-
-    constexpr OptionalTrackedValue(OptionalTrackedValue&& other) noexcept
-        : value{other.value} {
-        other.value = -1;
-    }
-
-    constexpr auto operator=(this OptionalTrackedValue& self, OptionalTrackedValue const&) noexcept
-        -> OptionalTrackedValue& = default;
-
-    constexpr auto operator=(this OptionalTrackedValue& self, OptionalTrackedValue&& other) noexcept
-        -> OptionalTrackedValue& {
-        self.value = other.value;
-        other.value = -1;
-        return self;
-    }
-
-    constexpr bool operator==(this OptionalTrackedValue const&, OptionalTrackedValue const&) noexcept = default;
-
-    constexpr ~OptionalTrackedValue() noexcept {
-    }
-};
-
-struct OptionalMoveOnlyValue {
-    int value{};
-
-    constexpr explicit OptionalMoveOnlyValue(int value_) noexcept
-        : value{value_} {
-    }
-
-    constexpr OptionalMoveOnlyValue(OptionalMoveOnlyValue const&) = delete;
-
-    constexpr OptionalMoveOnlyValue(OptionalMoveOnlyValue&& other) noexcept
-        : value{other.value} {
-        other.value = -1;
-    }
-
-    constexpr auto operator=(this OptionalMoveOnlyValue& self, OptionalMoveOnlyValue const&)
-        -> OptionalMoveOnlyValue& = delete;
-
-    constexpr auto operator=(this OptionalMoveOnlyValue& self, OptionalMoveOnlyValue&& other) noexcept
-        -> OptionalMoveOnlyValue& {
-        self.value = other.value;
-        other.value = -1;
-        return self;
-    }
-
-    constexpr ~OptionalMoveOnlyValue() noexcept {
-    }
-};
-
-struct OptionalCopyOnlyValue {
-    int value{};
-
-    constexpr explicit OptionalCopyOnlyValue(int value_) noexcept
-        : value{value_} {
-    }
-
-    constexpr OptionalCopyOnlyValue(OptionalCopyOnlyValue const&) noexcept = default;
-
-    constexpr OptionalCopyOnlyValue(OptionalCopyOnlyValue&&) = delete;
-
-    constexpr auto operator=(this OptionalCopyOnlyValue& self, OptionalCopyOnlyValue const& other) noexcept
-        -> OptionalCopyOnlyValue& {
-        self.value = other.value;
-        return self;
-    }
-
-    constexpr auto operator=(this OptionalCopyOnlyValue&, OptionalCopyOnlyValue&&) -> OptionalCopyOnlyValue& = delete;
-
-    constexpr ~OptionalCopyOnlyValue() noexcept {
-    }
-};
-
-struct OptionalThrowingValue {
-    int value{};
-
-    constexpr explicit OptionalThrowingValue(int value_) noexcept
-        : value{value_} {
-    }
-
-    constexpr OptionalThrowingValue(OptionalThrowingValue const& other) noexcept(false)
-        : value{other.value} {
-    }
-
-    constexpr OptionalThrowingValue(OptionalThrowingValue&& other) noexcept(false)
-        : value{other.value} {
-        other.value = -1;
-    }
-
-    constexpr ~OptionalThrowingValue() noexcept {
-    }
-};
-
 struct OptionalNothrowImplicitFallback;
 
 struct OptionalExplicitThrowingValue {
@@ -263,27 +163,6 @@ struct OptionalNothrowImplicitFallback {
     }
 };
 
-struct OptionalThrowingEqualityResult {
-    [[nodiscard]]
-    constexpr operator bool() const noexcept(false) {
-        return true;
-    }
-};
-
-struct OptionalThrowingEqualityValue {
-    [[nodiscard]]
-    constexpr auto operator==(this OptionalThrowingEqualityValue const&, OptionalThrowingEqualityValue const&) noexcept
-        -> OptionalThrowingEqualityResult {
-        return {};
-    }
-
-    [[nodiscard]]
-    constexpr auto operator!=(this OptionalThrowingEqualityValue const&, OptionalThrowingEqualityValue const&) noexcept
-        -> OptionalThrowingEqualityResult {
-        return {};
-    }
-};
-
 template<typename OptionalType, typename Fallback>
 concept can_call_value_or = requires(OptionalType&& optional, Fallback&& fallback) {
     ::std::forward<OptionalType>(optional).value_or(::std::forward<Fallback>(fallback));
@@ -291,28 +170,26 @@ concept can_call_value_or = requires(OptionalType&& optional, Fallback&& fallbac
 
 } // namespace pltxt2htm_test
 
-using MoveOnlyOptional = ::pltxt2htm::container::Optional<::pltxt2htm_test::OptionalMoveOnlyValue>;
-using CopyOnlyOptional = ::pltxt2htm::container::Optional<::pltxt2htm_test::OptionalCopyOnlyValue>;
-using ThrowingOptional = ::pltxt2htm::container::Optional<::pltxt2htm_test::OptionalThrowingValue>;
+using MoveOnlyOptional = ::pltxt2htm::container::Optional<::pltxt2htm_test::NonTrivialMoveOnlyValue>;
+using CopyOnlyOptional = ::pltxt2htm::container::Optional<::pltxt2htm_test::NonTrivialCopyOnlyValue>;
+using ThrowingOptional = ::pltxt2htm::container::Optional<::pltxt2htm_test::ThrowingCopyMoveValue>;
 using ExplicitThrowingOptional = ::pltxt2htm::container::Optional<::pltxt2htm_test::OptionalExplicitThrowingValue>;
-using ThrowingReferenceOptional = ::pltxt2htm::container::Optional<::pltxt2htm_test::OptionalThrowingValue&>;
+using ThrowingReferenceOptional = ::pltxt2htm::container::Optional<::pltxt2htm_test::ThrowingCopyMoveValue&>;
 using ExplicitThrowingReferenceOptional =
     ::pltxt2htm::container::Optional<::pltxt2htm_test::OptionalExplicitThrowingValue&>;
-using ThrowingEqualityOptional = ::pltxt2htm::container::Optional<::pltxt2htm_test::OptionalThrowingEqualityValue>;
-using TrackedOptional = ::pltxt2htm::container::Optional<::pltxt2htm_test::OptionalTrackedValue>;
+using ThrowingEqualityOptional = ::pltxt2htm::container::Optional<::pltxt2htm_test::ImplicitThrowingBooleanEquality>;
+using TrackedOptional = ::pltxt2htm::container::Optional<::pltxt2htm_test::MoveMarkedValue>;
 
-static_assert(!::pltxt2htm_test::can_call_value_or<MoveOnlyOptional&, ::pltxt2htm_test::OptionalMoveOnlyValue>);
-static_assert(::std::is_copy_constructible_v<::pltxt2htm_test::OptionalCopyOnlyValue>);
-static_assert(!::std::is_move_constructible_v<::pltxt2htm_test::OptionalCopyOnlyValue>);
-static_assert(::pltxt2htm_test::can_call_value_or<CopyOnlyOptional&, ::pltxt2htm_test::OptionalCopyOnlyValue&>);
-static_assert(!::pltxt2htm_test::can_call_value_or<CopyOnlyOptional&&, ::pltxt2htm_test::OptionalCopyOnlyValue&>);
+static_assert(!::pltxt2htm_test::can_call_value_or<MoveOnlyOptional&, ::pltxt2htm_test::NonTrivialMoveOnlyValue>);
+static_assert(::pltxt2htm_test::can_call_value_or<CopyOnlyOptional&, ::pltxt2htm_test::NonTrivialCopyOnlyValue&>);
+static_assert(!::pltxt2htm_test::can_call_value_or<CopyOnlyOptional&&, ::pltxt2htm_test::NonTrivialCopyOnlyValue&>);
 
 static_assert(!noexcept(::std::declval<ThrowingOptional const&>().value_or(
-    ::std::declval<::pltxt2htm_test::OptionalThrowingValue const&>())));
+    ::std::declval<::pltxt2htm_test::ThrowingCopyMoveValue const&>())));
 static_assert(!noexcept(
-    ::std::declval<ThrowingOptional&&>().value_or(::std::declval<::pltxt2htm_test::OptionalThrowingValue&&>())));
+    ::std::declval<ThrowingOptional&&>().value_or(::std::declval<::pltxt2htm_test::ThrowingCopyMoveValue&&>())));
 static_assert(!noexcept(
-    ::std::declval<ThrowingOptional const&&>().value_or(::std::declval<::pltxt2htm_test::OptionalThrowingValue&&>())));
+    ::std::declval<ThrowingOptional const&&>().value_or(::std::declval<::pltxt2htm_test::ThrowingCopyMoveValue&&>())));
 static_assert(::std::is_nothrow_convertible_v<::pltxt2htm_test::OptionalNothrowImplicitFallback&,
                                               ::pltxt2htm_test::OptionalExplicitThrowingValue>);
 static_assert(!noexcept(static_cast<::pltxt2htm_test::OptionalExplicitThrowingValue>(
@@ -320,21 +197,16 @@ static_assert(!noexcept(static_cast<::pltxt2htm_test::OptionalExplicitThrowingVa
 static_assert(!noexcept(::std::declval<ExplicitThrowingOptional const&>().value_or(
     ::std::declval<::pltxt2htm_test::OptionalNothrowImplicitFallback&>())));
 static_assert(!noexcept(::std::declval<ThrowingReferenceOptional const&>().value_or(
-    ::std::declval<::pltxt2htm_test::OptionalThrowingValue const&>())));
+    ::std::declval<::pltxt2htm_test::ThrowingCopyMoveValue const&>())));
 static_assert(!noexcept(::std::declval<ExplicitThrowingReferenceOptional const&>().value_or(
     ::std::declval<::pltxt2htm_test::OptionalNothrowImplicitFallback&>())));
-static_assert(::std::equality_comparable<::pltxt2htm_test::OptionalThrowingEqualityValue>);
-static_assert(noexcept(::std::declval<::pltxt2htm_test::OptionalThrowingEqualityValue const&>() ==
-                       ::std::declval<::pltxt2htm_test::OptionalThrowingEqualityValue const&>()));
-static_assert(!noexcept(static_cast<bool>(::std::declval<::pltxt2htm_test::OptionalThrowingEqualityValue const&>() ==
-                                          ::std::declval<::pltxt2htm_test::OptionalThrowingEqualityValue const&>())));
 static_assert(noexcept(::std::declval<IntOptional const&>() == ::std::declval<IntOptional const&>()));
 static_assert(noexcept(::std::declval<IntOptional const&>() == ::std::declval<int const&>()));
 static_assert(noexcept(::std::declval<IntOptional const&>() == ::pltxt2htm::container::nullopt));
 static_assert(!noexcept(::std::declval<ThrowingEqualityOptional const&>() ==
                         ::std::declval<ThrowingEqualityOptional const&>()));
 static_assert(!noexcept(::std::declval<ThrowingEqualityOptional const&>() ==
-                        ::std::declval<::pltxt2htm_test::OptionalThrowingEqualityValue const&>()));
+                        ::std::declval<::pltxt2htm_test::ImplicitThrowingBooleanEquality const&>()));
 
 TEST_SUITE("container_optional") {
     template<typename T>
@@ -352,8 +224,8 @@ TEST_SUITE("container_optional") {
     static_assert(optional_non_zero_has_niche_representation<::std::size_t>());
 
     consteval bool optional_copy_only_assignment_works() noexcept {
-        ::pltxt2htm_test::OptionalCopyOnlyValue source_value{17};
-        ::pltxt2htm_test::OptionalCopyOnlyValue target_value{23};
+        ::pltxt2htm_test::NonTrivialCopyOnlyValue source_value{17};
+        ::pltxt2htm_test::NonTrivialCopyOnlyValue target_value{23};
         CopyOnlyOptional source{source_value};
         CopyOnlyOptional target{::pltxt2htm::container::nullopt};
         target = source;
@@ -507,7 +379,7 @@ TEST_SUITE("container_optional") {
     }
 
     TEST_CASE("tracked-value-swap-and-copy") {
-        TrackedOptional state{::pltxt2htm_test::OptionalTrackedValue{42}};
+        TrackedOptional state{::pltxt2htm_test::MoveMarkedValue{42}};
         TrackedOptional other{::pltxt2htm::container::nullopt};
         state.swap(other);
         CHECK_FALSE(state.has_value());
@@ -528,23 +400,23 @@ TEST_SUITE("container_optional") {
 
         other = ::pltxt2htm::container::nullopt;
         CHECK_FALSE(other.has_value());
-        other = ::pltxt2htm_test::OptionalTrackedValue{9};
+        other = ::pltxt2htm_test::MoveMarkedValue{9};
         CHECK(other.has_value());
         CHECK(other.value().value == 9);
     }
 
     TEST_CASE("tracked-value-move-and-value-or") {
-        TrackedOptional source{::pltxt2htm_test::OptionalTrackedValue{9}};
+        TrackedOptional source{::pltxt2htm_test::MoveMarkedValue{9}};
         TrackedOptional moved{::std::move(source)};
         CHECK(moved.has_value());
         CHECK(moved.value().value == 9);
 
-        TrackedOptional moved_assignment{::pltxt2htm_test::OptionalTrackedValue{13}};
+        TrackedOptional moved_assignment{::pltxt2htm_test::MoveMarkedValue{13}};
         moved_assignment = ::std::move(moved);
         CHECK(moved_assignment.has_value());
         CHECK(moved_assignment.value().value == 9);
 
-        ::pltxt2htm_test::OptionalTrackedValue tracked_fallback{7};
+        ::pltxt2htm_test::MoveMarkedValue tracked_fallback{7};
         auto copied_value = moved_assignment.value_or(tracked_fallback);
         copied_value.value = 14;
         CHECK((copied_value.value == 14 && moved_assignment.value().value == 9 && tracked_fallback.value == 7));
@@ -559,8 +431,8 @@ TEST_SUITE("container_optional") {
     }
 
     TEST_CASE("move-only-value-or") {
-        MoveOnlyOptional move_only{::pltxt2htm_test::OptionalMoveOnlyValue{21}};
-        auto moved_value = ::std::move(move_only).value_or(::pltxt2htm_test::OptionalMoveOnlyValue{34});
+        MoveOnlyOptional move_only{::pltxt2htm_test::NonTrivialMoveOnlyValue{21}};
+        auto moved_value = ::std::move(move_only).value_or(::pltxt2htm_test::NonTrivialMoveOnlyValue{34});
         CHECK(moved_value.value == 21);
         CHECK(move_only.value().value == -1);
     }

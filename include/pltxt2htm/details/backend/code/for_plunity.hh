@@ -12,7 +12,7 @@
 #include "../../../container/vector.hh"
 #include "../../utils.hh"
 #include "style.hh"
-#include "../../push_macro.hh"
+#include "../../macros/push_contracts.hh"
 
 namespace pltxt2htm::details {
 
@@ -69,19 +69,19 @@ constexpr auto append_plunity_rendered_code_style(::pltxt2htm::RenderedCodeStyle
     if (has_font_size) {
         auto const& font_size{style.get_font_size().value()};
         result.append(u8"<size=");
-        switch (font_size.unit) /* -Werror=switch */ {
+        switch (font_size.get_unit()) /* -Werror=switch */ {
         case ::pltxt2htm::Unit::percent: {
-            result.append(::pltxt2htm::details::double2str(font_size.value));
+            result.append(::pltxt2htm::details::double2str(font_size.get_value()));
             result.push_back(u8'%');
             break;
         }
         case ::pltxt2htm::Unit::em: {
-            result.append(::pltxt2htm::details::double2str(font_size.value));
+            result.append(::pltxt2htm::details::double2str(font_size.get_value()));
             result.append(u8"em");
             break;
         }
         case ::pltxt2htm::Unit::px: {
-            result.append(::pltxt2htm::details::double2str(font_size.value * 2));
+            result.append(::pltxt2htm::details::double2str(font_size.get_value() * 2));
             break;
         }
 #ifdef PLTXT2HTM_ENABLE_RUNTIME_EXHAUSTIVE_SWITCH_CHECK
@@ -178,4 +178,4 @@ constexpr void append_plunity_code_ast(::pltxt2htm::RenderedCodeAst const& ast,
 
 } // namespace pltxt2htm::details
 
-#include "../../pop_macro.hh"
+#include "../../macros/pop_contracts.hh"

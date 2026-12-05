@@ -2,6 +2,7 @@
 
 #include <concepts>
 #include <iterator>
+#include <ranges>
 #include <span>
 #include <type_traits>
 #include <utility>
@@ -12,6 +13,7 @@
 
 #include "doctest_config.hh"
 #include "details/concepts.hh"
+#include "details/structs.hh"
 
 using IntVector = ::pltxt2htm::container::Vector<int>;
 
@@ -100,53 +102,6 @@ public:
 
 using TrackingAllocator = ::fast_io::generic_allocator_adapter<TrackingRawAllocator>;
 using TrackingIntVector = ::pltxt2htm::container::Vector<int, TrackingAllocator>;
-
-class ConstructionTrace {
-    int payload{};
-    int construction_kind{};
-
-public:
-    constexpr explicit ConstructionTrace(int payload_) noexcept
-        : payload{payload_},
-          construction_kind{1} {
-    }
-
-    constexpr ConstructionTrace(ConstructionTrace const& other) noexcept
-        : payload{other.payload},
-          construction_kind{2} {
-    }
-
-    constexpr ConstructionTrace(ConstructionTrace&& other) noexcept
-        : payload{::std::exchange(other.payload, -1)},
-          construction_kind{3} {
-    }
-
-    constexpr auto operator=(this ConstructionTrace& self, ConstructionTrace const& other) noexcept
-        -> ConstructionTrace& {
-        self.payload = other.payload;
-        self.construction_kind = 2;
-        return self;
-    }
-
-    constexpr auto operator=(this ConstructionTrace& self, ConstructionTrace&& other) noexcept -> ConstructionTrace& {
-        self.payload = ::std::exchange(other.payload, -1);
-        self.construction_kind = 3;
-        return self;
-    }
-
-    [[nodiscard]]
-    constexpr auto get_payload(this ConstructionTrace const& self) noexcept -> int {
-        return self.payload;
-    }
-
-    [[nodiscard]]
-    constexpr auto get_construction_kind(this ConstructionTrace const& self) noexcept -> int {
-        return self.construction_kind;
-    }
-
-    [[nodiscard]]
-    friend constexpr auto operator==(ConstructionTrace const&, ConstructionTrace const&) noexcept -> bool = default;
-};
 
 class SinglePassIntRange {
 public:
@@ -350,44 +305,6 @@ public:
     }
 };
 
-struct ThrowingMove {
-    ThrowingMove() noexcept = default;
-    ThrowingMove(ThrowingMove&&);
-};
-
-struct ThrowingEquality {
-    friend auto operator==(ThrowingEquality const&, ThrowingEquality const&) -> bool;
-};
-
-struct ThrowingBoolean {
-    explicit operator bool() const;
-};
-
-struct ThrowingBooleanEquality {
-    friend constexpr auto operator==(ThrowingBooleanEquality const&, ThrowingBooleanEquality const&) noexcept
-        -> ThrowingBoolean {
-        return {};
-    }
-};
-
-struct ThrowingConstruction {
-    ThrowingConstruction() noexcept = default;
-    explicit ThrowingConstruction(int);
-    ThrowingConstruction(ThrowingConstruction&&) noexcept = default;
-};
-
-struct ThrowingVectorCopy {
-    ThrowingVectorCopy() noexcept = default;
-    ThrowingVectorCopy(ThrowingVectorCopy const&);
-    ThrowingVectorCopy(ThrowingVectorCopy&&) noexcept = default;
-};
-
-struct ThrowingMoveAssignment {
-    ThrowingMoveAssignment() noexcept = default;
-    ThrowingMoveAssignment(ThrowingMoveAssignment&&) noexcept = default;
-    auto operator=(ThrowingMoveAssignment&&) -> ThrowingMoveAssignment&;
-};
-
 template<typename T>
 concept ReservableVectorElement = requires(::pltxt2htm::container::Vector<T>& values) { values.reserve(1); };
 
@@ -402,11 +319,33 @@ template<typename T>
 concept ErasableVectorElement = requires(::pltxt2htm::container::Vector<T>& values) { values.erase(values.begin()); };
 
 template<typename T>
+concept ResizableVectorElement = requires(::pltxt2htm::container::Vector<T>& values) { values.resize(1); };
+
+template<typename T>
+concept FillResizableVectorElement =
+    requires(::pltxt2htm::container::Vector<T>& values, T const& value) { values.resize(1, value); };
+
+template<typename T>
+concept FillAssignableVectorElement =
+    requires(::pltxt2htm::container::Vector<T>& values, T const& value) { values.assign(1, value); };
+
+template<typename T>
+concept RangeAssignableVectorElement =
+    requires(::pltxt2htm::container::Vector<T>& values, T const* first, T const* last) { values.assign(first, last); };
+
+template<typename T>
 concept EqualityComparableVectorElement = requires(::pltxt2htm::container::Vector<T> const& left,
                                                    ::pltxt2htm::container::Vector<T> const& right) { left == right; };
 
 template<typename R>
 concept AppendableIntRange = requires(IntVector& values, R&& range) { values.append_range(::std::forward<R>(range)); };
+
+template<typename Container, typename Range>
+concept AppendableRange = requires(Container& container, Range& range) { container.append_range(range); };
+
+template<typename Container, typename Iterator, typename Sentinel>
+concept IteratorPairAssignable =
+    requires(Container& container, Iterator first, Sentinel last) { container.assign(first, last); };
 
 static_assert(::std::same_as<IntVector::allocator_type, ::fast_io::native_global_allocator>);
 static_assert(::std::same_as<IntVector::value_type, int>);
@@ -418,21 +357,80 @@ static_assert(!::std::ranges::forward_range<SinglePassIntRange>);
 static_assert(::std::ranges::forward_range<CvSensitiveForwardRange>);
 static_assert(::std::ranges::forward_range<NonConstexprSizedForwardRange>);
 static_assert(::std::ranges::sized_range<NonConstexprSizedForwardRange>);
-static_assert(!ReservableVectorElement<ThrowingMove>);
-static_assert(!IntEmplaceableVectorElement<ThrowingConstruction>);
-static_assert(!CopyPushableVectorElement<ThrowingVectorCopy>);
-static_assert(!ErasableVectorElement<ThrowingMoveAssignment>);
-static_assert(!EqualityComparableVectorElement<ThrowingEquality>);
-static_assert(!EqualityComparableVectorElement<ThrowingBooleanEquality>);
+static_assert(!ReservableVectorElement<::pltxt2htm_test::ThrowingMove>);
+static_assert(!IntEmplaceableVectorElement<::pltxt2htm_test::ThrowingConstruction>);
+static_assert(!CopyPushableVectorElement<::pltxt2htm_test::ThrowingCopy>);
+static_assert(!ErasableVectorElement<::pltxt2htm_test::ThrowingMoveAssignment>);
+static_assert(!ResizableVectorElement<::pltxt2htm_test::ThrowingMove>);
+static_assert(ResizableVectorElement<::pltxt2htm_test::ThrowingCopy>);
+static_assert(!ResizableVectorElement<::pltxt2htm_test::NonDefaultConstructibleValue>);
+static_assert(FillResizableVectorElement<int>);
+static_assert(FillResizableVectorElement<::pltxt2htm_test::NonDefaultConstructibleValue>);
+static_assert(!FillResizableVectorElement<::pltxt2htm_test::ThrowingCopy>);
+static_assert(!FillResizableVectorElement<::pltxt2htm_test::ThrowingMoveCopyable>);
+static_assert(FillAssignableVectorElement<::pltxt2htm_test::NonDefaultConstructibleValue>);
+static_assert(FillAssignableVectorElement<::pltxt2htm_test::ThrowingMoveCopyable>);
+static_assert(!FillAssignableVectorElement<::pltxt2htm_test::ThrowingCopy>);
+static_assert(RangeAssignableVectorElement<::pltxt2htm_test::NonDefaultConstructibleValue>);
+static_assert(!RangeAssignableVectorElement<::pltxt2htm_test::ThrowingMoveCopyable>);
+static_assert(!RangeAssignableVectorElement<::pltxt2htm_test::ThrowingCopy>);
+static_assert(!EqualityComparableVectorElement<::pltxt2htm_test::ThrowingEquality>);
+static_assert(!EqualityComparableVectorElement<::pltxt2htm_test::ExplicitThrowingBooleanEquality>);
 static_assert(!AppendableIntRange<ThrowingIncrementRange&>);
+static_assert(!AppendableRange<IntVector, ::pltxt2htm_test::ThrowingBeginRange>);
+static_assert(!AppendableRange<IntVector, ::pltxt2htm_test::ThrowingEndRange>);
+static_assert(::pltxt2htm::details::nothrow_input_range<SinglePassIntRange::Iterator, SinglePassIntRange::Iterator>);
+static_assert(
+    !::pltxt2htm::details::nothrow_input_range<ThrowingIncrementRange::Iterator, ThrowingIncrementRange::Iterator>);
+static_assert(::std::ranges::input_range<::pltxt2htm_test::ThrowingIteratorCopyRange>);
+static_assert(::std::is_nothrow_move_constructible_v<::pltxt2htm_test::ThrowingIteratorCopyRange::Iterator>);
+static_assert(!::std::is_nothrow_copy_constructible_v<::pltxt2htm_test::ThrowingIteratorCopyRange::Iterator>);
+static_assert(::pltxt2htm::details::nothrow_sentinel_iteration<::pltxt2htm_test::ThrowingIteratorCopyRange::Iterator,
+                                                               ::pltxt2htm_test::ThrowingIteratorCopyRange::Iterator>);
+static_assert(::std::ranges::input_range<::pltxt2htm_test::ThrowingIteratorMoveRange>);
+static_assert(!::std::is_nothrow_move_constructible_v<::pltxt2htm_test::ThrowingIteratorMoveRange::Iterator>);
+static_assert(AppendableRange<IntVector, ::pltxt2htm_test::ThrowingIteratorCopyRange>);
+// GCC 15's libstdc++ evaluates ranges::begin/end's noexcept through
+// __decay_copy, which counts the iterator's move. GCC 16 uses auto(x) via
+// _GLIBCXX_AUTO_CAST instead, so with libstdc++, only GCC 16 and later
+// does a throwing iterator move leave the range accessor noexcept.
+// ThrowingIteratorMoveRange exists to test exactly that throwing move.
+#if !defined(__GLIBCXX__) || _GLIBCXX_RELEASE >= 16
+static_assert(AppendableRange<IntVector, ::pltxt2htm_test::ThrowingIteratorMoveRange>);
+#endif
+static_assert(IteratorPairAssignable<IntVector, int const*, int const*>);
+static_assert(IteratorPairAssignable<IntVector, ::pltxt2htm_test::ThrowingIteratorCopyRange::Iterator,
+                                     ::pltxt2htm_test::ThrowingIteratorCopyRange::Iterator>);
+static_assert(IteratorPairAssignable<IntVector, ::pltxt2htm_test::ThrowingIteratorMoveRange::Iterator,
+                                     ::pltxt2htm_test::ThrowingIteratorMoveRange::Iterator>);
+static_assert(IteratorPairAssignable<IntVector, int const*, ::pltxt2htm_test::ThrowingMoveSentinel>);
+static_assert(!IteratorPairAssignable<IntVector, ThrowingIncrementRange::Iterator, ThrowingIncrementRange::Iterator>);
+static_assert(::std::is_nothrow_copy_assignable_v<IntVector>);
+static_assert(::std::is_nothrow_move_assignable_v<IntVector>);
+static_assert(noexcept(::std::declval<IntVector&>() = ::std::declval<IntVector const&>()));
+static_assert(noexcept(::std::declval<IntVector&>() = ::std::declval<IntVector&&>()));
+static_assert(noexcept(::std::declval<IntVector&>().assign(1, 1)));
+static_assert(noexcept(::std::declval<IntVector&>().assign(::std::declval<int const*>(),
+                                                           ::std::declval<int const*>())));
+static_assert(noexcept(::std::declval<IntVector&>().assign(::std::declval<::std::initializer_list<int>>())));
+static_assert(noexcept(::std::declval<IntVector&>().assign_range(::std::declval<::std::span<int const>>())));
 static_assert(noexcept(::std::declval<IntVector&>().reserve(1)));
+static_assert(noexcept(::std::declval<IntVector&>().resize(1)));
+static_assert(noexcept(::std::declval<IntVector&>().resize(1, 1)));
 static_assert(noexcept(::std::declval<IntVector&>().emplace_back(1)));
 static_assert(noexcept(::std::declval<IntVector&>().erase(::std::declval<IntVector::const_iterator>())));
 static_assert(noexcept(::std::declval<IntVector&>().append_range(::std::declval<SinglePassIntRange&>())));
 static_assert(noexcept(::std::declval<IntVector&>().append_range(::std::declval<CvSensitiveForwardRange&>())));
 static_assert(noexcept(::std::declval<IntVector const&>() == ::std::declval<IntVector const&>()));
+static_assert(requires(IntVector const& global_values, TrackingIntVector const& tracking_values) {
+    { global_values == tracking_values } noexcept -> ::std::same_as<bool>;
+    { tracking_values == global_values } noexcept -> ::std::same_as<bool>;
+});
 
 TEST_SUITE("container_vector") {
+    using ::pltxt2htm_test::ConstructionTrace;
+    using ::pltxt2htm_test::NonDefaultConstructibleValue;
+
     consteval auto test_constexpr_vector() -> bool {
         IntVector values{};
         if (!values.is_empty() || values.size() != 0 || values.capacity() != 0 || values.data() != nullptr) {
@@ -478,6 +476,55 @@ TEST_SUITE("container_vector") {
             return false;
         }
 
+        IntVector copy_assigned{0};
+        copy_assigned.reserve(4);
+        copy_assigned = copy;
+        if (copy_assigned != copy) {
+            return false;
+        }
+
+        IntVector move_assigned{};
+        move_assigned = ::std::move(copy_assigned);
+        if (move_assigned != IntVector{9} || !copy_assigned.is_empty()) {
+            return false;
+        }
+
+        IntVector assigned_values{};
+        assigned_values.reserve(8);
+        assigned_values.assign(3, 5);
+        if (assigned_values != IntVector{5, 5, 5}) {
+            return false;
+        }
+        assigned_values.assign(2, assigned_values[0]);
+        if (assigned_values != IntVector{5, 5}) {
+            return false;
+        }
+
+        int const assign_source[]{1, 2, 3};
+        assigned_values.assign(assign_source, assign_source + 3);
+        if (assigned_values != IntVector{1, 2, 3}) {
+            return false;
+        }
+
+        assigned_values.assign_range(assign_source);
+        if (assigned_values != IntVector{1, 2, 3}) {
+            return false;
+        }
+        assigned_values.assign({4, 5});
+        if (assigned_values != IntVector{4, 5}) {
+            return false;
+        }
+
+        auto const assign_input = SinglePassIntRange{assign_source, assign_source + 3};
+        assigned_values.assign_range(assign_input);
+        if (assigned_values != IntVector{1, 2, 3}) {
+            return false;
+        }
+        assigned_values.assign(0, 1);
+        if (!assigned_values.is_empty()) {
+            return false;
+        }
+
         IntVector self_reference{};
         self_reference.reserve(1);
         self_reference.push_back(7);
@@ -505,6 +552,43 @@ TEST_SUITE("container_vector") {
             if (self_append[index] != self_append[self_append_size + index]) {
                 return false;
             }
+        }
+
+        IntVector resized{};
+        resized.resize(3);
+        if (resized.size() != 3 || resized[0] != 0 || resized[1] != 0 || resized[2] != 0) {
+            return false;
+        }
+        resized[1] = 5;
+        resized.resize(2);
+        if (resized.size() != 2 || resized[1] != 5) {
+            return false;
+        }
+        resized.resize(4);
+        if (resized.size() != 4 || resized[1] != 5 || resized[2] != 0 || resized[3] != 0) {
+            return false;
+        }
+        resized.resize(4);
+        resized.resize(0);
+        if (!resized.is_empty()) {
+            return false;
+        }
+
+        IntVector filled{};
+        filled.resize(2, 5);
+        if (filled != IntVector{5, 5}) {
+            return false;
+        }
+        // Constant evaluation is the deterministic guard for the aliasing path:
+        // a relocated read fails to compile here, while a runtime test can read
+        // a freed slot that still happens to hold the expected value.
+        filled.resize(4, filled[0]);
+        if (filled != IntVector{5, 5, 5, 5}) {
+            return false;
+        }
+        filled.resize(1, 9);
+        if (filled != IntVector{5}) {
+            return false;
         }
         return true;
     }
@@ -562,6 +646,310 @@ TEST_SUITE("container_vector") {
         moved.pop_back();
         moved.clear();
         CHECK(moved.is_empty());
+    }
+
+    TEST_CASE("comparison-across-allocators") {
+        TrackingRawAllocator::reset();
+        {
+            IntVector const global_values{1, 2, 3};
+            TrackingIntVector const tracking_values{1, 2, 3};
+            TrackingIntVector const different_values{1, 2, 4};
+
+            CHECK(global_values == tracking_values);
+            CHECK(tracking_values == global_values);
+            CHECK(global_values != different_values);
+            CHECK(different_values != global_values);
+            CHECK(global_values != TrackingIntVector{1, 2});
+            CHECK(TrackingIntVector{1, 2} != global_values);
+            CHECK(IntVector{} != tracking_values);
+            CHECK(IntVector{} == TrackingIntVector{});
+        }
+        CHECK(TrackingRawAllocator::get_active_allocations() == 0);
+        CHECK(!TrackingRawAllocator::has_deallocation_mismatch());
+    }
+
+    TEST_CASE("copy-assignment-copy-constructible-only-element") {
+        ::pltxt2htm::container::Vector<NonDefaultConstructibleValue> source{};
+        source.emplace_back(1);
+        source.emplace_back(2);
+        ::pltxt2htm::container::Vector<NonDefaultConstructibleValue> destination{};
+        destination.emplace_back(3);
+        destination = source;
+        CHECK(destination.size() == 2);
+    }
+
+    TEST_CASE("copy-assignment-reuses-capacity") {
+        TrackingRawAllocator::reset();
+        {
+            TrackingIntVector source{};
+            source.push_back(1);
+            source.push_back(2);
+            TrackingIntVector destination{};
+            destination.reserve(8);
+            auto const capacity = destination.capacity();
+            auto const active_allocations = TrackingRawAllocator::get_active_allocations();
+            auto const deallocation_count = TrackingRawAllocator::get_deallocation_count();
+
+            destination = source;
+            CHECK(destination == source);
+            CHECK(destination.capacity() == capacity);
+            CHECK(TrackingRawAllocator::get_active_allocations() == active_allocations);
+            CHECK(TrackingRawAllocator::get_deallocation_count() == deallocation_count);
+        }
+        CHECK(TrackingRawAllocator::get_active_allocations() == 0);
+        CHECK(!TrackingRawAllocator::has_deallocation_mismatch());
+    }
+
+    TEST_CASE("copy-assignment-grows-and-shrinks") {
+        TrackingRawAllocator::reset();
+        {
+            TrackingIntVector source{};
+            for (int value{}; value != 6; ++value) {
+                source.push_back(value);
+            }
+            TrackingIntVector destination{};
+            destination.push_back(99);
+            REQUIRE(source.size() > destination.capacity());
+
+            destination = source;
+            CHECK(destination == source);
+            CHECK(destination.capacity() >= source.size());
+
+            auto const grown_capacity = destination.capacity();
+            TrackingIntVector shorter{};
+            shorter.push_back(7);
+            destination = shorter;
+            CHECK(destination == shorter);
+            CHECK(destination.capacity() == grown_capacity);
+
+            TrackingIntVector empty{};
+            destination = empty;
+            CHECK(destination.is_empty());
+            CHECK(destination.capacity() == grown_capacity);
+        }
+        CHECK(TrackingRawAllocator::get_active_allocations() == 0);
+        CHECK(!TrackingRawAllocator::has_deallocation_mismatch());
+    }
+
+    TEST_CASE("assign-copy-constructible-only-element") {
+        ::pltxt2htm::container::Vector<NonDefaultConstructibleValue> values{};
+        values.assign(3, NonDefaultConstructibleValue{1});
+        CHECK(values.size() == 3);
+    }
+
+    TEST_CASE("assign-reuses-capacity") {
+        TrackingRawAllocator::reset();
+        {
+            TrackingIntVector values{};
+            values.reserve(8);
+            auto const capacity = values.capacity();
+            auto const active_allocations = TrackingRawAllocator::get_active_allocations();
+            auto const deallocation_count = TrackingRawAllocator::get_deallocation_count();
+
+            values.assign(3, 7);
+            CHECK(values.size() == 3);
+            CHECK(values[0] == 7);
+            CHECK(values[1] == 7);
+            CHECK(values[2] == 7);
+            CHECK(values.capacity() == capacity);
+            CHECK(TrackingRawAllocator::get_active_allocations() == active_allocations);
+            CHECK(TrackingRawAllocator::get_deallocation_count() == deallocation_count);
+
+            int const source[]{1, 2, 3, 4};
+            values.assign_range(source);
+            CHECK(values.size() == 4);
+            CHECK(values[0] == 1);
+            CHECK(values[3] == 4);
+            CHECK(values.capacity() == capacity);
+            CHECK(TrackingRawAllocator::get_active_allocations() == active_allocations);
+            CHECK(TrackingRawAllocator::get_deallocation_count() == deallocation_count);
+
+            values.assign(source, source + 4);
+            CHECK(values.size() == 4);
+            CHECK(values[0] == 1);
+            CHECK(values[3] == 4);
+            CHECK(values.capacity() == capacity);
+            CHECK(TrackingRawAllocator::get_active_allocations() == active_allocations);
+            CHECK(TrackingRawAllocator::get_deallocation_count() == deallocation_count);
+        }
+        CHECK(TrackingRawAllocator::get_active_allocations() == 0);
+        CHECK(!TrackingRawAllocator::has_deallocation_mismatch());
+    }
+
+    TEST_CASE("assign-range-grows") {
+        TrackingRawAllocator::reset();
+        {
+            TrackingIntVector values{};
+            values.push_back(1);
+
+            int const first_source[]{1, 2, 3, 4, 5, 6, 7};
+            values.assign(first_source, first_source + 7);
+            CHECK(values.size() == 7);
+            CHECK(values[0] == 1);
+            CHECK(values[6] == 7);
+            CHECK(values.capacity() >= values.size());
+
+            TrackingIntVector range_values{};
+            range_values.push_back(1);
+            auto const range_capacity = range_values.capacity();
+            int const second_source[]{8, 9, 10, 11, 12, 13, 14, 15, 16};
+            range_values.assign_range(second_source);
+            CHECK(range_values.size() == 9);
+            CHECK(range_values[0] == 8);
+            CHECK(range_values[8] == 16);
+            CHECK(range_values.capacity() > range_capacity);
+        }
+        CHECK(TrackingRawAllocator::get_active_allocations() == 0);
+        CHECK(!TrackingRawAllocator::has_deallocation_mismatch());
+    }
+
+    TEST_CASE("assign-grows-with-aliased-fill") {
+        TrackingRawAllocator::reset();
+        {
+            TrackingIntVector values{};
+            values.push_back(1);
+            values.assign(6, values[0]);
+            CHECK(values.size() == 6);
+            for (::std::size_t index{}; index != values.size(); ++index) {
+                CHECK(values[index] == 1);
+            }
+            CHECK(values.capacity() >= values.size());
+        }
+        CHECK(TrackingRawAllocator::get_active_allocations() == 0);
+        CHECK(!TrackingRawAllocator::has_deallocation_mismatch());
+    }
+
+    TEST_CASE("resize") {
+        IntVector values{};
+        values.resize(3);
+        CHECK(values.size() == 3);
+        CHECK(values[0] == 0);
+        CHECK(values[1] == 0);
+        CHECK(values[2] == 0);
+        values[1] = 7;
+        values.resize(2);
+        CHECK(values.size() == 2);
+        CHECK(values[1] == 7);
+        values.resize(6);
+        CHECK(values.size() == 6);
+        CHECK(values[1] == 7);
+        CHECK(values[2] == 0);
+        CHECK(values[5] == 0);
+        values.resize(6);
+        CHECK(values.size() == 6);
+        values.resize(0);
+        CHECK(values.is_empty());
+        values.resize(0);
+        CHECK(values.is_empty());
+    }
+
+    TEST_CASE("resize-with-value") {
+        IntVector values{1, 2, 3};
+        values.resize(5, 7);
+        CHECK(values.size() == 5);
+        CHECK(values[0] == 1);
+        CHECK(values[2] == 3);
+        CHECK(values[3] == 7);
+        CHECK(values[4] == 7);
+
+        values.resize(2, 9);
+        CHECK(values.size() == 2);
+        CHECK(values[1] == 2);
+        values.resize(2, 9);
+        CHECK(values.size() == 2);
+        CHECK(values[0] == 1);
+        CHECK(values[1] == 2);
+
+        // A fill value destroyed by the shrink is never read.
+        IntVector shrinking{1, 2, 3, 4, 5};
+        shrinking.resize(1, shrinking[4]);
+        CHECK(shrinking.size() == 1);
+        CHECK(shrinking[0] == 1);
+
+        // The fill value may refer to an element that growth relocates.
+        IntVector relocating{};
+        relocating.push_back(4);
+        relocating.push_back(5);
+        auto const forced_size = relocating.capacity() + 1;
+        relocating.resize(forced_size, relocating[1]);
+        CHECK(relocating.size() == forced_size);
+        CHECK(relocating[1] == 5);
+        CHECK(relocating[forced_size - 1] == 5);
+
+        // ... or to an element that stays in place.
+        IntVector stable{};
+        stable.reserve(8);
+        stable.push_back(6);
+        stable.resize(3, stable[0]);
+        CHECK(stable.size() == 3);
+        CHECK(stable[1] == 6);
+        CHECK(stable[2] == 6);
+    }
+
+    TEST_CASE("resize-with-value-allocation") {
+        TrackingRawAllocator::reset();
+        {
+            TrackingIntVector tracked{};
+            tracked.resize(2, 7);
+            CHECK(tracked.size() == 2);
+            CHECK(tracked[1] == 7);
+            CHECK(tracked.capacity() == 5);
+            CHECK(TrackingRawAllocator::get_active_allocations() == 1);
+            CHECK(TrackingRawAllocator::get_deallocation_count() == 0);
+
+            tracked.resize(4, 9);
+            CHECK(tracked.size() == 4);
+            CHECK(tracked[2] == 9);
+            CHECK(TrackingRawAllocator::get_active_allocations() == 1);
+            CHECK(TrackingRawAllocator::get_deallocation_count() == 0);
+
+            tracked.resize(1, 9);
+            CHECK(tracked.size() == 1);
+            CHECK(TrackingRawAllocator::get_active_allocations() == 1);
+            CHECK(TrackingRawAllocator::get_deallocation_count() == 0);
+
+            auto const capacity_before_growth = tracked.capacity();
+            tracked.resize(10, 9);
+            CHECK(tracked.size() == 10);
+            CHECK(tracked.capacity() > capacity_before_growth);
+            CHECK(TrackingRawAllocator::get_active_allocations() == 1);
+            CHECK(TrackingRawAllocator::get_deallocation_count() == 1);
+        }
+        CHECK(TrackingRawAllocator::get_active_allocations() == 0);
+        CHECK(TrackingRawAllocator::get_deallocation_count() == 2);
+        CHECK(!TrackingRawAllocator::has_deallocation_mismatch());
+    }
+
+    TEST_CASE("resize-single-allocation") {
+        TrackingRawAllocator::reset();
+        {
+            TrackingIntVector tracked{};
+            tracked.resize(2);
+            CHECK(tracked.size() == 2);
+            CHECK(tracked.capacity() == 5);
+            CHECK(TrackingRawAllocator::get_active_allocations() == 1);
+            CHECK(TrackingRawAllocator::get_deallocation_count() == 0);
+
+            tracked[1] = 7;
+            tracked.resize(10);
+            CHECK(tracked.size() == 10);
+            CHECK(tracked[1] == 7);
+            CHECK(tracked[9] == 0);
+            CHECK(tracked.capacity() >= 10);
+            CHECK(TrackingRawAllocator::get_active_allocations() == 1);
+            CHECK(TrackingRawAllocator::get_deallocation_count() == 1);
+
+            auto const capacity_before_shrink = tracked.capacity();
+            tracked.resize(3);
+            CHECK(tracked.size() == 3);
+            CHECK(tracked[1] == 7);
+            CHECK(tracked.capacity() == capacity_before_shrink);
+            CHECK(TrackingRawAllocator::get_active_allocations() == 1);
+            CHECK(TrackingRawAllocator::get_deallocation_count() == 1);
+        }
+        CHECK(TrackingRawAllocator::get_active_allocations() == 0);
+        CHECK(TrackingRawAllocator::get_deallocation_count() == 2);
+        CHECK(!TrackingRawAllocator::has_deallocation_mismatch());
     }
 
     TEST_CASE("append-single-pass-range") {

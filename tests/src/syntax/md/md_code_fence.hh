@@ -101,6 +101,16 @@ TEST_SUITE("md_code_fence") {
         CHECK(html == answer);
     }
 
+    TEST_CASE("unclosed-opening-fence-at-eof") {
+        CHECK(::pltxt2htm_test::pltxt2fixedadv_htmld(u8"```python") == u8"<pre><code></code></pre>");
+        CHECK(::pltxt2htm_test::pltxt2fixedadv_htmld(u8"~~~python") == u8"<pre><code></code></pre>");
+    }
+
+    TEST_CASE("unclosed-fence-short-content") {
+        auto const html = ::pltxt2htm_test::pltxt2fixedadv_htmld(u8"```\nx");
+        CHECK(html == u8"<pre><code>x</code></pre>");
+    }
+
     TEST_CASE("br-content-space") {
         auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(u8"<br>```\nte st\n```");
         auto const& answer = u8"<br><pre><code>te&nbsp;st</code></pre>";

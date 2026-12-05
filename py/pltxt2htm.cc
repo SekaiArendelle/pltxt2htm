@@ -76,13 +76,12 @@ static ::PyObject* fixedadv_parser([[maybe_unused]] ::PyObject* self, ::PyObject
     return result;
 }
 
-static auto methods_ = ::pltxt2htm::container::Array{
-    // It was a little weird that PyCFunction mismatch with PyCFunctionWithKeywords, which will cause compiler warning
-    ::PyMethodDef{"common_parser", reinterpret_cast<::PyCFunction>(::common_parser), METH_VARARGS | METH_KEYWORDS,
-                  nullptr},
-    ::PyMethodDef{"fixedadv_parser", reinterpret_cast<::PyCFunction>(::fixedadv_parser), METH_VARARGS | METH_KEYWORDS,
-                  nullptr},
-    ::PyMethodDef{nullptr, nullptr, 0, nullptr}};
+// It was a little weird that PyCFunction mismatch with PyCFunctionWithKeywords, which will cause compiler warning
+static auto methods_ = ::pltxt2htm::container::to_array<::PyMethodDef>({
+    {"common_parser", reinterpret_cast<::PyCFunction>(::common_parser), METH_VARARGS | METH_KEYWORDS, nullptr},
+    {"fixedadv_parser", reinterpret_cast<::PyCFunction>(::fixedadv_parser), METH_VARARGS | METH_KEYWORDS, nullptr},
+    {nullptr, nullptr, 0, nullptr},
+});
 
 static ::PyModuleDef pltxt2htm_py_module = {
     .m_base = PyModuleDef_HEAD_INIT,

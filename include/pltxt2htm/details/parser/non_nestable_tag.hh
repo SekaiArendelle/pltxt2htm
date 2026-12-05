@@ -17,13 +17,12 @@
 #include "../call_stack.hh"
 #include "../../container/string_view.hh"
 #include "../utils.hh"
-#include "../contracts.hh"
 #include "../../ast/ast.hh"
 #include "../../ast/node_kind.hh"
 
 #include "try_parse.hh"
 #include "frame_context.hh"
-#include "../push_macro.hh"
+#include "../macros/push_contracts.hh"
 
 namespace pltxt2htm::details {
 
@@ -168,7 +167,7 @@ constexpr auto try_parse_external_tag(::pltxt2htm::container::U8StringView pltex
 
     auto&& [_, url_str] = result.value();
     auto const url_vw = ::pltxt2htm::container::U8StringView{url_str};
-    auto opt_url = ::pltxt2htm::Url::try_make(url_vw);
+    auto opt_url = ::pltxt2htm::Url::try_init(url_vw);
     if (opt_url.has_value() == false) {
         return TryParseExternalTagResult{tag_len};
     }
@@ -248,7 +247,7 @@ constexpr auto try_parse_link_tag(::pltxt2htm::container::U8StringView pltext,
         return {};
     }
     auto const url_vw = raw_value.subview(1, raw_value.size() - 2);
-    auto opt_url = ::pltxt2htm::Url::try_make(url_vw);
+    auto opt_url = ::pltxt2htm::Url::try_init(url_vw);
     if (opt_url.has_value() == false) {
         return TryParseLinkTagResult{tag_len};
     }
@@ -258,4 +257,4 @@ constexpr auto try_parse_link_tag(::pltxt2htm::container::U8StringView pltext,
 
 } // namespace pltxt2htm::details
 
-#include "../pop_macro.hh"
+#include "../macros/pop_contracts.hh"
