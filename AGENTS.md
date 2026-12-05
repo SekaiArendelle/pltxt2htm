@@ -74,11 +74,11 @@ After implementing and testing substantive code changes, request an independent 
 The reviewing subagent must:
 
 - Stay read-only: no file edits or git writes.
-- Read the request, applicable instructions, and exact changes; do not attribute unrelated user edits to the implementing agent.
+- Read the request, applicable instructions, and exact changes; do not attribute unrelated user edits to the primary agent.
 - Independently check correctness, regressions, edge cases, and test gaps.
 - Report actionable findings with severity, location, reasoning, and a triggering example where practical. If none, say so and summarize the areas examined.
 
-The implementing agent must validate findings, fix confirmed issues, and rerun affected tests and any previously used formatter. One review pass normally suffices; repeat only for high-severity fixes or material design changes. Review does not replace automated checks.
+The primary agent must validate findings, fix confirmed issues, and rerun affected tests and any previously used formatter. One review pass normally suffices; repeat only for high-severity fixes or material design changes. Review does not replace automated checks. The primary agent remains responsible for the final result, even when implementation or review is delegated to subagents.
 
 ## Running tests
 
