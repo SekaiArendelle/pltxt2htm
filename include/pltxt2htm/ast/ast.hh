@@ -1809,6 +1809,24 @@ public:
     }
 
     [[nodiscard]]
+    constexpr auto as_html_span(this auto&& self) noexcept -> decltype(auto) {
+        pltxt2htm_assert(self.node_kind == ::pltxt2htm::NodeKind::html_span, u8"node kind mismatch");
+        return ::std::forward_like<decltype(self)>(self.storage.html_span_node);
+    }
+
+    [[nodiscard]]
+    constexpr auto as_html_div(this auto&& self) noexcept -> decltype(auto) {
+        pltxt2htm_assert(self.node_kind == ::pltxt2htm::NodeKind::html_div, u8"node kind mismatch");
+        return ::std::forward_like<decltype(self)>(self.storage.html_div_node);
+    }
+
+    [[nodiscard]]
+    constexpr auto as_html_a(this auto&& self) noexcept -> decltype(auto) {
+        pltxt2htm_assert(self.node_kind == ::pltxt2htm::NodeKind::html_a, u8"node kind mismatch");
+        return ::std::forward_like<decltype(self)>(self.storage.html_a_node);
+    }
+
+    [[nodiscard]]
     constexpr auto as_list_ul(this auto&& self) noexcept -> decltype(auto) {
         pltxt2htm_assert(self.node_kind == ::pltxt2htm::NodeKind::list_ul, u8"node kind mismatch");
         return ::std::forward_like<decltype(self)>(self.storage.list_ul_node);
@@ -2049,24 +2067,6 @@ public:
     constexpr auto as_md_block_quotes(this auto&& self) noexcept -> decltype(auto) {
         pltxt2htm_assert(self.node_kind == ::pltxt2htm::NodeKind::md_block_quotes, u8"node kind mismatch");
         return ::std::forward_like<decltype(self)>(self.storage.md_block_quotes_node);
-    }
-
-    [[nodiscard]]
-    constexpr auto as_html_span(this auto&& self) noexcept -> decltype(auto) {
-        pltxt2htm_assert(self.node_kind == ::pltxt2htm::NodeKind::html_span, u8"node kind mismatch");
-        return ::std::forward_like<decltype(self)>(self.storage.html_span_node);
-    }
-
-    [[nodiscard]]
-    constexpr auto as_html_div(this auto&& self) noexcept -> decltype(auto) {
-        pltxt2htm_assert(self.node_kind == ::pltxt2htm::NodeKind::html_div, u8"node kind mismatch");
-        return ::std::forward_like<decltype(self)>(self.storage.html_div_node);
-    }
-
-    [[nodiscard]]
-    constexpr auto as_html_a(this auto&& self) noexcept -> decltype(auto) {
-        pltxt2htm_assert(self.node_kind == ::pltxt2htm::NodeKind::html_a, u8"node kind mismatch");
-        return ::std::forward_like<decltype(self)>(self.storage.html_a_node);
     }
 
     [[nodiscard]]
