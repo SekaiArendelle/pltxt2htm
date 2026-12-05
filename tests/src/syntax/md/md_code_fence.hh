@@ -5,6 +5,57 @@
 #include <pltxt2htm/parser.hh>
 
 TEST_SUITE("md_code_fence") {
+    [[nodiscard]]
+    bool code_fence_has_highlighted_token(::pltxt2htm::container::U8StringView const pltext,
+                                          ::pltxt2htm::container::U8StringView const expected_text,
+                                          ::pltxt2htm::CodeHighlightKind const expected_kind) {
+        auto const parsed = ::pltxt2htm::parse_pltxt(pltext);
+        for (auto const& root : parsed) {
+            if (root.get_node_kind() != ::pltxt2htm::NodeKind::code_fence) {
+                continue;
+            }
+            auto const& code_ast{root.as_code_fence().get_highlighted_ast()};
+            for (auto const& node : code_ast.get_nodes()) {
+                if (node.get_kind() == expected_kind && code_ast.get_text(node) == expected_text) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    [[nodiscard]]
+    bool code_fence_has_highlighted_fragment(::pltxt2htm::container::U8StringView const pltext,
+                                             ::pltxt2htm::container::U8StringView const expected_fragment,
+                                             ::pltxt2htm::CodeHighlightKind const expected_kind) {
+        auto const parsed = ::pltxt2htm::parse_pltxt(pltext);
+        for (auto const& root : parsed) {
+            if (root.get_node_kind() != ::pltxt2htm::NodeKind::code_fence) {
+                continue;
+            }
+            auto const& code_ast{root.as_code_fence().get_highlighted_ast()};
+            for (auto const& node : code_ast.get_nodes()) {
+                if (node.get_kind() != expected_kind) {
+                    continue;
+                }
+                auto const text{code_ast.get_text(node)};
+                if (expected_fragment.size() > text.size()) {
+                    continue;
+                }
+                for (::std::size_t begin{}; begin + expected_fragment.size() <= text.size(); ++begin) {
+                    ::std::size_t offset{};
+                    while (offset != expected_fragment.size() && text[begin + offset] == expected_fragment[offset]) {
+                        ++offset;
+                    }
+                    if (offset == expected_fragment.size()) {
+                        return true;
+                    }
+                }
+            }
+        }
+        return false;
+    }
+
     TEST_CASE("basic") {
         auto const& pltext = u8"```\ntest\n```";
         auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(pltext);
@@ -838,6 +889,174 @@ print("Hello World")
         auto const reparsed =
             ::pltxt2htm_test::pltxt4htmlunittest(::pltxt2htm::container::U8StringView{html.data(), html.size()});
         CHECK(reparsed == html);
+    }
+
+    // Lexer regressions are checked through the public parsed AST token kinds.
+    TEST_CASE("lexer-regressions") {
+        CHECK(code_fence_has_highlighted_token(u8"```cpp\nauto text = R\"(a\"b)\";\nint n=1;\n```", u8"R\"(a\"b)\"",
+                                               ::pltxt2htm::CodeHighlightKind::string));
+        CHECK(code_fence_has_highlighted_token(u8"```cpp\nauto text = R\"(a\"b)\";\nint n=1;\n```", u8"int",
+                                               ::pltxt2htm::CodeHighlightKind::keyword));
+
+        CHECK(code_fence_has_highlighted_token(u8"```csharp\nstring path = @\"C:\\\";\nint n=1;\n```", u8"@\"C:\\\"",
+                                               ::pltxt2htm::CodeHighlightKind::string));
+        CHECK(code_fence_has_highlighted_token(u8"```csharp\nstring path = @\"C:\\\";\nint n=1;\n```", u8"int",
+                                               ::pltxt2htm::CodeHighlightKind::keyword));
+
+        CHECK(code_fence_has_highlighted_token(u8"```bash\nif 'C:\\' ; then fi\n```", u8"'C:\\'",
+                                               ::pltxt2htm::CodeHighlightKind::string));
+        CHECK(code_fence_has_highlighted_token(u8"```bash\nif 'C:\\' ; then fi\n```", u8"then",
+                                               ::pltxt2htm::CodeHighlightKind::keyword));
+        CHECK(code_fence_has_highlighted_token(u8"```yaml\nname: 'C:\\'\nother: it's fine\nenabled: true\n```",
+                                               u8"'C:\\'", ::pltxt2htm::CodeHighlightKind::string));
+        CHECK(code_fence_has_highlighted_token(u8"```yaml\nname: 'C:\\'\nother: it's fine\nenabled: true\n```",
+                                               u8"true", ::pltxt2htm::CodeHighlightKind::keyword));
+
+        CHECK(code_fence_has_highlighted_token(u8"```sql\nSELECT 1-- 'comment\nFROM users;\n```", u8"FROM",
+                                               ::pltxt2htm::CodeHighlightKind::keyword));
+        CHECK(code_fence_has_highlighted_token(u8"```js\nconst re = /\"/; const n=1;\nlet ready=true;\n```", u8"/\"/",
+                                               ::pltxt2htm::CodeHighlightKind::string));
+        CHECK(code_fence_has_highlighted_token(u8"```js\nconst re = /\"/; const n=1;\nlet ready=true;\n```", u8"let",
+                                               ::pltxt2htm::CodeHighlightKind::keyword));
+        CHECK(code_fence_has_highlighted_token(u8"```ts\nconst re = /\"/; const n=1;\nlet ready=true;\n```", u8"/\"/",
+                                               ::pltxt2htm::CodeHighlightKind::string));
+        CHECK(code_fence_has_highlighted_token(u8"```ts\nconst re = /\"/; const n=1;\nlet ready=true;\n```", u8"let",
+                                               ::pltxt2htm::CodeHighlightKind::keyword));
+
+        CHECK_FALSE(code_fence_has_highlighted_token(
+            u8"```java\nString text = \"\"\"before \\\"\"\" after\nclass Hidden {}\n\"\"\";\nint n=1;\n```", u8"class",
+            ::pltxt2htm::CodeHighlightKind::keyword));
+        CHECK(code_fence_has_highlighted_token(
+            u8"```java\nString text = \"\"\"before \\\"\"\" after\nclass Hidden {}\n\"\"\";\nint n=1;\n```", u8"int",
+            ::pltxt2htm::CodeHighlightKind::keyword));
+        CHECK(code_fence_has_highlighted_token(u8"```rust\nfn f<'\u00e9>() -> bool { true }\n```", u8"true",
+                                               ::pltxt2htm::CodeHighlightKind::keyword));
+        CHECK(code_fence_has_highlighted_fragment(
+            u8"```lua\nlocal text = \"a\\z \n  -- still string\";\nlocal done=true\n```", u8"-- still string",
+            ::pltxt2htm::CodeHighlightKind::string));
+        CHECK(code_fence_has_highlighted_token(
+            u8"```kotlin\n/* outer /* inner */ still comment */\nclass After {}\n```",
+            u8"/* outer /* inner */ still comment */", ::pltxt2htm::CodeHighlightKind::comment));
+        CHECK(
+            code_fence_has_highlighted_token(u8"```kotlin\n/* outer /* inner */ still comment */\nclass After {}\n```",
+                                             u8"class", ::pltxt2htm::CodeHighlightKind::keyword));
+
+        auto const html = ::pltxt2htm_test::pltxt2fixedadv_htmld(u8"```html\n1<2 and 3<4\n```");
+        CHECK(html == u8"<pre><code>1&lt;2&nbsp;and&nbsp;3&lt;4</code></pre>");
+
+        CHECK(code_fence_has_highlighted_token(u8"```xml\n<?xml version=\"1.0 > 0\"?><root/>\n```",
+                                               u8"<?xml version=\"1.0 > 0\"?>",
+                                               ::pltxt2htm::CodeHighlightKind::preprocessor));
+        CHECK(code_fence_has_highlighted_token(u8"```xml\n<!DOCTYPE root [ <!ENTITY x \"a>b\"> ]><root/>\n```",
+                                               u8"<!DOCTYPE root [ <!ENTITY x \"a>b\"> ]>",
+                                               ::pltxt2htm::CodeHighlightKind::preprocessor));
+        CHECK(code_fence_has_highlighted_token(u8"```xml\n<!DOCTYPE root [ <!ENTITY x \"a>b\"> ]><root/>\n```",
+                                               u8"root", ::pltxt2htm::CodeHighlightKind::keyword));
+    }
+
+    TEST_CASE("lua-z-escape-boundaries") {
+        ::pltxt2htm::container::U8StringView const strings[]{u8"\"a\\z \"", u8"\"a\\z\"", u8"\"a\\z x\"",
+                                                             u8"\"a\\z \\\"x\""};
+        for (auto const string : strings) {
+            ::pltxt2htm::container::U8String pltext{u8"```lua\nlocal text = "};
+            pltext.append(string);
+            pltext.append(u8"; local done=true;\n```");
+            auto const source = ::pltxt2htm::container::U8StringView{pltext};
+            CHECK(code_fence_has_highlighted_token(source, string, ::pltxt2htm::CodeHighlightKind::string));
+            CHECK(code_fence_has_highlighted_token(source, u8"true", ::pltxt2htm::CodeHighlightKind::keyword));
+        }
+    }
+
+    TEST_CASE("javascript-typescript-quoted-regex-and-division") {
+        ::pltxt2htm::container::U8StringView const languages[]{u8"js", u8"ts"};
+        ::pltxt2htm::container::U8StringView const operands[]{
+            u8"2", u8"value", u8"f()", u8"values[0]", u8"\"2\"", u8"2 /* operand */", u8"value++", u8"value--"};
+        ::pltxt2htm::container::U8StringView const divisors[]{u8"\"1\"", u8"'1'"};
+        ::pltxt2htm::container::U8StringView const regexes[]{u8"/\"/", u8"/'/"};
+        ::pltxt2htm::container::U8StringView const statement_prefixes[]{
+            u8"if (ok) ", u8"if (check(ok)) ", u8"while (ok) ", u8"for (; ok;) ", u8"if (ok) {} "};
+        for (auto const language : languages) {
+            for (auto const operand : operands) {
+                for (auto const divisor : divisors) {
+                    ::pltxt2htm::container::U8String pltext{u8"```"};
+                    pltext.append(language);
+                    pltext.append(u8"\nconst x = ");
+                    pltext.append(operand);
+                    pltext.append(u8"/");
+                    pltext.append(divisor);
+                    pltext.append(u8"; let ready=true;\n```");
+                    auto const source = ::pltxt2htm::container::U8StringView{pltext};
+                    CHECK(code_fence_has_highlighted_token(source, divisor, ::pltxt2htm::CodeHighlightKind::string));
+                    CHECK(code_fence_has_highlighted_token(source, u8"let", ::pltxt2htm::CodeHighlightKind::keyword));
+                }
+            }
+            for (auto const regex : regexes) {
+                ::pltxt2htm::container::U8String pltext{u8"```"};
+                pltext.append(language);
+                pltext.append(u8"\nfunction f() { return /* regex */ ");
+                pltext.append(regex);
+                pltext.append(u8"; } let ready=true;\n```");
+                auto const source = ::pltxt2htm::container::U8StringView{pltext};
+                CHECK(code_fence_has_highlighted_token(source, regex, ::pltxt2htm::CodeHighlightKind::string));
+                CHECK(code_fence_has_highlighted_token(source, u8"let", ::pltxt2htm::CodeHighlightKind::keyword));
+            }
+            for (auto const prefix : statement_prefixes) {
+                ::pltxt2htm::container::U8String pltext{u8"```"};
+                pltext.append(language);
+                pltext.append(u8"\n");
+                pltext.append(prefix);
+                pltext.append(u8"/\"/.test(text); let ready=true;\n```");
+                auto const source = ::pltxt2htm::container::U8StringView{pltext};
+                CHECK(code_fence_has_highlighted_token(source, u8"/\"/", ::pltxt2htm::CodeHighlightKind::string));
+                CHECK(code_fence_has_highlighted_token(source, u8"let", ::pltxt2htm::CodeHighlightKind::keyword));
+            }
+        }
+    }
+
+    TEST_CASE("bash-single-quote-escape-modes") {
+        ::pltxt2htm::container::U8StringView const strings[]{u8"'C:\\'", u8"'it\\s'", u8"$'it\\'s'", u8"$'C:\\\\'"};
+        for (auto const string : strings) {
+            ::pltxt2htm::container::U8String pltext{u8"```bash\necho "};
+            pltext.append(string);
+            pltext.append(u8"; if true; then echo ok; fi\n```");
+            auto const source = ::pltxt2htm::container::U8StringView{pltext};
+            CHECK(code_fence_has_highlighted_token(source, string, ::pltxt2htm::CodeHighlightKind::string));
+            CHECK(code_fence_has_highlighted_token(source, u8"if", ::pltxt2htm::CodeHighlightKind::keyword));
+            CHECK(code_fence_has_highlighted_token(source, u8"then", ::pltxt2htm::CodeHighlightKind::keyword));
+        }
+    }
+
+    TEST_CASE("xml-doctype-comment-and-pi-brackets") {
+        ::pltxt2htm::container::U8StringView const declarations[]{
+            u8"<!DOCTYPE root [<!-- [ -->]>", u8"<!DOCTYPE root [<!-- ] > ' -->]>", u8"<!DOCTYPE root [<?dtd [?>]>",
+            u8"<!DOCTYPE root [<!-- [ --><?dtd ] > '?>]>"};
+        for (auto const declaration : declarations) {
+            ::pltxt2htm::container::U8String pltext{u8"```xml\n"};
+            pltext.append(declaration);
+            pltext.append(u8"<root/>\n```");
+            auto const source = ::pltxt2htm::container::U8StringView{pltext};
+            CHECK(code_fence_has_highlighted_token(source, declaration, ::pltxt2htm::CodeHighlightKind::preprocessor));
+            CHECK(code_fence_has_highlighted_token(source, u8"root", ::pltxt2htm::CodeHighlightKind::keyword));
+        }
+    }
+
+    TEST_CASE("sql-exponent-signs-and-adjacent-comments") {
+        CHECK(code_fence_has_highlighted_token(u8"```sql\nSELECT 1-- 'comment\nFROM users;\n```", u8"1",
+                                               ::pltxt2htm::CodeHighlightKind::number));
+        CHECK(code_fence_has_highlighted_token(u8"```sql\nSELECT 1-- 'comment\nFROM users;\n```", u8"-- 'comment",
+                                               ::pltxt2htm::CodeHighlightKind::comment));
+        CHECK(code_fence_has_highlighted_token(u8"```sql\nSELECT 1-- 'comment\nFROM users;\n```", u8"FROM",
+                                               ::pltxt2htm::CodeHighlightKind::keyword));
+        ::pltxt2htm::container::U8StringView const numbers[]{u8"1e-2", u8"1E-2", u8"1e+2", u8"1E+2"};
+        for (auto const number : numbers) {
+            ::pltxt2htm::container::U8String pltext{u8"```sql\nSELECT "};
+            pltext.append(number);
+            pltext.append(u8"-- 'comment\nFROM users;\n```");
+            auto const source = ::pltxt2htm::container::U8StringView{pltext};
+            CHECK(code_fence_has_highlighted_token(source, number, ::pltxt2htm::CodeHighlightKind::number));
+            CHECK(code_fence_has_highlighted_token(source, u8"-- 'comment", ::pltxt2htm::CodeHighlightKind::comment));
+            CHECK(code_fence_has_highlighted_token(source, u8"FROM", ::pltxt2htm::CodeHighlightKind::keyword));
+        }
     }
 
     // CodeFence owns language-neutral highlighting IR. The source ranges still

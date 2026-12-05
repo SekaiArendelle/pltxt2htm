@@ -85,6 +85,10 @@ constexpr auto parse_c_style_code_syntax(::pltxt2htm::container::U8StringView co
     ::pltxt2htm::container::U8StringView remaining{content};
     ::pltxt2htm::container::U8String lookahead_ast{};
     char8_t lookahead_ascii{};
+    bool const has_regexp{language == SyntaxLanguage::javascript || language == SyntaxLanguage::typescript};
+    bool expect_operand{true};
+    bool control_parenthesis{};
+    ::pltxt2htm::container::U8String regexp_parentheses{};
     ::pltxt2htm::HighlightedCodeAst ast{};
     ast.reserve(content.size());
 
@@ -127,30 +131,139 @@ constexpr auto parse_c_style_code_syntax(::pltxt2htm::container::U8StringView co
                     remaining = remaining.subview(parsed.advance_count);
                     lookahead_ascii = parsed.ascii;
                 }
-                while (lookahead_ast.is_empty() == false) {
-                    char8_t const current{lookahead_ascii};
-                    ::pltxt2htm::details::append_code_syntax_ast(lookahead_ast, token_ast);
-                    if (remaining.is_empty() == false) {
-                        auto const parsed = ::pltxt2htm::details::parse_code_syntax_unit(remaining, lookahead_ast);
-                        remaining = remaining.subview(parsed.advance_count);
-                        lookahead_ascii = parsed.ascii;
+                if (language == SyntaxLanguage::kotlin) {
+                    ::std::size_t depth{1};
+                    while (lookahead_ast.is_empty() == false && depth != 0) {
+                        char8_t const current{lookahead_ascii};
+                        ::pltxt2htm::details::append_code_syntax_ast(lookahead_ast, token_ast);
+                        if (remaining.is_empty() == false) {
+                            auto const parsed = ::pltxt2htm::details::parse_code_syntax_unit(remaining, lookahead_ast);
+                            remaining = remaining.subview(parsed.advance_count);
+                            lookahead_ascii = parsed.ascii;
+                        }
+                        if (lookahead_ast.is_empty()) {
+                            continue;
+                        }
+                        char8_t const after_current{lookahead_ascii};
+                        if (current == u8'/' && after_current == u8'*') {
+                            ::pltxt2htm::details::append_code_syntax_ast(lookahead_ast, token_ast);
+                            ++depth;
+                        }
+                        else if (current == u8'*' && after_current == u8'/') {
+                            ::pltxt2htm::details::append_code_syntax_ast(lookahead_ast, token_ast);
+                            --depth;
+                        }
+                        else {
+                            continue;
+                        }
+                        if (remaining.is_empty() == false) {
+                            auto const parsed = ::pltxt2htm::details::parse_code_syntax_unit(remaining, lookahead_ast);
+                            remaining = remaining.subview(parsed.advance_count);
+                            lookahead_ascii = parsed.ascii;
+                        }
                     }
-                    if (current != u8'*' || lookahead_ast.is_empty() || lookahead_ascii != u8'/') {
-                        continue;
+                }
+                else {
+                    while (lookahead_ast.is_empty() == false) {
+                        char8_t const current{lookahead_ascii};
+                        ::pltxt2htm::details::append_code_syntax_ast(lookahead_ast, token_ast);
+                        if (remaining.is_empty() == false) {
+                            auto const parsed = ::pltxt2htm::details::parse_code_syntax_unit(remaining, lookahead_ast);
+                            remaining = remaining.subview(parsed.advance_count);
+                            lookahead_ascii = parsed.ascii;
+                        }
+                        if (current != u8'*' || lookahead_ast.is_empty() || lookahead_ascii != u8'/') {
+                            continue;
+                        }
+                        ::pltxt2htm::details::append_code_syntax_ast(lookahead_ast, token_ast);
+                        if (remaining.is_empty() == false) {
+                            auto const parsed = ::pltxt2htm::details::parse_code_syntax_unit(remaining, lookahead_ast);
+                            remaining = remaining.subview(parsed.advance_count);
+                            lookahead_ascii = parsed.ascii;
+                        }
+                        break;
                     }
-                    ::pltxt2htm::details::append_code_syntax_ast(lookahead_ast, token_ast);
-                    if (remaining.is_empty() == false) {
-                        auto const parsed = ::pltxt2htm::details::parse_code_syntax_unit(remaining, lookahead_ast);
-                        remaining = remaining.subview(parsed.advance_count);
-                        lookahead_ascii = parsed.ascii;
-                    }
-                    break;
                 }
                 ::pltxt2htm::details::append_colored_code_syntax_ast(token_ast, SyntaxTokenKind::comment, ast);
                 continue;
             }
+            if (has_regexp && expect_operand && (lookahead_ascii == u8'"' || lookahead_ascii == u8'\'')) {
+                ::pltxt2htm::details::append_code_syntax_ast(lookahead_ast, token_ast);
+                bool in_character_class{};
+                while (remaining.is_empty() == false) {
+                    auto const parsed = ::pltxt2htm::details::parse_code_syntax_unit(remaining, lookahead_ast);
+                    remaining = remaining.subview(parsed.advance_count);
+                    char8_t const current{parsed.ascii};
+                    ::pltxt2htm::details::append_code_syntax_ast(lookahead_ast, token_ast);
+                    if (current == u8'\\' && remaining.is_empty() == false) {
+                        auto const escaped = ::pltxt2htm::details::parse_code_syntax_unit(remaining, lookahead_ast);
+                        remaining = remaining.subview(escaped.advance_count);
+                        ::pltxt2htm::details::append_code_syntax_ast(lookahead_ast, token_ast);
+                        continue;
+                    }
+                    if (current == u8'[') {
+                        in_character_class = true;
+                    }
+                    else if (current == u8']') {
+                        in_character_class = false;
+                    }
+                    else if (current == u8'/' && in_character_class == false) {
+                        break;
+                    }
+                }
+                ::pltxt2htm::details::append_colored_code_syntax_ast(token_ast, SyntaxTokenKind::string, ast);
+                expect_operand = false;
+                continue;
+            }
             ::pltxt2htm::details::append_code_syntax_ast(token_ast, ast);
+            expect_operand = true;
             continue;
+        }
+
+        if (language == SyntaxLanguage::cpp && chr == u8'R' && remaining.is_empty() == false && remaining[0] == u8'"') {
+            ::std::size_t opening_paren{remaining.size()};
+            for (::std::size_t offset{1}; offset != remaining.size() && offset <= 17; ++offset) {
+                char8_t const delimiter_char{remaining[offset]};
+                if (delimiter_char == u8'(') {
+                    opening_paren = offset;
+                    break;
+                }
+                if (delimiter_char == u8' ' || delimiter_char == u8'\\' || delimiter_char == u8')' ||
+                    delimiter_char == u8'\t' || delimiter_char == u8'\n' || delimiter_char == u8'\r') {
+                    break;
+                }
+            }
+            if (opening_paren != remaining.size()) {
+                ::std::size_t const delimiter_size{opening_paren - 1};
+                ::std::size_t raw_end{remaining.size()};
+                for (::std::size_t offset{opening_paren + 1}; offset != remaining.size(); ++offset) {
+                    if (remaining[offset] != u8')' || offset + delimiter_size + 1 >= remaining.size()) {
+                        continue;
+                    }
+                    bool matches{true};
+                    for (::std::size_t delimiter_offset{}; delimiter_offset != delimiter_size; ++delimiter_offset) {
+                        if (remaining[offset + 1 + delimiter_offset] != remaining[1 + delimiter_offset]) {
+                            matches = false;
+                            break;
+                        }
+                    }
+                    if (matches && remaining[offset + delimiter_size + 1] == u8'"') {
+                        raw_end = offset + delimiter_size + 2;
+                        break;
+                    }
+                }
+                ::pltxt2htm::container::U8String token_ast{};
+                ::pltxt2htm::details::append_code_syntax_ast(lookahead_ast, token_ast);
+                ::std::size_t consumed{};
+                while (consumed != raw_end) {
+                    auto const parsed = ::pltxt2htm::details::parse_code_syntax_unit(remaining, lookahead_ast);
+                    remaining = remaining.subview(parsed.advance_count);
+                    consumed += parsed.advance_count;
+                    ::pltxt2htm::details::append_code_syntax_ast(lookahead_ast, token_ast);
+                }
+                ::pltxt2htm::details::append_colored_code_syntax_ast(token_ast, SyntaxTokenKind::string, ast);
+                continue;
+            }
         }
 
         bool csharp_prefixed_string{};
@@ -205,6 +318,13 @@ constexpr auto parse_c_style_code_syntax(::pltxt2htm::container::U8StringView co
                 remaining = remaining.subview(parsed.advance_count);
                 char8_t const current{parsed.ascii};
                 ::pltxt2htm::details::append_code_syntax_ast(lookahead_ast, token_ast);
+                if (language == SyntaxLanguage::java && raw_quote_count != 0 && current == u8'\\' &&
+                    remaining.is_empty() == false) {
+                    auto const escaped = ::pltxt2htm::details::parse_code_syntax_unit(remaining, lookahead_ast);
+                    remaining = remaining.subview(escaped.advance_count);
+                    ::pltxt2htm::details::append_code_syntax_ast(lookahead_ast, token_ast);
+                    continue;
+                }
                 bool closes_raw_string{raw_quote_count != 0 && current == quote &&
                                        remaining.size() >= raw_quote_count - 1};
                 for (::std::size_t count{1}; closes_raw_string && count != raw_quote_count; ++count) {
@@ -228,7 +348,7 @@ constexpr auto parse_c_style_code_syntax(::pltxt2htm::container::U8StringView co
                     break;
                 }
                 if (current == u8'\\' && remaining.is_empty() == false && raw_quote_count == 0 &&
-                    (language != SyntaxLanguage::go || quote != u8'`')) {
+                    csharp_verbatim_string == false && (language != SyntaxLanguage::go || quote != u8'`')) {
                     auto const escaped = ::pltxt2htm::details::parse_code_syntax_unit(remaining, lookahead_ast);
                     remaining = remaining.subview(escaped.advance_count);
                     ::pltxt2htm::details::append_code_syntax_ast(lookahead_ast, token_ast);
@@ -239,6 +359,7 @@ constexpr auto parse_c_style_code_syntax(::pltxt2htm::container::U8StringView co
                 }
             }
             ::pltxt2htm::details::append_colored_code_syntax_ast(token_ast, SyntaxTokenKind::string, ast);
+            expect_operand = false;
             continue;
         }
 
@@ -278,6 +399,7 @@ constexpr auto parse_c_style_code_syntax(::pltxt2htm::container::U8StringView co
                 ::pltxt2htm::details::append_code_syntax_ast(lookahead_ast, token_ast);
             }
             ::pltxt2htm::details::append_colored_code_syntax_ast(token_ast, SyntaxTokenKind::number, ast);
+            expect_operand = false;
             continue;
         }
 
@@ -398,9 +520,47 @@ constexpr auto parse_c_style_code_syntax(::pltxt2htm::container::U8StringView co
                 ::pltxt2htm::details::append_code_syntax_ast(token_ast, ast);
             }
             ::pltxt2htm::details::append_code_syntax_ast(whitespace_ast, ast);
+            if (has_regexp) {
+                control_parenthesis = identifier_view == u8"if" || identifier_view == u8"while" ||
+                                      identifier_view == u8"for" || identifier_view == u8"with" ||
+                                      identifier_view == u8"switch" || identifier_view == u8"catch";
+                expect_operand =
+                    identifier_view == u8"return" || identifier_view == u8"throw" || identifier_view == u8"case" ||
+                    identifier_view == u8"delete" || identifier_view == u8"typeof" || identifier_view == u8"void" ||
+                    identifier_view == u8"new" || identifier_view == u8"yield" || identifier_view == u8"await" ||
+                    identifier_view == u8"in" || identifier_view == u8"instanceof" || identifier_view == u8"else" ||
+                    identifier_view == u8"do";
+            }
             continue;
         }
 
+        if (has_regexp && (chr == u8'+' || chr == u8'-') && expect_operand == false && remaining.is_empty() == false &&
+            remaining[0] == chr) {
+            ::pltxt2htm::details::append_code_syntax_ast(lookahead_ast, ast);
+            auto const parsed = ::pltxt2htm::details::parse_code_syntax_unit(remaining, lookahead_ast);
+            remaining = remaining.subview(parsed.advance_count);
+            lookahead_ascii = parsed.ascii;
+            ::pltxt2htm::details::append_code_syntax_ast(lookahead_ast, ast);
+            control_parenthesis = false;
+            continue;
+        }
+        if (has_regexp && chr != u8' ' && chr != u8'\t' && chr != u8'\n' && chr != u8'\r') {
+            if (chr == u8'(') {
+                regexp_parentheses.push_back(control_parenthesis ? u8's' : u8'e');
+                expect_operand = true;
+            }
+            else if (chr == u8')') {
+                // Control headers precede statements; calls and grouped operands end expressions.
+                expect_operand = regexp_parentheses.is_empty() == false && regexp_parentheses.back() == u8's';
+                if (regexp_parentheses.is_empty() == false) {
+                    regexp_parentheses.pop_back();
+                }
+            }
+            else {
+                expect_operand = chr != u8']' && chr != u8'.' && chr != char8_t{};
+            }
+            control_parenthesis = false;
+        }
         ::pltxt2htm::details::append_code_syntax_ast(lookahead_ast, ast);
     }
     return ast;
@@ -428,6 +588,14 @@ constexpr auto parse_data_script_code_syntax(::pltxt2htm::container::U8StringVie
             lookahead_ascii = parsed.ascii;
         }
         char8_t const chr{lookahead_ascii};
+        if (language == SyntaxLanguage::yaml && chr == static_cast<char8_t>(0x27) &&
+            remaining.data() != content.data() + 1) {
+            char8_t const previous{remaining.data()[-2]};
+            if (::pltxt2htm::details::syntax_is_identifier_continue(previous) || (previous & 0x80) != 0) {
+                ::pltxt2htm::details::append_code_syntax_ast(lookahead_ast, ast);
+                continue;
+            }
+        }
 
         if (has_hash_comment && chr == u8'#') {
             ::pltxt2htm::container::U8String token_ast{};
@@ -508,10 +676,17 @@ constexpr auto parse_data_script_code_syntax(::pltxt2htm::container::U8StringVie
             continue;
         }
 
-        if (chr == u8'\"' || (only_double_quote == false && chr == u8'\'')) {
+        bool const bash_ansi_c_string{language == SyntaxLanguage::bash && chr == u8'$' &&
+                                      remaining.is_empty() == false && remaining[0] == u8'\''};
+        if (chr == u8'\"' || (only_double_quote == false && chr == u8'\'') || bash_ansi_c_string) {
             ::pltxt2htm::container::U8String token_ast{};
-            char8_t const quote{chr};
+            char8_t const quote{bash_ansi_c_string ? u8'\'' : chr};
             ::pltxt2htm::details::append_code_syntax_ast(lookahead_ast, token_ast);
+            if (bash_ansi_c_string) {
+                auto const parsed = ::pltxt2htm::details::parse_code_syntax_unit(remaining, lookahead_ast);
+                remaining = remaining.subview(parsed.advance_count);
+                ::pltxt2htm::details::append_code_syntax_ast(lookahead_ast, token_ast);
+            }
             bool const triple_quote{(language == SyntaxLanguage::python || language == SyntaxLanguage::toml) &&
                                     remaining.size() > 1 && remaining[0] == quote && remaining[1] == quote};
             if (triple_quote) {
@@ -537,7 +712,9 @@ constexpr auto parse_data_script_code_syntax(::pltxt2htm::container::U8StringVie
                 }
                 if (current == u8'\\' && remaining.is_empty() == false &&
                     !(language == SyntaxLanguage::sql && quote == u8'\'') &&
-                    !(language == SyntaxLanguage::toml && quote == u8'\'')) {
+                    !(language == SyntaxLanguage::toml && quote == u8'\'') &&
+                    !(language == SyntaxLanguage::bash && quote == u8'\'' && bash_ansi_c_string == false) &&
+                    !(language == SyntaxLanguage::yaml && quote == u8'\'')) {
                     auto const escaped = ::pltxt2htm::details::parse_code_syntax_unit(remaining, lookahead_ast);
                     remaining = remaining.subview(escaped.advance_count);
                     ::pltxt2htm::details::append_code_syntax_ast(lookahead_ast, token_ast);
@@ -567,8 +744,13 @@ constexpr auto parse_data_script_code_syntax(::pltxt2htm::container::U8StringVie
                 auto const parsed = ::pltxt2htm::details::parse_code_syntax_unit(remaining, lookahead_ast);
                 remaining = remaining.subview(parsed.advance_count);
                 lookahead_ascii = parsed.ascii;
+                bool const exponent_sign{
+                    language == SyntaxLanguage::sql && (lookahead_ascii == u8'-' || lookahead_ascii == u8'+') &&
+                    (token_ast[token_ast.size() - 1] == u8'e' || token_ast[token_ast.size() - 1] == u8'E') &&
+                    remaining.is_empty() == false && ::pltxt2htm::details::is_ascii_digit(remaining[0])};
                 if (::pltxt2htm::details::syntax_is_identifier_continue(lookahead_ascii) == false &&
-                    lookahead_ascii != u8'.' && lookahead_ascii != u8'_' && lookahead_ascii != u8'-') {
+                    lookahead_ascii != u8'.' && lookahead_ascii != u8'_' && exponent_sign == false &&
+                    (language == SyntaxLanguage::sql || lookahead_ascii != u8'-')) {
                     break;
                 }
                 ::pltxt2htm::details::append_code_syntax_ast(lookahead_ast, token_ast);
@@ -821,6 +1003,16 @@ constexpr auto parse_lua_code_syntax(::pltxt2htm::container::U8StringView const 
                     auto const escaped = ::pltxt2htm::details::parse_code_syntax_unit(remaining, lookahead_ast);
                     remaining = remaining.subview(escaped.advance_count);
                     ::pltxt2htm::details::append_code_syntax_ast(lookahead_ast, token_ast);
+                    if (escaped.ascii == u8'z') {
+                        while (remaining.is_empty() == false &&
+                               (remaining[0] == u8' ' || remaining[0] == u8'\t' || remaining[0] == u8'\n' ||
+                                remaining[0] == u8'\r' || remaining[0] == u8'\v' || remaining[0] == u8'\f')) {
+                            auto const whitespace =
+                                ::pltxt2htm::details::parse_code_syntax_unit(remaining, lookahead_ast);
+                            remaining = remaining.subview(whitespace.advance_count);
+                            ::pltxt2htm::details::append_code_syntax_ast(lookahead_ast, token_ast);
+                        }
+                    }
                     continue;
                 }
                 if (current == quote || current == u8'\n') {
@@ -1022,7 +1214,8 @@ constexpr auto parse_rust_code_syntax(::pltxt2htm::container::U8StringView const
                 auto const parsed = ::pltxt2htm::details::parse_code_syntax_unit(remaining, lookahead_ast);
                 remaining = remaining.subview(parsed.advance_count);
                 lookahead_ascii = parsed.ascii;
-                if (::pltxt2htm::details::syntax_is_identifier_continue(lookahead_ascii) == false) {
+                if (::pltxt2htm::details::syntax_is_identifier_continue(lookahead_ascii) == false &&
+                    lookahead_ascii != char8_t{}) {
                     break;
                 }
                 has_identifier = true;
@@ -1359,15 +1552,53 @@ constexpr auto parse_markup_code_syntax(::pltxt2htm::container::U8StringView con
             ::std::size_t const token_begin{index};
             bool const processing_instruction{::pltxt2htm::details::syntax_has_prefix_at(content, index, u8"<?")};
             index += 2;
-            while (index != content.size()) {
-                if (processing_instruction && ::pltxt2htm::details::syntax_has_prefix_at(content, index, u8"?>")) {
-                    index += 2;
-                    break;
+            if (processing_instruction) {
+                while (index != content.size()) {
+                    if (::pltxt2htm::details::syntax_has_prefix_at(content, index, u8"?>")) {
+                        index += 2;
+                        break;
+                    }
+                    ++index;
                 }
-                if (processing_instruction == false && content[index++] == u8'>') {
-                    break;
-                }
-                if (processing_instruction) {
+            }
+            else {
+                char8_t quote{};
+                ::std::size_t bracket_depth{};
+                while (index != content.size()) {
+                    char8_t const current{content[index]};
+                    if (quote != char8_t{}) {
+                        if (current == quote) {
+                            quote = char8_t{};
+                        }
+                    }
+                    else if (::pltxt2htm::details::syntax_has_prefix_at(content, index, u8"<!--") ||
+                             ::pltxt2htm::details::syntax_has_prefix_at(content, index, u8"<?")) {
+                        bool const dtd_comment{content[index + 1] == u8'!'};
+                        auto const terminator = dtd_comment ? ::pltxt2htm::container::U8StringView{u8"-->"}
+                                                            : ::pltxt2htm::container::U8StringView{u8"?>"};
+                        index += dtd_comment ? 4 : 2;
+                        while (index != content.size() &&
+                               ::pltxt2htm::details::syntax_has_prefix_at(content, index, terminator) == false) {
+                            ++index;
+                        }
+                        if (index != content.size()) {
+                            index += terminator.size();
+                        }
+                        continue;
+                    }
+                    else if (current == u8'\"' || current == u8'\'') {
+                        quote = current;
+                    }
+                    else if (current == u8'[') {
+                        ++bracket_depth;
+                    }
+                    else if (current == u8']' && bracket_depth != 0) {
+                        --bracket_depth;
+                    }
+                    else if (current == u8'>' && bracket_depth == 0) {
+                        ++index;
+                        break;
+                    }
                     ++index;
                 }
             }
@@ -1384,12 +1615,13 @@ constexpr auto parse_markup_code_syntax(::pltxt2htm::container::U8StringView con
             ++index;
         }
         ::std::size_t const tag_begin{index};
-        while (index != content.size() && ::pltxt2htm::details::syntax_is_markup_name_continue(content[index])) {
-            ++index;
-        }
-        if (tag_begin == index) {
+        if (tag_begin == content.size() ||
+            ::pltxt2htm::details::syntax_is_markup_name_start(content[tag_begin]) == false) {
             plain_begin = markup_begin;
             continue;
+        }
+        while (index != content.size() && ::pltxt2htm::details::syntax_is_markup_name_continue(content[index])) {
+            ++index;
         }
         ::pltxt2htm::details::append_code_syntax_view(content, plain_begin, tag_begin, ast);
         ::pltxt2htm::details::append_colored_code_syntax_view(content, tag_begin, index, SyntaxTokenKind::keyword, ast);

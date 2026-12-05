@@ -7,8 +7,8 @@
 [[nodiscard]] constexpr auto make_rendered_code_fence_for_copy_test() noexcept -> ::pltxt2htm::CodeFence {
     ::pltxt2htm::RenderedCodeAst ast{};
     auto const style_index =
-        ast.add_style(::pltxt2htm::container::U8String{u8"#cf222e"},
-                      ::pltxt2htm::FontSize{12.5, ::pltxt2htm::Unit::px}, ::pltxt2htm::container::nullopt);
+        ast.add_style(::pltxt2htm::container::U8String{u8"#cf222e"}, ::pltxt2htm::FontSize{12.5, ::pltxt2htm::Unit::px},
+                      ::pltxt2htm::container::nullopt);
     ast.append_style_begin(style_index);
     ast.append_text(u8"rendered code whose owned source must outlive the original");
     ast.append_entity_reference(u8"amp");
