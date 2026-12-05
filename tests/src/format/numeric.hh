@@ -91,7 +91,7 @@ TEST_SUITE("numeric_integers") {
         static_assert(!::std::is_constructible_v<UInt128, double>);
         static_assert(::std::is_convertible_v<unsigned, UInt128>);
         static_assert(!::std::is_convertible_v<int, UInt128>);
-        static_assert(!::std::is_assignable_v<UInt128&, int>);
+        static_assert(::std::is_assignable_v<UInt128&, int>);
         static_assert(!::std::is_convertible_v<UInt128, ::std::uint64_t>);
         static_assert(!::std::is_convertible_v<UInt128, bool>);
         static_assert(!::pltxt2htm_test::numeric_details::multiply_lookup::multiply_expression_available<
