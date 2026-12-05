@@ -186,6 +186,7 @@ public:
         self.source.reserve(source_size);
     }
 
+    [[nodiscard]]
     constexpr auto add_style(
         this RenderedCodeAst& self, ::pltxt2htm::container::U8String&& color,
         ::pltxt2htm::container::Optional<::pltxt2htm::FontSize> const font_size,
