@@ -56,7 +56,7 @@ BENCHMARK_DEFINE_F(MicroFixture, NodeCreate_HtmlSpan)(benchmark::State& st) {
 BENCHMARK_REGISTER_F(MicroFixture, NodeCreate_HtmlSpan);
 
 BENCHMARK_DEFINE_F(MicroFixture, NodeCreate_MdLink)(benchmark::State& st) {
-    auto const valid_url = ::pltxt2htm::Url::try_make(u8"x.cc").value();
+    auto const valid_url = ::pltxt2htm::Url::try_init(u8"x.cc").value();
     for (auto _ : st) {
         ::pltxt2htm::Ast text_sub;
         text_sub.push_back(::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::Text>(u8'L'));

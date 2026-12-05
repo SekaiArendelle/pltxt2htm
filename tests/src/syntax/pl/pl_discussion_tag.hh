@@ -63,19 +63,6 @@ TEST_SUITE("pl_discussion_tag") {
         CHECK(html == answer);
     }
 
-    TEST_CASE("unclosed-no-content") {
-        auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(u8"test<DIScussion=642cf37a494746375aae306a>");
-        auto const& answer = u8"test";
-        CHECK(html == answer);
-    }
-
-    TEST_CASE("incomplete-attribute-literal") {
-        // test invalid tag
-        auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(u8"test<Discussion=");
-        auto const& answer = u8"test&lt;Discussion=";
-        CHECK(html == answer);
-    }
-
     TEST_CASE("nested-subtag-literal") {
         auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(
             u8"<discussion=642cf37a494746375aae306a>text<discussion=642cf37a494746375aae306a>text</discussion></"
@@ -92,6 +79,19 @@ TEST_SUITE("pl_discussion_tag") {
         auto const& answer =
             u8"<a href=\"localhost:5173/p/Discussion/642cf37a494746375aae306a\" "
             u8"internal>physics&lt;discussion=642cf37a494746375aae306b&gt;L</a>ab&lt;/discussion&gt;";
+        CHECK(html == answer);
+    }
+
+    TEST_CASE("unclosed-no-content") {
+        auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(u8"test<DIScussion=642cf37a494746375aae306a>");
+        auto const& answer = u8"test";
+        CHECK(html == answer);
+    }
+
+    TEST_CASE("incomplete-attribute-literal") {
+        // test invalid tag
+        auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(u8"test<Discussion=");
+        auto const& answer = u8"test&lt;Discussion=";
         CHECK(html == answer);
     }
 

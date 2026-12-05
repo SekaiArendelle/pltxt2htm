@@ -43,9 +43,11 @@ clean-tmp = "\"$PLTXT2HTM_CMAKE\" -E rm -rf \"$PIXI_PROJECT_ROOT/.tmp\""
 clangxx = ">=23"
 
 [feature.clang.activation.env]
+PLTXT2HTM_CLANG = "$CONDA_PREFIX/bin/clang"
 PLTXT2HTM_CLANGXX = "$CONDA_PREFIX/bin/clang++"
 
 [feature.clang.target.win-64.activation.env]
+PLTXT2HTM_CLANG = "%CONDA_PREFIX%\\Library\\bin\\clang.exe"
 PLTXT2HTM_CLANGXX = "%CONDA_PREFIX%\\Library\\bin\\clang++.exe"
 
 [feature.clang.target.linux.activation.env]
@@ -72,6 +74,12 @@ configure-c-static = { cmd = "\"$PLTXT2HTM_CMAKE\" -S c -B c/build-pixi-clang-st
 build-c-static = { cmd = "\"$PLTXT2HTM_CMAKE\" --build c/build-pixi-clang-static", depends-on = ["configure-c-static"] }
 configure-c-shared = { cmd = "\"$PLTXT2HTM_CMAKE\" -S c -B c/build-pixi-clang-shared -G Ninja -DCMAKE_MAKE_PROGRAM=\"$PLTXT2HTM_NINJA\" -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER=\"$PLTXT2HTM_CLANGXX\" -DBUILD_SHARED_LIBS=ON", depends-on = ["prepare-tmp"] }
 build-c-shared = { cmd = "\"$PLTXT2HTM_CMAKE\" --build c/build-pixi-clang-shared", depends-on = ["configure-c-shared"] }
+configure-c-examples-static = { cmd = "\"$PLTXT2HTM_CMAKE\" -S c/examples -B c/examples/build-pixi-clang-static -G Ninja -DCMAKE_MAKE_PROGRAM=\"$PLTXT2HTM_NINJA\" -DCMAKE_BUILD_TYPE=Debug -DCMAKE_C_COMPILER=\"$PLTXT2HTM_CLANG\" -DCMAKE_CXX_COMPILER=\"$PLTXT2HTM_CLANGXX\" -DBUILD_SHARED_LIBS=OFF", depends-on = ["prepare-tmp"] }
+build-c-examples-static = { cmd = "\"$PLTXT2HTM_CMAKE\" --build c/examples/build-pixi-clang-static", depends-on = ["configure-c-examples-static"] }
+run-c-example-static = { cmd = "c/examples/build-pixi-clang-static/example", depends-on = ["build-c-examples-static"] }
+configure-c-examples-shared = { cmd = "\"$PLTXT2HTM_CMAKE\" -S c/examples -B c/examples/build-pixi-clang-shared -G Ninja -DCMAKE_MAKE_PROGRAM=\"$PLTXT2HTM_NINJA\" -DCMAKE_BUILD_TYPE=Debug -DCMAKE_C_COMPILER=\"$PLTXT2HTM_CLANG\" -DCMAKE_CXX_COMPILER=\"$PLTXT2HTM_CLANGXX\" -DBUILD_SHARED_LIBS=ON", depends-on = ["prepare-tmp"] }
+build-c-examples-shared = { cmd = "\"$PLTXT2HTM_CMAKE\" --build c/examples/build-pixi-clang-shared", depends-on = ["configure-c-examples-shared"] }
+run-c-example-shared = { cmd = "c/examples/build-pixi-clang-shared/example", depends-on = ["build-c-examples-shared"] }
 
 fuzzing-dirs = "\"$PLTXT2HTM_CMAKE\" -E make_directory fuzzing/corpus/common_parser fuzzing/corpus/fixedadv_parser fuzzing/corpus/plrichtext_parser fuzzing/corpus/fixedadv_roundtrip fuzzing/artifacts fuzzing/logs"
 configure-fuzzing-clang = { cmd = "\"$PLTXT2HTM_CMAKE\" -S fuzzing -B fuzzing/build-pixi-clang{{ '-' ~ sanitizer if sanitizer != '' else '' }} -G Ninja -DCMAKE_MAKE_PROGRAM=\"$PLTXT2HTM_NINJA\" -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCMAKE_CXX_COMPILER=\"$PLTXT2HTM_CLANGXX\" -DPLTXT2HTM_SANITIZER={{ sanitizer }}", args = [{ arg = "sanitizer", default = "" }], depends-on = ["prepare-tmp"] }
@@ -220,7 +228,6 @@ PLTXT2HTM_PYTHON = "%CONDA_PREFIX%\\python.exe"
 # One task per Python script in scripts/.
 gen-compile-commands = { cmd = "\"$PLTXT2HTM_PYTHON\" scripts/gen_compile_commands.py --compiler \"$PLTXT2HTM_CLANGXX\"", depends-on = ["prepare-tmp"] }
 gen-dockerignore = "\"$PLTXT2HTM_PYTHON\" scripts/gen_dockerignore.py"
-gen-format-ninja = "\"$PLTXT2HTM_PYTHON\" scripts/gen_format_ninja.py"
 gen-html-named-character-references = "\"$PLTXT2HTM_PYTHON\" scripts/gen_html_named_character_references.py"
 gen-version = "\"$PLTXT2HTM_PYTHON\" scripts/gen_version.py"
 run-clang-tidy = "\"$PLTXT2HTM_PYTHON\" scripts/run_clang_tidy.py --cmake \"$PLTXT2HTM_CMAKE\" --ninja \"$PLTXT2HTM_NINJA\" --clang-tidy \"$PLTXT2HTM_CLANG_TIDY\" --clangxx \"$PLTXT2HTM_CLANGXX\""
@@ -228,9 +235,6 @@ windows-symbols = "\"$PLTXT2HTM_PYTHON\" scripts/gen_windows_symbols.py --clang 
 windows-symbols-check = "\"$PLTXT2HTM_PYTHON\" scripts/gen_windows_symbols.py --clang \"$PLTXT2HTM_CLANGXX\" --llvm-nm \"$PLTXT2HTM_LLVM_NM\" --check"
 git-clang-format-diff = "\"$PLTXT2HTM_PYTHON\" \"$PLTXT2HTM_GIT_CLANG_FORMAT\" --binary \"$PLTXT2HTM_CLANG_FORMAT\" --diff main"
 git-clang-format = "\"$PLTXT2HTM_PYTHON\" \"$PLTXT2HTM_GIT_CLANG_FORMAT\" --binary \"$PLTXT2HTM_CLANG_FORMAT\" --force main"
-
-# Full-tree formatting is discouraged; prefer the git-clang-format tasks for changed lines.
-format-all-cpp = { cmd = "\"$PLTXT2HTM_NINJA\" -f format_cpp.ninja", depends-on = ["gen-format-ninja"] }
 
 [environments]
 default = []
