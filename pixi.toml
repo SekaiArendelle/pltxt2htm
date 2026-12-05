@@ -43,9 +43,11 @@ clean-tmp = "\"$PLTXT2HTM_CMAKE\" -E rm -rf \"$PIXI_PROJECT_ROOT/.tmp\""
 clangxx = ">=23"
 
 [feature.clang.activation.env]
+PLTXT2HTM_CLANG = "$CONDA_PREFIX/bin/clang"
 PLTXT2HTM_CLANGXX = "$CONDA_PREFIX/bin/clang++"
 
 [feature.clang.target.win-64.activation.env]
+PLTXT2HTM_CLANG = "%CONDA_PREFIX%\\Library\\bin\\clang.exe"
 PLTXT2HTM_CLANGXX = "%CONDA_PREFIX%\\Library\\bin\\clang++.exe"
 
 [feature.clang.target.linux.activation.env]
@@ -72,6 +74,12 @@ configure-c-static = { cmd = "\"$PLTXT2HTM_CMAKE\" -S c -B c/build-pixi-clang-st
 build-c-static = { cmd = "\"$PLTXT2HTM_CMAKE\" --build c/build-pixi-clang-static", depends-on = ["configure-c-static"] }
 configure-c-shared = { cmd = "\"$PLTXT2HTM_CMAKE\" -S c -B c/build-pixi-clang-shared -G Ninja -DCMAKE_MAKE_PROGRAM=\"$PLTXT2HTM_NINJA\" -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER=\"$PLTXT2HTM_CLANGXX\" -DBUILD_SHARED_LIBS=ON", depends-on = ["prepare-tmp"] }
 build-c-shared = { cmd = "\"$PLTXT2HTM_CMAKE\" --build c/build-pixi-clang-shared", depends-on = ["configure-c-shared"] }
+configure-c-examples-static = { cmd = "\"$PLTXT2HTM_CMAKE\" -S c/examples -B c/examples/build-pixi-clang-static -G Ninja -DCMAKE_MAKE_PROGRAM=\"$PLTXT2HTM_NINJA\" -DCMAKE_BUILD_TYPE=Debug -DCMAKE_C_COMPILER=\"$PLTXT2HTM_CLANG\" -DCMAKE_CXX_COMPILER=\"$PLTXT2HTM_CLANGXX\" -DBUILD_SHARED_LIBS=OFF", depends-on = ["prepare-tmp"] }
+build-c-examples-static = { cmd = "\"$PLTXT2HTM_CMAKE\" --build c/examples/build-pixi-clang-static", depends-on = ["configure-c-examples-static"] }
+run-c-example-static = { cmd = "c/examples/build-pixi-clang-static/example", depends-on = ["build-c-examples-static"] }
+configure-c-examples-shared = { cmd = "\"$PLTXT2HTM_CMAKE\" -S c/examples -B c/examples/build-pixi-clang-shared -G Ninja -DCMAKE_MAKE_PROGRAM=\"$PLTXT2HTM_NINJA\" -DCMAKE_BUILD_TYPE=Debug -DCMAKE_C_COMPILER=\"$PLTXT2HTM_CLANG\" -DCMAKE_CXX_COMPILER=\"$PLTXT2HTM_CLANGXX\" -DBUILD_SHARED_LIBS=ON", depends-on = ["prepare-tmp"] }
+build-c-examples-shared = { cmd = "\"$PLTXT2HTM_CMAKE\" --build c/examples/build-pixi-clang-shared", depends-on = ["configure-c-examples-shared"] }
+run-c-example-shared = { cmd = "c/examples/build-pixi-clang-shared/example", depends-on = ["build-c-examples-shared"] }
 
 fuzzing-dirs = "\"$PLTXT2HTM_CMAKE\" -E make_directory fuzzing/corpus/common_parser fuzzing/corpus/fixedadv_parser fuzzing/corpus/plrichtext_parser fuzzing/corpus/fixedadv_roundtrip fuzzing/artifacts fuzzing/logs"
 configure-fuzzing-clang = { cmd = "\"$PLTXT2HTM_CMAKE\" -S fuzzing -B fuzzing/build-pixi-clang{{ '-' ~ sanitizer if sanitizer != '' else '' }} -G Ninja -DCMAKE_MAKE_PROGRAM=\"$PLTXT2HTM_NINJA\" -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCMAKE_CXX_COMPILER=\"$PLTXT2HTM_CLANGXX\" -DPLTXT2HTM_SANITIZER={{ sanitizer }}", args = [{ arg = "sanitizer", default = "" }], depends-on = ["prepare-tmp"] }
