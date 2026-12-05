@@ -137,7 +137,7 @@ Keep core headers lightweight and cross-platform:
 - **C++23 deducing-`this`:** Prefer explicit object parameters where practical:
   - `this Class& self` for mutation/non-const reference access; `this Class const& self` for read-only, by-value access.
   - Reserve `this auto&& self` with `decltype(auto)` and `::std::forward_like` for forwarding constness and value category; avoid it for ordinary getters.
-  - Every non-deleted `operator=` must use an lvalue explicit object parameter (`this X& self`).
+  - Non-deleted `operator=` must be lvalue-only: prefer `this X& self`; retain `&`-qualified `= default` for [documented Clang bugs](./include/pltxt2htm/container/impl/inplace_vector_decl.hh). Do not rewrite unaffected code for consistency.
 - **Qualified calls:** Prefer `::ns::fn` for free functions to avoid accidental ADL. Leading `::` is optional for types/classes.
 - **Initialization:** Prefer `T x{...}` or `auto var = T{...};`. For `auto`, prefer `auto var = value;` over `auto var{value};`. Avoid most-vexing-parse forms.
 - **Error paths:** Prefer guard clauses to keep the success path unindented. Mark branches ending in `exit`, `terminate`, or `unreachable` with `[[unlikely]]`.
