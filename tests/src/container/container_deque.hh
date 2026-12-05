@@ -253,7 +253,43 @@ TEST_SUITE("container_deque") {
         CHECK(CountingAllocator::largest_allocation == sizeof(BlockValue));
     }
 
-    void test_spare_blocks() {
+    TEST_CASE("spare-transfer-at-map-edge") {
+        using Queue =
+            ::pltxt2htm::container::Deque<BlockValue, ::fast_io::generic_allocator_adapter<CountingAllocator>>;
+        CountingAllocator::map_allocations = 0;
+        CountingAllocator::block_allocations = 0;
+        {
+            Queue queue{};
+            for (int index{}; index != 4; ++index) {
+                queue.emplace_back(BlockValue{index});
+            }
+            queue.pop_front();
+            queue.emplace_back(BlockValue{4});
+            CHECK(CountingAllocator::map_allocations == 1);
+            CHECK(CountingAllocator::block_allocations == 4);
+            for (int index{}; index != 4; ++index) {
+                CHECK(queue[index].value == index + 1);
+            }
+        }
+
+        CountingAllocator::map_allocations = 0;
+        CountingAllocator::block_allocations = 0;
+        {
+            Queue queue{};
+            for (int index{}; index != 5; ++index) {
+                queue.emplace_front(BlockValue{index});
+            }
+            queue.pop_back();
+            queue.emplace_front(BlockValue{5});
+            CHECK(CountingAllocator::map_allocations == 1);
+            CHECK(CountingAllocator::block_allocations == 5);
+            for (int index{}; index != 5; ++index) {
+                CHECK(queue[index].value == 5 - index);
+            }
+        }
+    }
+
+    TEST_CASE("spare-blocks") {
         using Queue =
             ::pltxt2htm::container::Deque<BlockValue, ::fast_io::generic_allocator_adapter<CountingAllocator>>;
         CountingAllocator::block_allocations = 0;
@@ -303,43 +339,7 @@ TEST_SUITE("container_deque") {
         CHECK(CountingAllocator::block_deallocations == CountingAllocator::block_allocations);
     }
 
-    void test_spare_transfer_at_map_edge() {
-        using Queue =
-            ::pltxt2htm::container::Deque<BlockValue, ::fast_io::generic_allocator_adapter<CountingAllocator>>;
-        CountingAllocator::map_allocations = 0;
-        CountingAllocator::block_allocations = 0;
-        {
-            Queue queue{};
-            for (int index{}; index != 4; ++index) {
-                queue.emplace_back(BlockValue{index});
-            }
-            queue.pop_front();
-            queue.emplace_back(BlockValue{4});
-            CHECK(CountingAllocator::map_allocations == 1);
-            CHECK(CountingAllocator::block_allocations == 4);
-            for (int index{}; index != 4; ++index) {
-                CHECK(queue[index].value == index + 1);
-            }
-        }
-
-        CountingAllocator::map_allocations = 0;
-        CountingAllocator::block_allocations = 0;
-        {
-            Queue queue{};
-            for (int index{}; index != 5; ++index) {
-                queue.emplace_front(BlockValue{index});
-            }
-            queue.pop_back();
-            queue.emplace_front(BlockValue{5});
-            CHECK(CountingAllocator::map_allocations == 1);
-            CHECK(CountingAllocator::block_allocations == 5);
-            for (int index{}; index != 5; ++index) {
-                CHECK(queue[index].value == 5 - index);
-            }
-        }
-    }
-
-    void test_spare_blocks_follow_storage() {
+    TEST_CASE("spare-blocks-follow-storage") {
         using Queue =
             ::pltxt2htm::container::Deque<BlockValue, ::fast_io::generic_allocator_adapter<CountingAllocator>>;
         CountingAllocator::block_allocations = 0;
@@ -368,7 +368,7 @@ TEST_SUITE("container_deque") {
         CHECK(CountingAllocator::block_deallocations == CountingAllocator::block_allocations);
     }
 
-    void test_iterator_storage() {
+    TEST_CASE("iterator-storage") {
         IntDeque destination{9};
         IntDeque::iterator saved{};
         IntDeque::const_iterator saved_const{};
@@ -407,7 +407,7 @@ TEST_SUITE("container_deque") {
         CHECK((empty.end() - empty.begin() == 0 && empty.begin() + 0 == empty.end()));
     }
 
-    void test_range_insertion() {
+    TEST_CASE("range-insertion") {
         using Queue = ::pltxt2htm::container::Deque<MoveCountingValue>;
         for (int scenario{}; scenario != 2; ++scenario) {
             Queue queue{};
@@ -505,26 +505,6 @@ TEST_SUITE("container_deque") {
     TEST_CASE("rolling-queue") {
         test_rolling_queue(true);
         test_rolling_queue(false);
-    }
-
-    TEST_CASE("spare-blocks") {
-        test_spare_blocks();
-    }
-
-    TEST_CASE("spare-transfer-at-map-edge") {
-        test_spare_transfer_at_map_edge();
-    }
-
-    TEST_CASE("spare-blocks-follow-storage") {
-        test_spare_blocks_follow_storage();
-    }
-
-    TEST_CASE("iterator-storage") {
-        test_iterator_storage();
-    }
-
-    TEST_CASE("range-insertion") {
-        test_range_insertion();
     }
 
     TEST_CASE("move-only-boundaries") {
