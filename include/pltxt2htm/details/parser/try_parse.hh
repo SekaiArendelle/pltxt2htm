@@ -1035,17 +1035,6 @@ constexpr auto try_parse_size_tag(::pltxt2htm::container::U8StringView pltext) n
 }
 
 /**
- * @brief Return type of try_parse_span_tag: tag length, color, and optional font-size/vertical-align.
- */
-struct TryParseSpanTagResult {
-    ::std::size_t tag_len; ///< Length of the matched tag.
-    ::pltxt2htm::container::U8String color; ///< Extracted color value.
-    ::pltxt2htm::container::Optional<::pltxt2htm::FontSize> font_size; ///< Extracted font-size value+unit (if present).
-    ::pltxt2htm::container::Optional<::pltxt2htm::VerticalAlignValue>
-        vertical_align; ///< Extracted vertical-align value (if present).
-};
-
-/**
  * @brief Result of parsing a CSS font-size value.
  */
 struct TryParseFontSizeValueResult {
@@ -1881,6 +1870,17 @@ constexpr auto try_parse_span_style(::pltxt2htm::container::U8StringView pltext,
     }
     return ::pltxt2htm::container::nullopt;
 }
+
+/**
+ * @brief Return type of try_parse_span_tag: tag length, color, and optional font-size/vertical-align.
+ */
+struct TryParseSpanTagResult {
+    ::std::size_t tag_len; ///< Length of the matched tag.
+    ::pltxt2htm::container::U8String color; ///< Extracted color value.
+    ::pltxt2htm::container::Optional<::pltxt2htm::FontSize> font_size; ///< Extracted font-size value+unit (if present).
+    ::pltxt2htm::container::Optional<::pltxt2htm::VerticalAlignValue>
+        vertical_align; ///< Extracted vertical-align value (if present).
+};
 
 /**
  * @brief Parse &lt;span style="color:V;font-size:S"&gt; and reject any other attributes or CSS properties.
