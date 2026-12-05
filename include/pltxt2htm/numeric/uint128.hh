@@ -45,21 +45,6 @@ public:
 
     constexpr UInt128(UInt128 const&) noexcept = default;
 
-    constexpr ~UInt128() noexcept = default;
-
-    constexpr auto operator=(UInt128 const&) & noexcept -> UInt128& = default;
-
-    // Some Clang versions miscompile defaulted explicit-object assignment; the integer
-    // assignment overload below is a template, not a special member.
-    /// Assigns an integer, retaining the low 128 bits after sign extension when signed.
-    template<details::integer_operand T>
-    constexpr auto operator=(this UInt128& self, T const& value) noexcept -> UInt128&
-        requires (!::std::same_as<T, UInt128>)
-    {
-        self = static_cast<UInt128>(value);
-        return self;
-    }
-
     /// Constructs a value from an unsigned integer; the conversion is lossless and implicit.
     template<details::unsigned_integer T>
     constexpr UInt128(T const input) noexcept {
@@ -87,6 +72,21 @@ public:
             high_limb = 0xFFFFFFFFFFFFFFFFull;
         }
 #endif
+    }
+
+    constexpr ~UInt128() noexcept = default;
+
+    constexpr auto operator=(UInt128 const&) & noexcept -> UInt128& = default;
+
+    // Some Clang versions miscompile defaulted explicit-object assignment; the integer
+    // assignment overload below is a template, not a special member.
+    /// Assigns an integer, retaining the low 128 bits after sign extension when signed.
+    template<details::integer_operand T>
+    constexpr auto operator=(this UInt128& self, T const& value) noexcept -> UInt128&
+        requires (!::std::same_as<T, UInt128>)
+    {
+        self = static_cast<UInt128>(value);
+        return self;
     }
 
     /// Explicit conversion to an integer target.
