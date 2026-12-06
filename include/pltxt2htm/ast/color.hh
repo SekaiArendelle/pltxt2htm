@@ -21,6 +21,11 @@ namespace pltxt2htm::details {
 struct NamedColor {
     ::pltxt2htm::container::U8StringView name;
     ::std::uint32_t rgba;
+
+    constexpr NamedColor(::pltxt2htm::container::U8StringView const name_, ::std::uint32_t const rgba_) noexcept
+        : name{name_},
+          rgba{rgba_} {
+    }
 };
 
 inline constexpr ::std::array named_colors{
