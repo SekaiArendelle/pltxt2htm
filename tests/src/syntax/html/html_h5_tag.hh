@@ -26,21 +26,21 @@ TEST_SUITE("html_h5_tag") {
     TEST_CASE("nested-color-in-heading") {
         auto const& pltext = u8"<h5><color=red>text</color></h5>";
         auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(pltext);
-        auto const& answer = u8"<h5><span style=\"color:red;\">text</span></h5>";
+        auto const& answer = u8"<h5><span style=\"color:#FF0000;\">text</span></h5>";
         CHECK(html == answer);
         auto plunity_richtext = ::pltxt2htm_test::pltxt2plunity_introduction(pltext);
-        auto const& plunity_richtext_answer = u8"<b><color=red>text</color></b>\n";
+        auto const& plunity_richtext_answer = u8"<b><color=#FF0000>text</color></b>\n";
         CHECK(plunity_richtext == plunity_richtext_answer);
     }
 
     TEST_CASE("misnested-close-escaped") {
         auto const& pltext = u8"<h5><color=red>text</h5></color>";
         auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(pltext);
-        auto const& answer = u8"<h5><span style=\"color:red;\">text&lt;/h5&gt;</span></h5>";
+        auto const& answer = u8"<h5><span style=\"color:#FF0000;\">text&lt;/h5&gt;</span></h5>";
         CHECK(html == answer);
         auto plunity_richtext = ::pltxt2htm_test::pltxt2plunity_introduction(pltext);
         auto const& plunity_richtext_answer =
-            u8"<b><color=red>text<size=20>\uFF1C</size>/h5<size=20>\uFF1E</size></color></b>\n";
+            u8"<b><color=#FF0000>text<size=20>\uFF1C</size>/h5<size=20>\uFF1E</size></color></b>\n";
         CHECK(plunity_richtext == plunity_richtext_answer);
     }
 

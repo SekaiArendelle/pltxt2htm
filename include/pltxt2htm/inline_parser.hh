@@ -1029,7 +1029,10 @@ entry:
                         if (opt_tag_len.has_value()) {
                             // parsing end tag </color> successed
                             ::std::size_t const staged_index{current_index};
-                            ::pltxt2htm::UnityColor staged_node(::std::move(result), ::std::move(active_frame_data.id));
+                            ::pltxt2htm::UnityColor staged_node(
+                                ::std::move(result),
+                                ::pltxt2htm::Color::try_init(::pltxt2htm::container::U8StringView{active_frame_data.id})
+                                    .value());
                             call_stack.discard_current_frame();
                             auto& parent_frame = call_stack.current_frame();
                             parent_frame.subast.push_back(
@@ -1133,9 +1136,8 @@ entry:
                             opt_tag_len.has_value()) {
                             // Whether or not extern_index is out of range, extern for loop will handle it correctly.
                             ::std::size_t const staged_index{current_index};
-                            ::pltxt2htm::PlExperiment staged_node(
-                                ::std::move(result),
-                                ::std::move(active_frame_data.id));
+                            ::pltxt2htm::PlExperiment staged_node(::std::move(result),
+                                                                  ::std::move(active_frame_data.id));
                             call_stack.discard_current_frame();
                             auto& parent_frame = call_stack.current_frame();
                             parent_frame.subast.push_back(
@@ -1186,9 +1188,8 @@ entry:
                             opt_tag_len.has_value()) {
                             // Whether or not extern_index is out of range, extern for loop will handle it correctly.
                             ::std::size_t const staged_index{current_index};
-                            ::pltxt2htm::PlDiscussion staged_node(
-                                ::std::move(result),
-                                ::std::move(active_frame_data.id));
+                            ::pltxt2htm::PlDiscussion staged_node(::std::move(result),
+                                                                  ::std::move(active_frame_data.id));
                             call_stack.discard_current_frame();
                             auto& parent_frame = call_stack.current_frame();
                             parent_frame.subast.push_back(
@@ -1336,9 +1337,7 @@ entry:
                                 ::pltxt2htm::details::try_parse_bare_tag<u8"user">(pltext.subview(current_index + 2));
                             opt_tag_len.has_value()) {
                             ::std::size_t const staged_index{current_index};
-                            ::pltxt2htm::PlUser staged_node(
-                                ::std::move(result),
-                                ::std::move(active_frame_data.id));
+                            ::pltxt2htm::PlUser staged_node(::std::move(result), ::std::move(active_frame_data.id));
                             call_stack.discard_current_frame();
                             auto& parent_frame = call_stack.current_frame();
                             parent_frame.subast.push_back(
@@ -1868,9 +1867,9 @@ entry:
             switch (frame.get_nested_tag_type()) /* -Werror=switch */ {
             case ::pltxt2htm::NodeKind::unity_color: {
                 auto&& active_frame_data = frame.as_equal_sign_tag();
-                auto&& id = active_frame_data.id;
                 parent_ast.push_back(::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::UnityColor>(
-                    ::std::move(subast), ::std::move(id)));
+                    ::std::move(subast),
+                    ::pltxt2htm::Color::try_init(::pltxt2htm::container::U8StringView{active_frame_data.id}).value()));
                 parent_index += staged_index;
 #if __cpp_break_label >= 202611L
                 continue entry;

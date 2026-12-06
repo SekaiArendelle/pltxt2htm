@@ -17,13 +17,13 @@ TEST_SUITE("pl_s_tag") {
 
     TEST_CASE("nested-color-inside") {
         auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(u8"<s><color=red>text</color></s>");
-        auto const& answer = u8"<s><span style=\"color:red;\">text</span></s>";
+        auto const& answer = u8"<s><span style=\"color:#FF0000;\">text</span></s>";
         CHECK(html == answer);
     }
 
     TEST_CASE("close-order-mismatch") {
         auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(u8"<s><color=red>text</s></color>");
-        auto const& answer = u8"<s><span style=\"color:red;\">text&lt;/s&gt;</span></s>";
+        auto const& answer = u8"<s><span style=\"color:#FF0000;\">text&lt;/s&gt;</span></s>";
         CHECK(html == answer);
     }
 

@@ -6,18 +6,30 @@
 #include <pltxt2htm/container/array.hh>
 
 TEST_SUITE("html_span_storage") {
+    using OptionalColor = ::pltxt2htm::container::Optional<::pltxt2htm::Color>;
     using OptionalFontSize = ::pltxt2htm::container::Optional<::pltxt2htm::FontSize>;
     using VerticalAlign = ::pltxt2htm::container::Optional<::pltxt2htm::VerticalAlignValue>;
 
     [[nodiscard]]
     constexpr auto make_html_span(OptionalFontSize font_size, VerticalAlign vertical_align) noexcept
         -> ::pltxt2htm::HtmlSpan {
-        return ::pltxt2htm::HtmlSpan{::pltxt2htm::Ast{}, ::pltxt2htm::container::U8String{}, ::std::move(font_size),
+        return ::pltxt2htm::HtmlSpan{::pltxt2htm::Ast{}, ::pltxt2htm::container::nullopt, ::std::move(font_size),
                                      ::std::move(vertical_align)};
     }
 
-    static_assert(sizeof(void*) != 8 || sizeof(::pltxt2htm::HtmlSpan) == 72);
-    static_assert(sizeof(void*) != 8 || sizeof(::pltxt2htm::PlTxtNode) == 80);
+    static_assert(sizeof(void*) != 8 || sizeof(::pltxt2htm::HtmlSpan) == 56);
+    static_assert(sizeof(void*) != 8 || sizeof(::pltxt2htm::PlTxtNode) == 64);
+
+    TEST_CASE("color-presence-is-distinct-from-transparent") {
+        auto const transparent = ::pltxt2htm::Color::try_init(u8"transparent").value();
+        auto const span = ::pltxt2htm::HtmlSpan{::pltxt2htm::Ast{}, OptionalColor{transparent},
+                                                ::pltxt2htm::container::nullopt, ::pltxt2htm::container::nullopt};
+        REQUIRE(span.get_color().has_value());
+        CHECK(span.get_color().value() == transparent);
+
+        auto const no_color = make_html_span(::pltxt2htm::container::nullopt, ::pltxt2htm::container::nullopt);
+        CHECK_FALSE(no_color.get_color().has_value());
+    }
 
     TEST_CASE("absent font size and vertical alignment") {
         auto const span = make_html_span(::pltxt2htm::container::nullopt, ::pltxt2htm::container::nullopt);

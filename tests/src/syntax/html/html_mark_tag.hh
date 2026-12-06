@@ -13,6 +13,16 @@ TEST_SUITE("html_mark_tag") {
         CHECK(plunity_richtext == plunity_richtext_answer);
     }
 
+    TEST_CASE("alpha-background-color-preserves-alpha") {
+        auto const& pltext = u8"<mark style=\"background-color:#1234\">text</mark>";
+        auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(pltext);
+        auto const& answer = u8"<mark style=\"background-color:#11223344;\">text</mark>";
+        CHECK(html == answer);
+        auto plunity_richtext = ::pltxt2htm_test::pltxt2plunity_introduction(pltext);
+        auto const& plunity_richtext_answer = u8"<mark=#11223344>text</mark>";
+        CHECK(plunity_richtext == plunity_richtext_answer);
+    }
+
     TEST_CASE("uppercase-tag-whitespace") {
         auto const& pltext = u8"<MARK    >text</Mark  >";
         auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(pltext);
@@ -27,10 +37,10 @@ TEST_SUITE("html_mark_tag") {
         auto const& pltext = u8"<mark><color=red>text</color></mark>";
         auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(pltext);
         auto const& answer =
-            u8"<mark style=\"background-color:#FFFF00;\"><span style=\"color:red;\">text</span></mark>";
+            u8"<mark style=\"background-color:#FFFF00;\"><span style=\"color:#FF0000;\">text</span></mark>";
         CHECK(html == answer);
         auto plunity_richtext = ::pltxt2htm_test::pltxt2plunity_introduction(pltext);
-        auto const& plunity_richtext_answer = u8"<mark=#FFFF00><color=red>text</color></mark>";
+        auto const& plunity_richtext_answer = u8"<mark=#FFFF00><color=#FF0000>text</color></mark>";
         CHECK(plunity_richtext == plunity_richtext_answer);
     }
 
@@ -38,11 +48,12 @@ TEST_SUITE("html_mark_tag") {
         auto const& pltext = u8"<mark><color=red>text</mark></color>";
         auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(pltext);
         auto const& answer =
-            u8"<mark style=\"background-color:#FFFF00;\"><span style=\"color:red;\">text&lt;/mark&gt;</span></mark>";
+            u8"<mark style=\"background-color:#FFFF00;\"><span "
+            u8"style=\"color:#FF0000;\">text&lt;/mark&gt;</span></mark>";
         CHECK(html == answer);
         auto plunity_richtext = ::pltxt2htm_test::pltxt2plunity_introduction(pltext);
         auto const& plunity_richtext_answer =
-            u8"<mark=#FFFF00><color=red>text<size=20>\uFF1C</size>/mark<size=20>\uFF1E</size></color></mark>";
+            u8"<mark=#FFFF00><color=#FF0000>text<size=20>\uFF1C</size>/mark<size=20>\uFF1E</size></color></mark>";
         CHECK(plunity_richtext == plunity_richtext_answer);
     }
 
@@ -89,10 +100,10 @@ TEST_SUITE("html_mark_tag") {
     TEST_CASE("style-named-color") {
         auto const& pltext = u8"<mark style=\"background-color:red\">text</mark>";
         auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(pltext);
-        auto const& answer = u8"<mark style=\"background-color:red;\">text</mark>";
+        auto const& answer = u8"<mark style=\"background-color:#FF0000;\">text</mark>";
         CHECK(html == answer);
         auto plunity_richtext = ::pltxt2htm_test::pltxt2plunity_introduction(pltext);
-        auto const& plunity_richtext_answer = u8"<mark=red>text</mark>";
+        auto const& plunity_richtext_answer = u8"<mark=#FF0000>text</mark>";
         CHECK(plunity_richtext == plunity_richtext_answer);
     }
 
@@ -109,10 +120,10 @@ TEST_SUITE("html_mark_tag") {
     TEST_CASE("style-attribute-spacing") {
         auto const& pltext = u8"<mark  style=\"background-color:red\"  >text</mark  >";
         auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(pltext);
-        auto const& answer = u8"<mark style=\"background-color:red;\">text</mark>";
+        auto const& answer = u8"<mark style=\"background-color:#FF0000;\">text</mark>";
         CHECK(html == answer);
         auto plunity_richtext = ::pltxt2htm_test::pltxt2plunity_introduction(pltext);
-        auto const& plunity_richtext_answer = u8"<mark=red>text</mark>";
+        auto const& plunity_richtext_answer = u8"<mark=#FF0000>text</mark>";
         CHECK(plunity_richtext == plunity_richtext_answer);
     }
 
@@ -120,10 +131,23 @@ TEST_SUITE("html_mark_tag") {
         auto const& pltext =
             u8"<mark style=\"background-color:yellow\">a<mark style=\"background-color:yellow\">b</mark>c</mark>";
         auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(pltext);
-        auto const& answer = u8"<mark style=\"background-color:yellow;\">abc</mark>";
+        auto const& answer = u8"<mark style=\"background-color:#FFFF00;\">abc</mark>";
         CHECK(html == answer);
         auto plunity_richtext = ::pltxt2htm_test::pltxt2plunity_introduction(pltext);
-        auto const& plunity_richtext_answer = u8"<mark=yellow>abc</mark>";
+        auto const& plunity_richtext_answer = u8"<mark=#FFFF00>abc</mark>";
+        CHECK(plunity_richtext == plunity_richtext_answer);
+    }
+
+    TEST_CASE("nested-equal-translucent-color-preserves-compositing") {
+        auto const& pltext =
+            u8"<mark style=\"background-color:#f008\">a<mark style=\"background-color:#FF000088\">b</mark>c</mark>";
+        auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(pltext);
+        auto const& answer =
+            u8"<mark style=\"background-color:#FF000088;\">a<mark "
+            u8"style=\"background-color:#FF000088;\">b</mark>c</mark>";
+        CHECK(html == answer);
+        auto plunity_richtext = ::pltxt2htm_test::pltxt2plunity_introduction(pltext);
+        auto const& plunity_richtext_answer = u8"<mark=#FF000088>a<mark=#FF000088>b</mark>c</mark>";
         CHECK(plunity_richtext == plunity_richtext_answer);
     }
 
@@ -132,10 +156,10 @@ TEST_SUITE("html_mark_tag") {
             u8"<mark style=\"background-color:red\">a<mark style=\"background-color:blue\">b</mark>c</mark>";
         auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(pltext);
         auto const& answer =
-            u8"<mark style=\"background-color:red;\">a<mark style=\"background-color:blue;\">b</mark>c</mark>";
+            u8"<mark style=\"background-color:#FF0000;\">a<mark style=\"background-color:#0000FF;\">b</mark>c</mark>";
         CHECK(html == answer);
         auto plunity_richtext = ::pltxt2htm_test::pltxt2plunity_introduction(pltext);
-        auto const& plunity_richtext_answer = u8"<mark=red>a<mark=blue>b</mark>c</mark>";
+        auto const& plunity_richtext_answer = u8"<mark=#FF0000>a<mark=#0000FF>b</mark>c</mark>";
         CHECK(plunity_richtext == plunity_richtext_answer);
     }
 
@@ -218,10 +242,10 @@ TEST_SUITE("html_mark_tag") {
     TEST_CASE("shorthand-named-color") {
         auto const& pltext = u8"<mark=red>text</mark>";
         auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(pltext);
-        auto const& answer = u8"<mark style=\"background-color:red;\">text</mark>";
+        auto const& answer = u8"<mark style=\"background-color:#FF0000;\">text</mark>";
         CHECK(html == answer);
         auto plunity_richtext = ::pltxt2htm_test::pltxt2plunity_introduction(pltext);
-        auto const& plunity_richtext_answer = u8"<mark=red>text</mark>";
+        auto const& plunity_richtext_answer = u8"<mark=#FF0000>text</mark>";
         CHECK(plunity_richtext == plunity_richtext_answer);
     }
 
@@ -238,30 +262,42 @@ TEST_SUITE("html_mark_tag") {
     TEST_CASE("uppercase-shorthand-color") {
         auto const& pltext = u8"<MARK=red>text</mark>";
         auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(pltext);
-        auto const& answer = u8"<mark style=\"background-color:red;\">text</mark>";
+        auto const& answer = u8"<mark style=\"background-color:#FF0000;\">text</mark>";
         CHECK(html == answer);
         auto plunity_richtext = ::pltxt2htm_test::pltxt2plunity_introduction(pltext);
-        auto const& plunity_richtext_answer = u8"<mark=red>text</mark>";
+        auto const& plunity_richtext_answer = u8"<mark=#FF0000>text</mark>";
         CHECK(plunity_richtext == plunity_richtext_answer);
     }
 
     TEST_CASE("shorthand-trailing-space") {
         auto const& pltext = u8"<mark=red >text</mark>";
         auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(pltext);
-        auto const& answer = u8"<mark style=\"background-color:red;\">text</mark>";
+        auto const& answer = u8"<mark style=\"background-color:#FF0000;\">text</mark>";
         CHECK(html == answer);
         auto plunity_richtext = ::pltxt2htm_test::pltxt2plunity_introduction(pltext);
-        auto const& plunity_richtext_answer = u8"<mark=red>text</mark>";
+        auto const& plunity_richtext_answer = u8"<mark=#FF0000>text</mark>";
         CHECK(plunity_richtext == plunity_richtext_answer);
     }
 
     TEST_CASE("nested-shorthand-merge") {
         auto const& pltext = u8"<mark=yellow>a<mark=yellow>b</mark>c</mark>";
         auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(pltext);
-        auto const& answer = u8"<mark style=\"background-color:yellow;\">abc</mark>";
+        auto const& answer = u8"<mark style=\"background-color:#FFFF00;\">abc</mark>";
         CHECK(html == answer);
         auto plunity_richtext = ::pltxt2htm_test::pltxt2plunity_introduction(pltext);
-        auto const& plunity_richtext_answer = u8"<mark=yellow>abc</mark>";
+        auto const& plunity_richtext_answer = u8"<mark=#FFFF00>abc</mark>";
+        CHECK(plunity_richtext == plunity_richtext_answer);
+    }
+
+    TEST_CASE("nested-equal-translucent-shorthand-preserves-compositing") {
+        auto const& pltext = u8"<mark=#f008>a<mark=#FF000088>b</mark>c</mark>";
+        auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(pltext);
+        auto const& html_answer =
+            u8"<mark style=\"background-color:#FF000088;\">a<mark "
+            u8"style=\"background-color:#FF000088;\">b</mark>c</mark>";
+        CHECK(html == html_answer);
+        auto plunity_richtext = ::pltxt2htm_test::pltxt2plunity_introduction(pltext);
+        auto const& plunity_richtext_answer = u8"<mark=#FF000088>a<mark=#FF000088>b</mark>c</mark>";
         CHECK(plunity_richtext == plunity_richtext_answer);
     }
 
@@ -269,10 +305,10 @@ TEST_SUITE("html_mark_tag") {
         auto const& pltext = u8"<mark=red>a<mark=blue>b</mark>c</mark>";
         auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(pltext);
         auto const& answer =
-            u8"<mark style=\"background-color:red;\">a<mark style=\"background-color:blue;\">b</mark>c</mark>";
+            u8"<mark style=\"background-color:#FF0000;\">a<mark style=\"background-color:#0000FF;\">b</mark>c</mark>";
         CHECK(html == answer);
         auto plunity_richtext = ::pltxt2htm_test::pltxt2plunity_introduction(pltext);
-        auto const& plunity_richtext_answer = u8"<mark=red>a<mark=blue>b</mark>c</mark>";
+        auto const& plunity_richtext_answer = u8"<mark=#FF0000>a<mark=#0000FF>b</mark>c</mark>";
         CHECK(plunity_richtext == plunity_richtext_answer);
     }
 

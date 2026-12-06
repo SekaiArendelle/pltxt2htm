@@ -34,7 +34,7 @@ BENCHMARK_DEFINE_F(MicroFixture, NodeCreate_UnityColor)(benchmark::State& st) {
         ::pltxt2htm::Ast sub;
         sub.push_back(::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::Text>(u8't'));
         auto node = ::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::UnityColor>(
-            ::std::move(sub), ::pltxt2htm::container::U8String{u8"red"});
+            ::std::move(sub), ::pltxt2htm::Color::try_init(u8"red").value());
         ::benchmark::DoNotOptimize(node);
     }
 }
@@ -46,7 +46,8 @@ BENCHMARK_DEFINE_F(MicroFixture, NodeCreate_HtmlSpan)(benchmark::State& st) {
         ::pltxt2htm::Ast sub;
         sub.push_back(::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::Text>(u8't'));
         auto node = ::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::HtmlSpan>(
-            ::std::move(sub), ::pltxt2htm::container::U8String{u8"color:red;"},
+            ::std::move(sub),
+            ::pltxt2htm::container::Optional<::pltxt2htm::Color>{::pltxt2htm::Color::try_init(u8"red").value()},
             ::pltxt2htm::container::Optional<::pltxt2htm::FontSize>{::pltxt2htm::container::nullopt},
             ::pltxt2htm::container::Optional<::pltxt2htm::VerticalAlignValue>{::pltxt2htm::container::nullopt});
         ::benchmark::DoNotOptimize(node);

@@ -165,7 +165,7 @@ TEST_SUITE("xss") {
     // Scripts inside Physics-Lab tags
     TEST_CASE("script-inside-color-tag") {
         auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(u8"<color=red><script>alert(1)</script></color>");
-        CHECK(html == u8"<span style=\"color:red;\">&lt;script&gt;alert(1)&lt;/script&gt;</span>");
+        CHECK(html == u8"<span style=\"color:#FF0000;\">&lt;script&gt;alert(1)&lt;/script&gt;</span>");
         assert_no_raw_xss_tags(to_view(html));
     }
     TEST_CASE("script-inside-bold-tag") {
@@ -287,7 +287,7 @@ TEST_SUITE("xss") {
     // Combined and nested injection vectors
     TEST_CASE("script-inside-colored-bold-text") {
         auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(u8"<color=blue>**<script>alert(1)</script>**</color>");
-        CHECK(html == u8"<span style=\"color:blue;\"><strong>&lt;script&gt;alert(1)&lt;/script&gt;</strong></span>");
+        CHECK(html == u8"<span style=\"color:#0000FF;\"><strong>&lt;script&gt;alert(1)&lt;/script&gt;</strong></span>");
         assert_no_raw_xss_tags(to_view(html));
     }
     TEST_CASE("javascript-link-inside-color-tag") {

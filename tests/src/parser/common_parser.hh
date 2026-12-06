@@ -30,7 +30,7 @@ TEST_SUITE("common_parser") {
     }
     TEST_CASE("nested-color-tags") {
         auto html = ::pltxt2htm_test::pltxt2common_htmld(u8"<color=red><Color=#66CcFf>text</color></color>");
-        auto const& answer = u8"<span style=\"color:red;\"><span style=\"color:#66CcFf;\">text</span></span>";
+        auto const& answer = u8"<span style=\"color:#FF0000;\"><span style=\"color:#66CCFF;\">text</span></span>";
         CHECK(html == answer);
     }
     TEST_CASE("tag-inside-text") {
@@ -112,7 +112,7 @@ TEST_SUITE("common_parser") {
     }
     TEST_CASE("span-color-gets-semicolon") {
         auto html = ::pltxt2htm_test::pltxt2common_htmld(u8"<span style=\"color:red\">text</span>");
-        auto const& answer = u8"<span style=\"color:red;\">text</span>";
+        auto const& answer = u8"<span style=\"color:#FF0000;\">text</span>";
         CHECK(html == answer);
     }
     TEST_CASE("span-font-size-gets-semicolon") {
@@ -122,7 +122,7 @@ TEST_SUITE("common_parser") {
     }
     TEST_CASE("span-multiple-declarations") {
         auto html = ::pltxt2htm_test::pltxt2common_htmld(u8"<span style=\"color:blue;font-size:16px\">text</span>");
-        auto const& answer = u8"<span style=\"color:blue;font-size:16px;\">text</span>";
+        auto const& answer = u8"<span style=\"color:#0000FF;font-size:16px;\">text</span>";
         CHECK(html == answer);
     }
     TEST_CASE("internal-attribute-kept") {
@@ -156,7 +156,7 @@ TEST_SUITE("common_parser") {
     TEST_CASE("span-and-color-kept") {
         auto html =
             ::pltxt2htm_test::pltxt2common_htmld(u8"<span style=\"font-size:12px\"><color=red>text</color></span>");
-        auto const& answer = u8"<span style=\"font-size:12px;\"><span style=\"color:red;\">text</span></span>";
+        auto const& answer = u8"<span style=\"font-size:12px;\"><span style=\"color:#FF0000;\">text</span></span>";
         CHECK(html == answer);
     }
     TEST_CASE("strong-tag-kept") {

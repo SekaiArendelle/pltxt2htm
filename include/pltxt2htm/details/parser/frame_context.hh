@@ -17,6 +17,7 @@
 #include "md_table.hh"
 #include "html_table.hh"
 #include "../../ast/ast.hh"
+#include "../../ast/color.hh"
 #include "../../ast/value_unit.hh"
 #include "../../ast/vertical_align_value.hh"
 #include "../macros/push_contracts.hh"
@@ -76,7 +77,7 @@ public:
 class ParserFrameContextWithHtmlSpanInfo {
 public:
     ::pltxt2htm::container::U8StringView pltext;
-    ::pltxt2htm::container::U8String color;
+    ::pltxt2htm::container::Optional<::pltxt2htm::Color> color;
     ::pltxt2htm::container::Optional<::pltxt2htm::FontSize> font_size;
     ::pltxt2htm::container::Optional<::pltxt2htm::VerticalAlignValue> vertical_align;
 };
@@ -89,7 +90,7 @@ public:
 class ParserFrameContextWithBackgroundColorInfo {
 public:
     ::pltxt2htm::container::U8StringView pltext;
-    ::pltxt2htm::container::U8String background_color;
+    ::pltxt2htm::Color background_color;
 };
 
 /**

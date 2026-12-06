@@ -12,6 +12,7 @@
 #include "../../container/optional.hh"
 #include "ast_decl.hh"
 #include "url_node_decl.hh"
+#include "../color.hh"
 #include "../value_unit.hh"
 #include "../node_kind.hh"
 
@@ -19,14 +20,14 @@ namespace pltxt2htm {
 
 /**
  * @brief Unity color tag node
- * @details Represents &lt;color=value&gt;...&lt;/color&gt; with a color string and sub-AST.
+ * @details Represents &lt;color=value&gt;...&lt;/color&gt; with a parsed ::pltxt2htm::Color and sub-AST.
  */
 class UnityColor {
     ::pltxt2htm::Ast subast;
-    ::pltxt2htm::container::U8String color;
+    ::pltxt2htm::Color color;
 
 public:
-    constexpr UnityColor(::pltxt2htm::Ast&& subast_, ::pltxt2htm::container::U8String&& color_) noexcept;
+    constexpr UnityColor(::pltxt2htm::Ast&& subast_, ::pltxt2htm::Color color_) noexcept;
 #if defined(PLTXT2HTM_INTERNAL_USE)
     constexpr UnityColor(::pltxt2htm::UnityColor const&) noexcept = delete;
 #else
@@ -230,14 +231,14 @@ public:
 /**
  * @brief Unity mark tag node
  * @details Represents &lt;mark=value&gt;...&lt;/mark&gt; (TMP rich text) with a background
- *          color string and sub-AST.
+ *          color and sub-AST.
  */
 class UnityMark {
     ::pltxt2htm::Ast subast;
-    ::pltxt2htm::container::U8String background_color;
+    ::pltxt2htm::Color background_color;
 
 public:
-    constexpr UnityMark(::pltxt2htm::Ast&& subast_, ::pltxt2htm::container::U8String&& background_color_) noexcept;
+    constexpr UnityMark(::pltxt2htm::Ast&& subast_, ::pltxt2htm::Color const background_color_) noexcept;
 #if defined(PLTXT2HTM_INTERNAL_USE)
     constexpr UnityMark(::pltxt2htm::UnityMark const&) noexcept = delete;
 #else
