@@ -9,7 +9,6 @@ TEST_SUITE("color") {
         auto const darkseagreen = ::pltxt2htm::Color::try_init(u8"DarkSeaGreen");
         REQUIRE(darkseagreen.has_value());
         CHECK(darkseagreen.value().get_rgba() == 0x8FBC8FFFU);
-        CHECK(darkseagreen.value().to_css_string() == ::pltxt2htm::container::U8String{u8"darkseagreen"});
         CHECK(darkseagreen.value().to_unity_string() == ::pltxt2htm::container::U8String{u8"#8FBC8F"});
         CHECK(::pltxt2htm::Color::try_init(u8"red").value().to_unity_string() ==
               ::pltxt2htm::container::U8String{u8"#FF0000"});
@@ -43,7 +42,6 @@ TEST_SUITE("color") {
         auto const transparent = ::pltxt2htm::Color::try_init(u8"transparent");
         REQUIRE(transparent.has_value());
         CHECK(transparent.value().get_rgba() == 0);
-        CHECK(transparent.value().to_css_string() == ::pltxt2htm::container::U8String{u8"transparent"});
         CHECK(transparent.value().to_unity_string() == ::pltxt2htm::container::U8String{u8"#00000000"});
 
         CHECK(::pltxt2htm::Color::from_rgb(0x12, 0x34, 0x56).get_rgba() == 0x123456FFU);

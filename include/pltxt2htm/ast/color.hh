@@ -9,177 +9,12 @@
 
 #pragma once
 
-#include <array>
 #include <cstddef>
 #include <cstdint>
+#include "../container/array.hh"
 #include "../container/optional.hh"
 #include "../container/string.hh"
 #include "../container/string_view.hh"
-
-namespace pltxt2htm::details {
-
-struct NamedColor {
-    ::pltxt2htm::container::U8StringView name;
-    ::std::uint32_t rgba;
-
-    constexpr NamedColor(::pltxt2htm::container::U8StringView const name_, ::std::uint32_t const rgba_) noexcept
-        : name{name_},
-          rgba{rgba_} {
-    }
-};
-
-inline constexpr ::std::array named_colors{
-    NamedColor{u8"aliceblue", 0xF0F8FFFFU},
-    NamedColor{u8"antiquewhite", 0xFAEBD7FFU},
-    NamedColor{u8"aqua", 0x00FFFFFFU},
-    NamedColor{u8"aquamarine", 0x7FFFD4FFU},
-    NamedColor{u8"azure", 0xF0FFFFFFU},
-    NamedColor{u8"beige", 0xF5F5DCFFU},
-    NamedColor{u8"bisque", 0xFFE4C4FFU},
-    NamedColor{u8"black", 0x000000FFU},
-    NamedColor{u8"blanchedalmond", 0xFFEBCDFFU},
-    NamedColor{u8"blue", 0x0000FFFFU},
-    NamedColor{u8"blueviolet", 0x8A2BE2FFU},
-    NamedColor{u8"brown", 0xA52A2AFFU},
-    NamedColor{u8"burlywood", 0xDEB887FFU},
-    NamedColor{u8"cadetblue", 0x5F9EA0FFU},
-    NamedColor{u8"chartreuse", 0x7FFF00FFU},
-    NamedColor{u8"chocolate", 0xD2691EFFU},
-    NamedColor{u8"coral", 0xFF7F50FFU},
-    NamedColor{u8"cornflowerblue", 0x6495EDFFU},
-    NamedColor{u8"cornsilk", 0xFFF8DCFFU},
-    NamedColor{u8"crimson", 0xDC143CFFU},
-    NamedColor{u8"cyan", 0x00FFFFFFU},
-    NamedColor{u8"darkblue", 0x00008BFFU},
-    NamedColor{u8"darkcyan", 0x008B8BFFU},
-    NamedColor{u8"darkgoldenrod", 0xB8860BFFU},
-    NamedColor{u8"darkgray", 0xA9A9A9FFU},
-    NamedColor{u8"darkgreen", 0x006400FFU},
-    NamedColor{u8"darkgrey", 0xA9A9A9FFU},
-    NamedColor{u8"darkkhaki", 0xBDB76BFFU},
-    NamedColor{u8"darkmagenta", 0x8B008BFFU},
-    NamedColor{u8"darkolivegreen", 0x556B2FFFU},
-    NamedColor{u8"darkorange", 0xFF8C00FFU},
-    NamedColor{u8"darkorchid", 0x9932CCFFU},
-    NamedColor{u8"darkred", 0x8B0000FFU},
-    NamedColor{u8"darksalmon", 0xE9967AFFU},
-    NamedColor{u8"darkseagreen", 0x8FBC8FFFU},
-    NamedColor{u8"darkslateblue", 0x483D8BFFU},
-    NamedColor{u8"darkslategray", 0x2F4F4FFFU},
-    NamedColor{u8"darkslategrey", 0x2F4F4FFFU},
-    NamedColor{u8"darkturquoise", 0x00CED1FFU},
-    NamedColor{u8"darkviolet", 0x9400D3FFU},
-    NamedColor{u8"deeppink", 0xFF1493FFU},
-    NamedColor{u8"deepskyblue", 0x00BFFFFFU},
-    NamedColor{u8"dimgray", 0x696969FFU},
-    NamedColor{u8"dimgrey", 0x696969FFU},
-    NamedColor{u8"dodgerblue", 0x1E90FFFFU},
-    NamedColor{u8"firebrick", 0xB22222FFU},
-    NamedColor{u8"floralwhite", 0xFFFAF0FFU},
-    NamedColor{u8"forestgreen", 0x228B22FFU},
-    NamedColor{u8"fuchsia", 0xFF00FFFFU},
-    NamedColor{u8"gainsboro", 0xDCDCDCFFU},
-    NamedColor{u8"ghostwhite", 0xF8F8FFFFU},
-    NamedColor{u8"goldenrod", 0xDAA520FFU},
-    NamedColor{u8"gold", 0xFFD700FFU},
-    NamedColor{u8"gray", 0x808080FFU},
-    NamedColor{u8"green", 0x008000FFU},
-    NamedColor{u8"greenyellow", 0xADFF2FFFU},
-    NamedColor{u8"grey", 0x808080FFU},
-    NamedColor{u8"honeydew", 0xF0FFF0FFU},
-    NamedColor{u8"hotpink", 0xFF69B4FFU},
-    NamedColor{u8"indianred", 0xCD5C5CFFU},
-    NamedColor{u8"indigo", 0x4B0082FFU},
-    NamedColor{u8"ivory", 0xFFFFF0FFU},
-    NamedColor{u8"khaki", 0xF0E68CFFU},
-    NamedColor{u8"lavenderblush", 0xFFF0F5FFU},
-    NamedColor{u8"lavender", 0xE6E6FAFFU},
-    NamedColor{u8"lawngreen", 0x7CFC00FFU},
-    NamedColor{u8"lemonchiffon", 0xFFFACDFFU},
-    NamedColor{u8"lightblue", 0xADD8E6FFU},
-    NamedColor{u8"lightcoral", 0xF08080FFU},
-    NamedColor{u8"lightcyan", 0xE0FFFFFFU},
-    NamedColor{u8"lightgoldenrodyellow", 0xFAFAD2FFU},
-    NamedColor{u8"lightgray", 0xD3D3D3FFU},
-    NamedColor{u8"lightgreen", 0x90EE90FFU},
-    NamedColor{u8"lightgrey", 0xD3D3D3FFU},
-    NamedColor{u8"lightpink", 0xFFB6C1FFU},
-    NamedColor{u8"lightsalmon", 0xFFA07AFFU},
-    NamedColor{u8"lightseagreen", 0x20B2AAFFU},
-    NamedColor{u8"lightskyblue", 0x87CEFAFFU},
-    NamedColor{u8"lightslategray", 0x778899FFU},
-    NamedColor{u8"lightslategrey", 0x778899FFU},
-    NamedColor{u8"lightsteelblue", 0xB0C4DEFFU},
-    NamedColor{u8"lightyellow", 0xFFFFE0FFU},
-    NamedColor{u8"lime", 0x00FF00FFU},
-    NamedColor{u8"limegreen", 0x32CD32FFU},
-    NamedColor{u8"linen", 0xFAF0E6FFU},
-    NamedColor{u8"magenta", 0xFF00FFFFU},
-    NamedColor{u8"maroon", 0x800000FFU},
-    NamedColor{u8"mediumaquamarine", 0x66CDAAFFU},
-    NamedColor{u8"mediumblue", 0x0000CDFFU},
-    NamedColor{u8"mediumorchid", 0xBA55D3FFU},
-    NamedColor{u8"mediumpurple", 0x9370DBFFU},
-    NamedColor{u8"mediumseagreen", 0x3CB371FFU},
-    NamedColor{u8"mediumslateblue", 0x7B68EEFFU},
-    NamedColor{u8"mediumspringgreen", 0x00FA9AFFU},
-    NamedColor{u8"mediumturquoise", 0x48D1CCFFU},
-    NamedColor{u8"mediumvioletred", 0xC71585FFU},
-    NamedColor{u8"midnightblue", 0x191970FFU},
-    NamedColor{u8"mintcream", 0xF5FFFAFFU},
-    NamedColor{u8"mistyrose", 0xFFE4E1FFU},
-    NamedColor{u8"moccasin", 0xFFE4B5FFU},
-    NamedColor{u8"navajowhite", 0xFFDEADFFU},
-    NamedColor{u8"navy", 0x000080FFU},
-    NamedColor{u8"oldlace", 0xFDF5E6FFU},
-    NamedColor{u8"olive", 0x808000FFU},
-    NamedColor{u8"olivedrab", 0x6B8E23FFU},
-    NamedColor{u8"orange", 0xFFA500FFU},
-    NamedColor{u8"orangered", 0xFF4500FFU},
-    NamedColor{u8"orchid", 0xDA70D6FFU},
-    NamedColor{u8"palegoldenrod", 0xEEE8AAFFU},
-    NamedColor{u8"palegreen", 0x98FB98FFU},
-    NamedColor{u8"paleturquoise", 0xAFEEEEFFU},
-    NamedColor{u8"palevioletred", 0xDB7093FFU},
-    NamedColor{u8"papayawhip", 0xFFEFD5FFU},
-    NamedColor{u8"peachpuff", 0xFFDAB9FFU},
-    NamedColor{u8"peru", 0xCD853FFFU},
-    NamedColor{u8"pink", 0xFFC0CBFFU},
-    NamedColor{u8"plum", 0xDDA0DDFFU},
-    NamedColor{u8"powderblue", 0xB0E0E6FFU},
-    NamedColor{u8"purple", 0x800080FFU},
-    NamedColor{u8"rebeccapurple", 0x663399FFU},
-    NamedColor{u8"red", 0xFF0000FFU},
-    NamedColor{u8"rosybrown", 0xBC8F8FFFU},
-    NamedColor{u8"royalblue", 0x4169E1FFU},
-    NamedColor{u8"saddlebrown", 0x8B4513FFU},
-    NamedColor{u8"salmon", 0xFA8072FFU},
-    NamedColor{u8"sandybrown", 0xF4A460FFU},
-    NamedColor{u8"seagreen", 0x2E8B57FFU},
-    NamedColor{u8"seashell", 0xFFF5EEFFU},
-    NamedColor{u8"sienna", 0xA0522DFFU},
-    NamedColor{u8"silver", 0xC0C0C0FFU},
-    NamedColor{u8"skyblue", 0x87CEEBFFU},
-    NamedColor{u8"slateblue", 0x6A5ACDFFU},
-    NamedColor{u8"slategray", 0x708090FFU},
-    NamedColor{u8"slategrey", 0x708090FFU},
-    NamedColor{u8"snow", 0xFFFAFAFFU},
-    NamedColor{u8"springgreen", 0x00FF7FFFU},
-    NamedColor{u8"steelblue", 0x4682B4FFU},
-    NamedColor{u8"tan", 0xD2B48CFFU},
-    NamedColor{u8"teal", 0x008080FFU},
-    NamedColor{u8"thistle", 0xD8BFD8FFU},
-    NamedColor{u8"tomato", 0xFF6347FFU},
-    NamedColor{u8"turquoise", 0x40E0D0FFU},
-    NamedColor{u8"violet", 0xEE82EEFFU},
-    NamedColor{u8"wheat", 0xF5DEB3FFU},
-    NamedColor{u8"white", 0xFFFFFFFFU},
-    NamedColor{u8"whitesmoke", 0xF5F5F5FFU},
-    NamedColor{u8"yellow", 0xFFFF00FFU},
-    NamedColor{u8"yellowgreen", 0x9ACD32FFU},
-};
-
-} // namespace pltxt2htm::details
 
 namespace pltxt2htm {
 
@@ -190,6 +25,164 @@ namespace pltxt2htm {
  *          Hexadecimal input accepts 3/4/6/8 digits.
  */
 class Color {
+    struct NamedColor {
+        ::pltxt2htm::container::U8StringView name;
+        ::std::uint32_t rgba;
+    };
+
+    struct NamedColorTable {
+        static constexpr auto value = ::pltxt2htm::container::Array{
+            NamedColor{.name = u8"aliceblue", .rgba = 0xF0F8FFFFU},
+            NamedColor{.name = u8"antiquewhite", .rgba = 0xFAEBD7FFU},
+            NamedColor{.name = u8"aqua", .rgba = 0x00FFFFFFU},
+            NamedColor{.name = u8"aquamarine", .rgba = 0x7FFFD4FFU},
+            NamedColor{.name = u8"azure", .rgba = 0xF0FFFFFFU},
+            NamedColor{.name = u8"beige", .rgba = 0xF5F5DCFFU},
+            NamedColor{.name = u8"bisque", .rgba = 0xFFE4C4FFU},
+            NamedColor{.name = u8"black", .rgba = 0x000000FFU},
+            NamedColor{.name = u8"blanchedalmond", .rgba = 0xFFEBCDFFU},
+            NamedColor{.name = u8"blue", .rgba = 0x0000FFFFU},
+            NamedColor{.name = u8"blueviolet", .rgba = 0x8A2BE2FFU},
+            NamedColor{.name = u8"brown", .rgba = 0xA52A2AFFU},
+            NamedColor{.name = u8"burlywood", .rgba = 0xDEB887FFU},
+            NamedColor{.name = u8"cadetblue", .rgba = 0x5F9EA0FFU},
+            NamedColor{.name = u8"chartreuse", .rgba = 0x7FFF00FFU},
+            NamedColor{.name = u8"chocolate", .rgba = 0xD2691EFFU},
+            NamedColor{.name = u8"coral", .rgba = 0xFF7F50FFU},
+            NamedColor{.name = u8"cornflowerblue", .rgba = 0x6495EDFFU},
+            NamedColor{.name = u8"cornsilk", .rgba = 0xFFF8DCFFU},
+            NamedColor{.name = u8"crimson", .rgba = 0xDC143CFFU},
+            NamedColor{.name = u8"cyan", .rgba = 0x00FFFFFFU},
+            NamedColor{.name = u8"darkblue", .rgba = 0x00008BFFU},
+            NamedColor{.name = u8"darkcyan", .rgba = 0x008B8BFFU},
+            NamedColor{.name = u8"darkgoldenrod", .rgba = 0xB8860BFFU},
+            NamedColor{.name = u8"darkgray", .rgba = 0xA9A9A9FFU},
+            NamedColor{.name = u8"darkgreen", .rgba = 0x006400FFU},
+            NamedColor{.name = u8"darkgrey", .rgba = 0xA9A9A9FFU},
+            NamedColor{.name = u8"darkkhaki", .rgba = 0xBDB76BFFU},
+            NamedColor{.name = u8"darkmagenta", .rgba = 0x8B008BFFU},
+            NamedColor{.name = u8"darkolivegreen", .rgba = 0x556B2FFFU},
+            NamedColor{.name = u8"darkorange", .rgba = 0xFF8C00FFU},
+            NamedColor{.name = u8"darkorchid", .rgba = 0x9932CCFFU},
+            NamedColor{.name = u8"darkred", .rgba = 0x8B0000FFU},
+            NamedColor{.name = u8"darksalmon", .rgba = 0xE9967AFFU},
+            NamedColor{.name = u8"darkseagreen", .rgba = 0x8FBC8FFFU},
+            NamedColor{.name = u8"darkslateblue", .rgba = 0x483D8BFFU},
+            NamedColor{.name = u8"darkslategray", .rgba = 0x2F4F4FFFU},
+            NamedColor{.name = u8"darkslategrey", .rgba = 0x2F4F4FFFU},
+            NamedColor{.name = u8"darkturquoise", .rgba = 0x00CED1FFU},
+            NamedColor{.name = u8"darkviolet", .rgba = 0x9400D3FFU},
+            NamedColor{.name = u8"deeppink", .rgba = 0xFF1493FFU},
+            NamedColor{.name = u8"deepskyblue", .rgba = 0x00BFFFFFU},
+            NamedColor{.name = u8"dimgray", .rgba = 0x696969FFU},
+            NamedColor{.name = u8"dimgrey", .rgba = 0x696969FFU},
+            NamedColor{.name = u8"dodgerblue", .rgba = 0x1E90FFFFU},
+            NamedColor{.name = u8"firebrick", .rgba = 0xB22222FFU},
+            NamedColor{.name = u8"floralwhite", .rgba = 0xFFFAF0FFU},
+            NamedColor{.name = u8"forestgreen", .rgba = 0x228B22FFU},
+            NamedColor{.name = u8"fuchsia", .rgba = 0xFF00FFFFU},
+            NamedColor{.name = u8"gainsboro", .rgba = 0xDCDCDCFFU},
+            NamedColor{.name = u8"ghostwhite", .rgba = 0xF8F8FFFFU},
+            NamedColor{.name = u8"goldenrod", .rgba = 0xDAA520FFU},
+            NamedColor{.name = u8"gold", .rgba = 0xFFD700FFU},
+            NamedColor{.name = u8"gray", .rgba = 0x808080FFU},
+            NamedColor{.name = u8"green", .rgba = 0x008000FFU},
+            NamedColor{.name = u8"greenyellow", .rgba = 0xADFF2FFFU},
+            NamedColor{.name = u8"grey", .rgba = 0x808080FFU},
+            NamedColor{.name = u8"honeydew", .rgba = 0xF0FFF0FFU},
+            NamedColor{.name = u8"hotpink", .rgba = 0xFF69B4FFU},
+            NamedColor{.name = u8"indianred", .rgba = 0xCD5C5CFFU},
+            NamedColor{.name = u8"indigo", .rgba = 0x4B0082FFU},
+            NamedColor{.name = u8"ivory", .rgba = 0xFFFFF0FFU},
+            NamedColor{.name = u8"khaki", .rgba = 0xF0E68CFFU},
+            NamedColor{.name = u8"lavenderblush", .rgba = 0xFFF0F5FFU},
+            NamedColor{.name = u8"lavender", .rgba = 0xE6E6FAFFU},
+            NamedColor{.name = u8"lawngreen", .rgba = 0x7CFC00FFU},
+            NamedColor{.name = u8"lemonchiffon", .rgba = 0xFFFACDFFU},
+            NamedColor{.name = u8"lightblue", .rgba = 0xADD8E6FFU},
+            NamedColor{.name = u8"lightcoral", .rgba = 0xF08080FFU},
+            NamedColor{.name = u8"lightcyan", .rgba = 0xE0FFFFFFU},
+            NamedColor{.name = u8"lightgoldenrodyellow", .rgba = 0xFAFAD2FFU},
+            NamedColor{.name = u8"lightgray", .rgba = 0xD3D3D3FFU},
+            NamedColor{.name = u8"lightgreen", .rgba = 0x90EE90FFU},
+            NamedColor{.name = u8"lightgrey", .rgba = 0xD3D3D3FFU},
+            NamedColor{.name = u8"lightpink", .rgba = 0xFFB6C1FFU},
+            NamedColor{.name = u8"lightsalmon", .rgba = 0xFFA07AFFU},
+            NamedColor{.name = u8"lightseagreen", .rgba = 0x20B2AAFFU},
+            NamedColor{.name = u8"lightskyblue", .rgba = 0x87CEFAFFU},
+            NamedColor{.name = u8"lightslategray", .rgba = 0x778899FFU},
+            NamedColor{.name = u8"lightslategrey", .rgba = 0x778899FFU},
+            NamedColor{.name = u8"lightsteelblue", .rgba = 0xB0C4DEFFU},
+            NamedColor{.name = u8"lightyellow", .rgba = 0xFFFFE0FFU},
+            NamedColor{.name = u8"lime", .rgba = 0x00FF00FFU},
+            NamedColor{.name = u8"limegreen", .rgba = 0x32CD32FFU},
+            NamedColor{.name = u8"linen", .rgba = 0xFAF0E6FFU},
+            NamedColor{.name = u8"magenta", .rgba = 0xFF00FFFFU},
+            NamedColor{.name = u8"maroon", .rgba = 0x800000FFU},
+            NamedColor{.name = u8"mediumaquamarine", .rgba = 0x66CDAAFFU},
+            NamedColor{.name = u8"mediumblue", .rgba = 0x0000CDFFU},
+            NamedColor{.name = u8"mediumorchid", .rgba = 0xBA55D3FFU},
+            NamedColor{.name = u8"mediumpurple", .rgba = 0x9370DBFFU},
+            NamedColor{.name = u8"mediumseagreen", .rgba = 0x3CB371FFU},
+            NamedColor{.name = u8"mediumslateblue", .rgba = 0x7B68EEFFU},
+            NamedColor{.name = u8"mediumspringgreen", .rgba = 0x00FA9AFFU},
+            NamedColor{.name = u8"mediumturquoise", .rgba = 0x48D1CCFFU},
+            NamedColor{.name = u8"mediumvioletred", .rgba = 0xC71585FFU},
+            NamedColor{.name = u8"midnightblue", .rgba = 0x191970FFU},
+            NamedColor{.name = u8"mintcream", .rgba = 0xF5FFFAFFU},
+            NamedColor{.name = u8"mistyrose", .rgba = 0xFFE4E1FFU},
+            NamedColor{.name = u8"moccasin", .rgba = 0xFFE4B5FFU},
+            NamedColor{.name = u8"navajowhite", .rgba = 0xFFDEADFFU},
+            NamedColor{.name = u8"navy", .rgba = 0x000080FFU},
+            NamedColor{.name = u8"oldlace", .rgba = 0xFDF5E6FFU},
+            NamedColor{.name = u8"olive", .rgba = 0x808000FFU},
+            NamedColor{.name = u8"olivedrab", .rgba = 0x6B8E23FFU},
+            NamedColor{.name = u8"orange", .rgba = 0xFFA500FFU},
+            NamedColor{.name = u8"orangered", .rgba = 0xFF4500FFU},
+            NamedColor{.name = u8"orchid", .rgba = 0xDA70D6FFU},
+            NamedColor{.name = u8"palegoldenrod", .rgba = 0xEEE8AAFFU},
+            NamedColor{.name = u8"palegreen", .rgba = 0x98FB98FFU},
+            NamedColor{.name = u8"paleturquoise", .rgba = 0xAFEEEEFFU},
+            NamedColor{.name = u8"palevioletred", .rgba = 0xDB7093FFU},
+            NamedColor{.name = u8"papayawhip", .rgba = 0xFFEFD5FFU},
+            NamedColor{.name = u8"peachpuff", .rgba = 0xFFDAB9FFU},
+            NamedColor{.name = u8"peru", .rgba = 0xCD853FFFU},
+            NamedColor{.name = u8"pink", .rgba = 0xFFC0CBFFU},
+            NamedColor{.name = u8"plum", .rgba = 0xDDA0DDFFU},
+            NamedColor{.name = u8"powderblue", .rgba = 0xB0E0E6FFU},
+            NamedColor{.name = u8"purple", .rgba = 0x800080FFU},
+            NamedColor{.name = u8"rebeccapurple", .rgba = 0x663399FFU},
+            NamedColor{.name = u8"red", .rgba = 0xFF0000FFU},
+            NamedColor{.name = u8"rosybrown", .rgba = 0xBC8F8FFFU},
+            NamedColor{.name = u8"royalblue", .rgba = 0x4169E1FFU},
+            NamedColor{.name = u8"saddlebrown", .rgba = 0x8B4513FFU},
+            NamedColor{.name = u8"salmon", .rgba = 0xFA8072FFU},
+            NamedColor{.name = u8"sandybrown", .rgba = 0xF4A460FFU},
+            NamedColor{.name = u8"seagreen", .rgba = 0x2E8B57FFU},
+            NamedColor{.name = u8"seashell", .rgba = 0xFFF5EEFFU},
+            NamedColor{.name = u8"sienna", .rgba = 0xA0522DFFU},
+            NamedColor{.name = u8"silver", .rgba = 0xC0C0C0FFU},
+            NamedColor{.name = u8"skyblue", .rgba = 0x87CEEBFFU},
+            NamedColor{.name = u8"slateblue", .rgba = 0x6A5ACDFFU},
+            NamedColor{.name = u8"slategray", .rgba = 0x708090FFU},
+            NamedColor{.name = u8"slategrey", .rgba = 0x708090FFU},
+            NamedColor{.name = u8"snow", .rgba = 0xFFFAFAFFU},
+            NamedColor{.name = u8"springgreen", .rgba = 0x00FF7FFFU},
+            NamedColor{.name = u8"steelblue", .rgba = 0x4682B4FFU},
+            NamedColor{.name = u8"tan", .rgba = 0xD2B48CFFU},
+            NamedColor{.name = u8"teal", .rgba = 0x008080FFU},
+            NamedColor{.name = u8"thistle", .rgba = 0xD8BFD8FFU},
+            NamedColor{.name = u8"tomato", .rgba = 0xFF6347FFU},
+            NamedColor{.name = u8"turquoise", .rgba = 0x40E0D0FFU},
+            NamedColor{.name = u8"violet", .rgba = 0xEE82EEFFU},
+            NamedColor{.name = u8"wheat", .rgba = 0xF5DEB3FFU},
+            NamedColor{.name = u8"white", .rgba = 0xFFFFFFFFU},
+            NamedColor{.name = u8"whitesmoke", .rgba = 0xF5F5F5FFU},
+            NamedColor{.name = u8"yellow", .rgba = 0xFFFF00FFU},
+            NamedColor{.name = u8"yellowgreen", .rgba = 0x9ACD32FFU},
+        };
+    };
+
     ::std::uint32_t rgba{0x000000FFU};
 
     [[nodiscard]]
@@ -275,7 +268,7 @@ public:
         if (Color::equal_ascii_case_insensitive(value, ::pltxt2htm::container::U8StringView{u8"transparent"})) {
             return Color{0x00000000U};
         }
-        for (auto const& named_color : ::pltxt2htm::details::named_colors) {
+        for (auto const& named_color : NamedColorTable::value) {
             if (Color::equal_ascii_case_insensitive(value, named_color.name)) {
                 return Color{named_color.rgba};
             }
@@ -309,19 +302,6 @@ public:
     }
 
     [[nodiscard]]
-    constexpr auto get_css_name(this Color const& self) noexcept -> ::pltxt2htm::container::U8StringView {
-        if (self.rgba == 0) {
-            return ::pltxt2htm::container::U8StringView{u8"transparent"};
-        }
-        for (auto const& named_color : ::pltxt2htm::details::named_colors) {
-            if (self.rgba == named_color.rgba) {
-                return named_color.name;
-            }
-        }
-        return {};
-    }
-
-    [[nodiscard]]
     constexpr auto to_hex_string(this Color const& self) noexcept -> ::pltxt2htm::container::U8String {
         constexpr auto hex_digits = ::pltxt2htm::container::U8StringView{u8"0123456789ABCDEF"};
         ::pltxt2htm::container::U8String result{};
@@ -338,15 +318,6 @@ public:
             result.push_back(hex_digits[alpha & 0x0FU]);
         }
         return result;
-    }
-
-    [[nodiscard]]
-    constexpr auto to_css_string(this Color const& self) noexcept -> ::pltxt2htm::container::U8String {
-        auto const name = self.get_css_name();
-        if (name.is_empty() == false) {
-            return ::pltxt2htm::container::U8String{name};
-        }
-        return self.to_hex_string();
     }
 
     /**
