@@ -1,10 +1,31 @@
 #pragma once
 
 #include <pltxt2htm/ast/color.hh>
+#include <pltxt2htm/details/parser/try_parse.hh>
 
 #include "doctest_config.hh"
 
 TEST_SUITE("color") {
+    TEST_CASE("parser-value-result-contains-color-and-relative-end") {
+        auto value = ::pltxt2htm::details::try_parse_color_value(::pltxt2htm::container::U8StringView{u8"red>tail"});
+        REQUIRE(value.has_value());
+        CHECK(value.value().end.get() == 3);
+        CHECK(value.value().color == ::pltxt2htm::Color::try_init(u8"red").value());
+    }
+
+    TEST_CASE("parser-tag-result-contains-color-and-total-length") {
+        auto tag =
+            ::pltxt2htm::details::try_parse_color_tag(::pltxt2htm::container::U8StringView{u8"olor=#1234  >tail"});
+        REQUIRE(tag.has_value());
+        CHECK(tag.value().tag_len == 13);
+        CHECK(tag.value().color == ::pltxt2htm::Color::try_init(u8"#11223344").value());
+    }
+
+    TEST_CASE("parser-rejects-invalid-color-tag-suffix") {
+        CHECK_FALSE(::pltxt2htm::details::try_parse_color_tag(::pltxt2htm::container::U8StringView{u8"olor=red$x>"})
+                        .has_value());
+    }
+
     TEST_CASE("named-colors-are-normalized") {
         auto const darkseagreen = ::pltxt2htm::Color::try_init(u8"DarkSeaGreen");
         REQUIRE(darkseagreen.has_value());

@@ -50,7 +50,7 @@ public:
 };
 
 /**
- * @brief Context for frames with an equals-sign attribute (color=, experiments=, ...).
+ * @brief Context for frames with an equals-sign attribute (experiments=, discussions=, ...).
  */
 class ParserFrameContextWithEqualSignTagInfo {
 public:
@@ -83,14 +83,13 @@ public:
 };
 
 /**
- * @brief Context for frames that carry a background-color during parsing.
- * @details Shared data structure for the HTML &lt;mark&gt; frame and the Unity TMP &lt;mark&gt; frame;
- *          stores the text content and the background-color.
+ * @brief Context for frames carrying a parsed color and their remaining text.
+ * @details Shared by the Unity color tag and the HTML/TMP mark tags.
  */
-class ParserFrameContextWithBackgroundColorInfo {
+class ParserFrameContextWithColorInfo {
 public:
     ::pltxt2htm::container::U8StringView pltext;
-    ::pltxt2htm::Color background_color;
+    ::pltxt2htm::Color color;
 };
 
 /**
@@ -225,7 +224,7 @@ public:
  *          Context payloads are data-structure-driven rather than NodeKind-driven. Every NodeKind that needs the same
  *          fields shares one payload type, union member, and ContextBranch; there is deliberately no one-to-one mapping
  *          between NodeKind values and context types. Payload names describe the stored data, such as margins_info or
- *          background_color_info, rather than one tag that happens to use it.
+ *          color_info, rather than one tag that happens to use it.
  *
  *          Before adding a payload, first check whether an existing one already carries the required fields. Reuse it
  *          when possible, widen the corresponding accessor assertion, and group all sharing NodeKind labels into one
@@ -250,17 +249,17 @@ class FrontendContextVariant {
         cell,
         table,
         pltext,
-        background_color_info,
+        color_info,
     };
 #endif
 
     union {
         ParserFrameContextWithPltextInfo pltext;
         ParserFrameContextWithEqualSignTagInfo equal_sign_tag;
+        ParserFrameContextWithColorInfo color_info;
         ParserFrameContextWithObjectIdInfo object_id_info;
         ParserFrameContextWithHtmlSpanInfo html_span_info;
         ParserFrameContextWithMarginsInfo margins_info;
-        ParserFrameContextWithBackgroundColorInfo background_color_info;
         ParserFrameContextWithUrlInfo url_info;
         ParserFrameContextWithHtmlATagInfo html_a_tag_info;
         ParserFrameContextWithUnitySizeTagInfo unity_size_tag;
@@ -297,6 +296,15 @@ public:
           kind{node_kind_} {
     }
 
+    constexpr FrontendContextVariant(ParserFrameContextWithColorInfo&& color_info_context,
+                                     ::pltxt2htm::NodeKind node_kind_) noexcept
+        : color_info{::std::move(color_info_context)},
+#ifdef PLTXT2HTM_ENABLE_CONTEXT_BRANCH_CHECK
+          context_branch{ContextBranch::color_info},
+#endif
+          kind{node_kind_} {
+    }
+
     constexpr FrontendContextVariant(ParserFrameContextWithObjectIdInfo&& object_id_info_context,
                                      ::pltxt2htm::NodeKind node_kind_) noexcept
         : object_id_info{::std::move(object_id_info_context)},
@@ -320,15 +328,6 @@ public:
         : margins_info{::std::move(margins_info_context)},
 #ifdef PLTXT2HTM_ENABLE_CONTEXT_BRANCH_CHECK
           context_branch{ContextBranch::margins_info},
-#endif
-          kind{node_kind_} {
-    }
-
-    constexpr FrontendContextVariant(ParserFrameContextWithBackgroundColorInfo&& background_color_info_context,
-                                     ::pltxt2htm::NodeKind node_kind_) noexcept
-        : background_color_info{::std::move(background_color_info_context)},
-#ifdef PLTXT2HTM_ENABLE_CONTEXT_BRANCH_CHECK
-          context_branch{ContextBranch::background_color_info},
 #endif
           kind{node_kind_} {
     }
@@ -431,8 +430,6 @@ public:
 #endif
           kind{other.kind} {
         switch (this->kind) /* -Werror=switch */ {
-        case ::pltxt2htm::NodeKind::unity_color:
-            [[fallthrough]];
         case ::pltxt2htm::NodeKind::pl_experiments:
             [[fallthrough]];
         case ::pltxt2htm::NodeKind::pl_discussions:
@@ -496,12 +493,13 @@ public:
             ::std::construct_at(::std::addressof(this->html_span_info), ::std::move(other.html_span_info));
             return;
         }
+        case ::pltxt2htm::NodeKind::unity_color:
+            [[fallthrough]];
         case ::pltxt2htm::NodeKind::html_mark:
             [[fallthrough]];
         case ::pltxt2htm::NodeKind::unity_mark: {
-            pltxt2htm_assert_context_branch(*this, ContextBranch::background_color_info);
-            ::std::construct_at(::std::addressof(this->background_color_info),
-                                ::std::move(other.background_color_info));
+            pltxt2htm_assert_context_branch(*this, ContextBranch::color_info);
+            ::std::construct_at(::std::addressof(this->color_info), ::std::move(other.color_info));
             return;
         }
         case ::pltxt2htm::NodeKind::md_block_quotes: {
@@ -721,12 +719,13 @@ public:
     }
 
     [[nodiscard]]
-    constexpr auto as_background_color_info(this auto&& self) noexcept -> decltype(auto) {
-        pltxt2htm_assert(
-            self.kind == ::pltxt2htm::NodeKind::html_mark || self.kind == ::pltxt2htm::NodeKind::unity_mark,
-            u8"context kind mismatch");
-        pltxt2htm_assert_context_branch(self, FrontendContextVariant::ContextBranch::background_color_info);
-        return ::std::forward_like<decltype(self)>(self.background_color_info);
+    constexpr auto as_color_info(this auto&& self) noexcept -> decltype(auto) {
+        pltxt2htm_assert(self.kind == ::pltxt2htm::NodeKind::unity_color ||
+                             self.kind == ::pltxt2htm::NodeKind::html_mark ||
+                             self.kind == ::pltxt2htm::NodeKind::unity_mark,
+                         u8"context kind mismatch");
+        pltxt2htm_assert_context_branch(self, FrontendContextVariant::ContextBranch::color_info);
+        return ::std::forward_like<decltype(self)>(self.color_info);
     }
 
     [[nodiscard]]
@@ -807,8 +806,6 @@ public:
 
     constexpr ~FrontendContextVariant() noexcept {
         switch (this->kind) /* -Werror=switch */ {
-        case ::pltxt2htm::NodeKind::unity_color:
-            [[fallthrough]];
         case ::pltxt2htm::NodeKind::pl_experiments:
             [[fallthrough]];
         case ::pltxt2htm::NodeKind::pl_discussions:
@@ -872,11 +869,13 @@ public:
             ::std::destroy_at(::std::addressof(this->html_span_info));
             return;
         }
+        case ::pltxt2htm::NodeKind::unity_color:
+            [[fallthrough]];
         case ::pltxt2htm::NodeKind::html_mark:
             [[fallthrough]];
         case ::pltxt2htm::NodeKind::unity_mark: {
-            pltxt2htm_assert_context_branch(*this, ContextBranch::background_color_info);
-            ::std::destroy_at(::std::addressof(this->background_color_info));
+            pltxt2htm_assert_context_branch(*this, ContextBranch::color_info);
+            ::std::destroy_at(::std::addressof(this->color_info));
             return;
         }
         case ::pltxt2htm::NodeKind::md_block_quotes: {
@@ -1224,8 +1223,6 @@ public:
             auto&& active_context_data = context_data_ref.as_list_li_checkbox();
             return active_context_data.pltext;
         }
-        case ::pltxt2htm::NodeKind::unity_color:
-            [[fallthrough]];
         case ::pltxt2htm::NodeKind::pl_experiments:
             [[fallthrough]];
         case ::pltxt2htm::NodeKind::pl_discussions:
@@ -1276,10 +1273,12 @@ public:
             auto&& active_context_data = context_data_ref.as_html_span_info();
             return active_context_data.pltext;
         }
+        case ::pltxt2htm::NodeKind::unity_color:
+            [[fallthrough]];
         case ::pltxt2htm::NodeKind::html_mark:
             [[fallthrough]];
         case ::pltxt2htm::NodeKind::unity_mark: {
-            auto&& active_context_data = context_data_ref.as_background_color_info();
+            auto&& active_context_data = context_data_ref.as_color_info();
             return active_context_data.pltext;
         }
         case ::pltxt2htm::NodeKind::html_a: {
@@ -1347,8 +1346,8 @@ public:
     }
 
     [[nodiscard]]
-    constexpr auto as_background_color_info(this auto&& self) noexcept -> decltype(auto) {
-        return ::std::forward_like<decltype(self)>(self.context_data).as_background_color_info();
+    constexpr auto as_color_info(this auto&& self) noexcept -> decltype(auto) {
+        return ::std::forward_like<decltype(self)>(self.context_data).as_color_info();
     }
 
     [[nodiscard]]
