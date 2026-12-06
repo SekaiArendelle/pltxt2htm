@@ -105,7 +105,7 @@ entry:
                 auto const& active_node = node.as_unity_color();
                 call_stack.push_frame(BackendFrame(active_node.get_subast(), ::pltxt2htm::NodeKind::unity_color));
                 result.append(u8"<color=");
-                result.append(active_node.get_color().to_unity_string());
+                result.append(active_node.get_color().to_hex_string());
                 result.push_back(u8'>');
 #if __cpp_break_label >= 202611L
                 continue entry;

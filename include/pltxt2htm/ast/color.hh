@@ -318,15 +318,6 @@ public:
         return result;
     }
 
-    /**
-     * @brief Return the numeric color spelling used by Unity TextMeshPro.
-     * @details Hexadecimal output avoids relying on TMP's color-name table, which can differ from CSS.
-     */
-    [[nodiscard]]
-    constexpr auto to_unity_string(this Color const& self) noexcept -> ::pltxt2htm::container::U8String {
-        return self.to_hex_string();
-    }
-
     [[nodiscard]]
     constexpr auto operator==(this Color const& self, Color const& other) noexcept -> bool = default;
 };
