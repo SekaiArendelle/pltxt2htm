@@ -171,9 +171,16 @@ run-csharp = { cmd = "\"$PLTXT2HTM_DOTNET\" run --project csharp/csharp.csproj -
 [feature.csharp.target.win-64.tasks]
 run-csharp = { cmd = "\"$PLTXT2HTM_DOTNET\" run --project csharp/csharp.csproj --configuration Debug --no-build", depends-on = ["build-csharp"], env = { PATH = "$PIXI_PROJECT_ROOT/c/build-pixi-clang-shared;$PATH" } }
 
+[feature.py.activation.env]
+PLTXT2HTM_PYTHON = "$CONDA_PREFIX/bin/python"
+
+[feature.py.target.win-64.activation.env]
+PLTXT2HTM_PYTHON = "%CONDA_PREFIX%\\python.exe"
+
 [feature.py.tasks]
 configure-py = { cmd = "\"$PLTXT2HTM_CMAKE\" -S py -B py/build-pixi-{{ pixi.environment.name }} -G Ninja -DCMAKE_MAKE_PROGRAM=\"$PLTXT2HTM_NINJA\" -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER=\"$PLTXT2HTM_CLANGXX\"", args = [], depends-on = ["prepare-tmp"] }
 build-py = { cmd = "\"$PLTXT2HTM_CMAKE\" --build py/build-pixi-{{ pixi.environment.name }}", args = [], depends-on = ["configure-py"] }
+run-py-example = { cmd = "\"$PLTXT2HTM_PYTHON\" py/examples/example.py", depends-on = ["build-py"], env = { PYTHONPATH = "$PIXI_PROJECT_ROOT/py/build-pixi-{{ pixi.environment.name }}" } }
 
 [feature.py37.dependencies]
 python = ">=3.7,<3.8"
