@@ -8,7 +8,7 @@ enable_testing()
 add_library(pltxt2htm_doctest INTERFACE)
 add_library(doctest::doctest ALIAS pltxt2htm_doctest)
 target_include_directories(pltxt2htm_doctest SYSTEM INTERFACE
-    "${CMAKE_CURRENT_SOURCE_DIR}/include")
+    "${CMAKE_CURRENT_SOURCE_DIR}/third_party/include")
 
 if(NOT DEFINED CMAKE_CXX_STANDARD)
     if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU" AND CMAKE_CXX_COMPILER_VERSION VERSION_GREATER_EQUAL 16)
@@ -90,10 +90,10 @@ endif()
 set(CMAKE_REQUIRED_LIBRARIES "${_pltxt2htm_saved_required_libs}")
 
 add_library(pltxt2htm_base INTERFACE)
-# Include tests/ so nested tests can use "precompile.hh" directly.
+# Shared test support headers are separate from the SYSTEM third-party headers.
 target_include_directories(pltxt2htm_base INTERFACE
     "${CMAKE_CURRENT_SOURCE_DIR}/../include"
-    "${CMAKE_CURRENT_SOURCE_DIR}")
+    "${CMAKE_CURRENT_SOURCE_DIR}/include")
 pltxt2htm_apply_contract_mode(pltxt2htm_base INTERFACE ENFORCE)
 
 if(PLTXT2HTM_USE_STACKTRACE)

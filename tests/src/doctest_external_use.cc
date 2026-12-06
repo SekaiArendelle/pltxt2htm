@@ -1,5 +1,5 @@
 #define DOCTEST_CONFIG_IMPLEMENT
-#include "doctest_config.hh"
+#include <doctest_config.hh>
 
 // CMake generates this list from downstream API case headers.
 #include "doctest_external_use_cases.inc"

@@ -19,12 +19,17 @@ it with `-DCMAKE_CXX_STANDARD=23` or `-DCMAKE_CXX_STANDARD=26`.
 
 ## Test case includes
 
+Shared test support headers live in `include/` and use angle-bracket includes:
+`<doctest_config.hh>` for doctest cases and `<precompile.hh>` for tests that use the
+shared helpers without doctest. The local doctest copy lives in
+`third_party/include/doctest/`; only the third-party include directory is marked
+`SYSTEM`.
+
 Test cases under `src/syntax/*/` and `src/parser/` are assembled into the precompiled
 integration-test runner. Each case header must directly include only
-`"doctest_config.hh"`; common test dependencies belong in `precompile.hh`, which the
-configuration header includes. Keep focused helper tests outside these case globs, such
-as under `src/ast/`. CMake checks this rule during configuration and reports the
-violating file.
+`<doctest_config.hh>`; common test dependencies belong in `include/precompile.hh`,
+which the configuration header includes. Keep focused helper tests outside these
+case globs, such as under `src/ast/`.
 
 ## enable sanitizer:
 
