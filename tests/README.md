@@ -17,6 +17,15 @@ The C++ standard defaults to `AUTO`: GCC 16 or newer uses C++26 so the tests
 exercise supported C++26 code paths, while other compilers use C++23. Override
 it with `-DCMAKE_CXX_STANDARD=23` or `-DCMAKE_CXX_STANDARD=26`.
 
+## Test case includes
+
+Test cases under `src/syntax/*/` and `src/parser/` are assembled into the precompiled
+integration-test runner. Each case header must directly include only
+`"doctest_config.hh"`; common test dependencies belong in `precompile.hh`, which the
+configuration header includes. Keep focused helper tests outside these case globs, such
+as under `src/ast/`. CMake checks this rule during configuration and reports the
+violating file.
+
 ## enable sanitizer:
 
 With pixi (pass the sanitizer name as a positional task argument):
