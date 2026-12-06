@@ -12,7 +12,7 @@
     #endif
 
     #include <pltxt2htm/details/panic.hh>
-    #include "precompile.hh"
+    #include <precompile.hh>
 
 namespace {
 

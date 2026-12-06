@@ -8,7 +8,7 @@
 
 #include <pltxt2htm/numeric/bit.hh>
 
-#include "doctest_config.hh"
+#include <doctest_config.hh>
 
 namespace pltxt2htm_test::numeric_details {
 

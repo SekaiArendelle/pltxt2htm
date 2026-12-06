@@ -1,6 +1,6 @@
 #pragma once
 
-#include "doctest_config.hh"
+#include <doctest_config.hh>
 
 TEST_SUITE("html_input_tag") {
     // ---- inline <input> is always literal; checkbox inputs are only recognized

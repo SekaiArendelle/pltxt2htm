@@ -1,6 +1,6 @@
 #pragma once
 
-#include "doctest_config.hh"
+#include <doctest_config.hh>
 
 TEST_SUITE("html_code_tag") {
     // bare <code> renders as an inline <code> element (like other inline HTML tags)
