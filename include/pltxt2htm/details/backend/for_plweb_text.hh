@@ -1673,20 +1673,6 @@ entry:
             }
             case ::pltxt2htm::NodeKind::list_ul: {
                 result.append(u8"</ul>");
-                auto const parent_tag_type = call_stack.current_frame().get_nested_tag_type();
-                if (parent_tag_type == ::pltxt2htm::NodeKind::list_ul ||
-                    parent_tag_type == ::pltxt2htm::NodeKind::list_ol) {
-                    // A sibling-nested list defers the parent item's </li>. Consecutive
-                    // sibling lists ([li, ul, ul]) share one deferred </li>, so keep it open
-                    // while another list follows as the next sibling and emit it only after
-                    // the last list of the run.
-                    auto const& parent_frame = call_stack.current_frame();
-                    if (parent_frame.next == parent_frame.end ||
-                        (parent_frame.next->get_node_kind() != ::pltxt2htm::NodeKind::list_ul &&
-                         parent_frame.next->get_node_kind() != ::pltxt2htm::NodeKind::list_ol)) {
-                        result.append(u8"</li>");
-                    }
-                }
 #if __cpp_break_label >= 202611L
                 continue entry;
 #else
@@ -1695,18 +1681,6 @@ entry:
             }
             case ::pltxt2htm::NodeKind::list_ol: {
                 result.append(u8"</ol>");
-                auto const parent_tag_type = call_stack.current_frame().get_nested_tag_type();
-                if (parent_tag_type == ::pltxt2htm::NodeKind::list_ul ||
-                    parent_tag_type == ::pltxt2htm::NodeKind::list_ol) {
-                    // See the list_ul case above: keep the deferred </li> open across
-                    // consecutive sibling lists and close it after the last one.
-                    auto const& parent_frame = call_stack.current_frame();
-                    if (parent_frame.next == parent_frame.end ||
-                        (parent_frame.next->get_node_kind() != ::pltxt2htm::NodeKind::list_ul &&
-                         parent_frame.next->get_node_kind() != ::pltxt2htm::NodeKind::list_ol)) {
-                        result.append(u8"</li>");
-                    }
-                }
 #if __cpp_break_label >= 202611L
                 continue entry;
 #else
@@ -1716,20 +1690,6 @@ entry:
             case ::pltxt2htm::NodeKind::list_li_checkbox:
                 [[fallthrough]];
             case ::pltxt2htm::NodeKind::list_li: {
-                // If the next sibling in the parent list is itself a list (the Markdown
-                // nested-list shape), defer </li> so the nested list renders inside this
-                // item; the nested list's closing appends the deferred </li>.
-                auto const& parent_frame = call_stack.current_frame();
-                if (parent_frame.next != parent_frame.end) {
-                    auto const next_kind = parent_frame.next->get_node_kind();
-                    if (next_kind == ::pltxt2htm::NodeKind::list_ul || next_kind == ::pltxt2htm::NodeKind::list_ol) {
-#if __cpp_break_label >= 202611L
-                        continue entry;
-#else
-                        goto entry;
-#endif
-                    }
-                }
                 result.append(u8"</li>");
 #if __cpp_break_label >= 202611L
                 continue entry;

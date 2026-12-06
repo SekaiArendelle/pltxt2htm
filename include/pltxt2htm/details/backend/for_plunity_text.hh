@@ -1676,6 +1676,20 @@ entry:
                 [[fallthrough]];
             case ::pltxt2htm::NodeKind::list_ol: {
                 --list_nesting_depth;
+                auto const& parent_frame = call_stack.current_frame();
+                auto const parent_kind = parent_frame.get_nested_tag_type();
+                if (parent_kind == ::pltxt2htm::NodeKind::list_li ||
+                    parent_kind == ::pltxt2htm::NodeKind::list_li_checkbox) {
+                    // The owning item's close, or the next nested list, supplies the
+                    // final line break. Keep it here only when more item text follows.
+                    if (parent_frame.next == parent_frame.end ||
+                        parent_frame.next->get_node_kind() == ::pltxt2htm::NodeKind::list_ul ||
+                        parent_frame.next->get_node_kind() == ::pltxt2htm::NodeKind::list_ol) {
+                        pltxt2htm_assert(result.is_empty() == false && result.back() == u8'\n',
+                                         u8"List must end with a line break");
+                        result.pop_back();
+                    }
+                }
 #if __cpp_break_label >= 202611L
                 continue entry;
 #else

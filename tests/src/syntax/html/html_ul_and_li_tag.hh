@@ -145,6 +145,30 @@ TEST_SUITE("html_ul_and_li_tag") {
         CHECK(html == answer);
     }
 
+    TEST_CASE("nested-list-line-breaks-preserved-in-plunity") {
+        auto const& pltext = u8"<ul><li>a<br><ol start=\"7\"><li>b</li></ol><ul><li>c</li></ul></li><li>d</li></ul>";
+        auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(pltext);
+        auto const& answer = u8"<ul><li>a<br><ol start=\"7\"><li>b</li></ol><ul><li>c</li></ul></li><li>d</li></ul>";
+        CHECK(html == answer);
+        auto plunity = ::pltxt2htm_test::pltxt2plunity_introduction(pltext);
+        auto const& plunity_answer = u8"\u2022 a\n\n  7. b\n  \u2218 c\n\u2022 d\n";
+        CHECK(plunity == plunity_answer);
+    }
+
+    TEST_CASE("item-entity-whitespace-before-consecutive-sublists") {
+        auto const& pltext =
+            u8"<ol start=\"3\"><li><input type=\"checkbox\" disabled>a&#32;&#9;<ul><li>b</li></ul>"
+            u8"<ol start=\"7\"><li>c</li></ol></li></ol>";
+        auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(pltext);
+        auto const& answer =
+            u8"<ol start=\"3\"><li><input type=\"checkbox\" disabled>a<ul><li>b</li></ul>"
+            u8"<ol start=\"7\"><li>c</li></ol></li></ol>";
+        CHECK(html == answer);
+        auto plunity = ::pltxt2htm_test::pltxt2plunity_introduction(pltext);
+        auto const& plunity_answer = u8"3. \u2610 a\n  \u2218 b\n  7. c\n";
+        CHECK(plunity == plunity_answer);
+    }
+
     // ---- list-item text is parsed with the inline-only parser ----
     TEST_CASE("inline-only-item-parsing") {
         auto html =

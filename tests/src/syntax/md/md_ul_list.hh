@@ -188,6 +188,16 @@ TEST_SUITE("md_ul_list") {
         CHECK(html == answer);
     }
 
+    TEST_CASE("item-text-trailing-whitespace-before-nested-list") {
+        auto const& pltext = u8"- a \t\n  - b";
+        auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(pltext);
+        auto const& answer = u8"<ul><li>a<ul><li>b</li></ul></li></ul>";
+        CHECK(html == answer);
+        auto plunity = ::pltxt2htm_test::pltxt2plunity_introduction(pltext);
+        auto const& plunity_answer = u8"\u2022 a\n  \u2218 b\n";
+        CHECK(plunity == plunity_answer);
+    }
+
     TEST_CASE("plunity-bullets") {
         auto html = ::pltxt2htm_test::pltxt2plunity_introduction(u8"- test\n- text");
         auto const& answer = u8"• test\n• text\n";
@@ -200,10 +210,9 @@ TEST_SUITE("md_ul_list") {
         CHECK(html == answer);
     }
 
-    // regression: roundtrip fuzzer finding. Consecutive sibling-nested lists
-    // ([li, ul, ul]) must keep the parent item's </li> open across the whole run and
-    // emit it only once, otherwise the emitted HTML (<ul> directly inside <ul> plus a
-    // stray </li>) is rejected by the HTML list scanner and the roundtrip diverges.
+    // Regression from the former intermediate-shaped final AST ([li, ul, ul]):
+    // consecutive nested lists must remain inside their owning item's <li>, or
+    // the emitted HTML is rejected by the HTML list scanner on the next pass.
     TEST_CASE("roundtrip-sibling-nested-lists") {
         auto const& pltext = u8"*\t&\n\t\t\t\t*\t&*\t\t&*\t&\n\t\t*\t\n\t\t*\t\t\t~~~\t \"  & \n";
         auto once = ::pltxt2htm_test::pltxt2roundtrip_htmld(pltext);
