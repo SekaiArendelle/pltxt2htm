@@ -1,110 +1,74 @@
 #include <cstdlib>
 #include <memory>
-#include <Python.h>
 #include <pltxt2htm/container/array.hh>
 #include <pltxt2htm/pltxt2htm.h>
 
-static ::PyObject* common_parser([[maybe_unused]] ::PyObject* self, ::PyObject* args, ::PyObject* kwargs) noexcept {
+#include "parsers.hh"
+#include "python_abi.hh"
+
+namespace pltxt2htm::py {
+
+::_object* common_parser([[maybe_unused]] ::_object* self, ::_object* args, ::_object* kwargs) noexcept {
     constexpr auto kwlist = ::pltxt2htm::container::Array{"text", nullptr};
 #ifndef NDEBUG
-    char8_t const* text = nullptr;
+    char const* text = nullptr;
 #else
     #if __has_cpp_attribute(indeterminate)
-    char8_t const* text [[indeterminate]];
+    char const* text [[indeterminate]];
     #else
-    char8_t const* text;
+    char const* text;
     #endif
 #endif
-    // Before python3.13, argument `keywords` does not marked as const
-    if (!::PyArg_ParseTupleAndKeywords(args, kwargs, "s",
-#if PY_MINOR_VERSION < 13
-                                       const_cast<char**>(kwlist.data()),
-#else
-                                       kwlist.data(),
-#endif
-                                       ::std::addressof(text))) [[unlikely]] {
+    if (!::pltxt2htm_py_parse_tuple_and_keywords(args, kwargs, "s", kwlist.data(), ::std::addressof(text)))
+        [[unlikely]] {
         return nullptr;
     }
-    char8_t const* html = ::pltxt2htm::common_parser(text);
-    ::PyObject* result = ::PyUnicode_FromString(reinterpret_cast<char const*>(html));
-    ::free(reinterpret_cast<void*>(const_cast<char8_t*>(html)));
-    return result;
-}
-
-static ::PyObject* fixedadv_parser([[maybe_unused]] ::PyObject* self, ::PyObject* args, ::PyObject* kwargs) noexcept {
-    constexpr auto kwlist =
-        ::pltxt2htm::container::Array{"text", "host", "project", "visitor", "author", "coauthors", nullptr};
-#ifndef NDEBUG
-    char8_t const* text = nullptr;
-    char8_t const* host = nullptr;
-    char8_t const* project = nullptr;
-    char8_t const* visitor = nullptr;
-    char8_t const* author = nullptr;
-    char8_t const* coauthors = nullptr;
-#else
-    #if __has_cpp_attribute(indeterminate)
-    char8_t const* text [[indeterminate]];
-    char8_t const* host [[indeterminate]];
-    char8_t const* project [[indeterminate]];
-    char8_t const* visitor [[indeterminate]];
-    char8_t const* author [[indeterminate]];
-    char8_t const* coauthors [[indeterminate]];
-    #else
-    char8_t const* text;
-    char8_t const* host;
-    char8_t const* project;
-    char8_t const* visitor;
-    char8_t const* author;
-    char8_t const* coauthors;
-    #endif
-#endif
-    // Before python3.13, argument `keywords` does not marked as const
-    if (!::PyArg_ParseTupleAndKeywords(args, kwargs, "ssssss",
-#if PY_MINOR_VERSION < 13
-                                       const_cast<char**>(kwlist.data()),
-#else
-                                       kwlist.data(),
-#endif
-                                       ::std::addressof(text), ::std::addressof(host), ::std::addressof(project),
-                                       ::std::addressof(visitor), ::std::addressof(author),
-                                       ::std::addressof(coauthors))) [[unlikely]] {
-        return nullptr;
-    }
-    char8_t const* html = ::pltxt2htm::fixedadv_parser(text, host, project, visitor, author, coauthors);
-    ::PyObject* result = ::PyUnicode_FromString(reinterpret_cast<char const*>(html));
+    char8_t const* html = ::pltxt2htm::common_parser(reinterpret_cast<char8_t const*>(text));
+    ::_object* result = ::pltxt2htm_py_unicode_from_string(reinterpret_cast<char const*>(html));
     ::free(static_cast<void*>(const_cast<char8_t*>(html)));
     return result;
 }
 
-// It was a little weird that PyCFunction mismatch with PyCFunctionWithKeywords, which will cause compiler warning
-static auto methods_ = ::pltxt2htm::container::to_array<::PyMethodDef>({
-    {"common_parser", reinterpret_cast<::PyCFunction>(::common_parser), METH_VARARGS | METH_KEYWORDS, nullptr},
-    {"fixedadv_parser", reinterpret_cast<::PyCFunction>(::fixedadv_parser), METH_VARARGS | METH_KEYWORDS, nullptr},
-    {nullptr, nullptr, 0, nullptr},
-});
-
-static ::PyModuleDef pltxt2htm_py_module = {
-    .m_base = PyModuleDef_HEAD_INIT,
-    .m_name = "pltxt2htm",
-    .m_doc = "Parse Quantam-Physics's text to html",
-    /* size of per-interpreter state of the module, or -1 if the module keeps state in global variables. */
-    .m_size = -1,
-    .m_methods = ::methods_.data(),
-    .m_slots = nullptr,
-    .m_traverse = nullptr,
-    .m_clear = nullptr,
-    .m_free = nullptr};
-
-PyMODINIT_FUNC PyInit_pltxt2htm() noexcept {
-    ::PyObject* m = ::PyModule_Create(::std::addressof(::pltxt2htm_py_module));
-    if (m == nullptr) [[unlikely]] {
+::_object* fixedadv_parser([[maybe_unused]] ::_object* self, ::_object* args, ::_object* kwargs) noexcept {
+    constexpr auto kwlist =
+        ::pltxt2htm::container::Array{"text", "host", "project", "visitor", "author", "coauthors", nullptr};
+#ifndef NDEBUG
+    char const* text = nullptr;
+    char const* host = nullptr;
+    char const* project = nullptr;
+    char const* visitor = nullptr;
+    char const* author = nullptr;
+    char const* coauthors = nullptr;
+#else
+    #if __has_cpp_attribute(indeterminate)
+    char const* text [[indeterminate]];
+    char const* host [[indeterminate]];
+    char const* project [[indeterminate]];
+    char const* visitor [[indeterminate]];
+    char const* author [[indeterminate]];
+    char const* coauthors [[indeterminate]];
+    #else
+    char const* text;
+    char const* host;
+    char const* project;
+    char const* visitor;
+    char const* author;
+    char const* coauthors;
+    #endif
+#endif
+    if (!::pltxt2htm_py_parse_tuple_and_keywords(args, kwargs, "ssssss", kwlist.data(), ::std::addressof(text),
+                                                 ::std::addressof(host), ::std::addressof(project),
+                                                 ::std::addressof(visitor), ::std::addressof(author),
+                                                 ::std::addressof(coauthors))) [[unlikely]] {
         return nullptr;
     }
-
-    ::PyModule_AddObject(
-        m, "__version__",
-        ::PyTuple_Pack(3, ::PyLong_FromLong(::pltxt2htm::version::major),
-                       ::PyLong_FromLong(::pltxt2htm::version::minor), ::PyLong_FromLong(::pltxt2htm::version::patch)));
-
-    return m;
+    char8_t const* html = ::pltxt2htm::fixedadv_parser(
+        reinterpret_cast<char8_t const*>(text), reinterpret_cast<char8_t const*>(host),
+        reinterpret_cast<char8_t const*>(project), reinterpret_cast<char8_t const*>(visitor),
+        reinterpret_cast<char8_t const*>(author), reinterpret_cast<char8_t const*>(coauthors));
+    ::_object* result = ::pltxt2htm_py_unicode_from_string(reinterpret_cast<char const*>(html));
+    ::free(static_cast<void*>(const_cast<char8_t*>(html)));
+    return result;
 }
+
+} // namespace pltxt2htm::py
