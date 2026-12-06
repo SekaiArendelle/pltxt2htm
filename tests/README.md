@@ -21,9 +21,8 @@ it with `-DCMAKE_CXX_STANDARD=23` or `-DCMAKE_CXX_STANDARD=26`.
 
 Shared test support headers live in `include/` and use angle-bracket includes:
 `<doctest_config.hh>` for doctest cases and `<precompile.hh>` for tests that use the
-shared helpers without doctest. The local doctest copy lives in
-`third_party/include/doctest/`; only the third-party include directory is marked
-`SYSTEM`.
+shared helpers without doctest. The locally maintained doctest copy lives in
+`include/doctest/`. All test headers use ordinary, non-`SYSTEM` include directories.
 
 Test cases under `src/syntax/*/` and `src/parser/` are assembled into the precompiled
 integration-test runner. Each case header must directly include only

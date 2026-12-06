@@ -4,11 +4,11 @@ include("${CMAKE_CURRENT_SOURCE_DIR}/../cmake/pltxt2htm_contract_mode.cmake")
 
 enable_testing()
 
-# Use the local doctest copy without network access. Mark it SYSTEM to suppress third-party warnings.
+# Use the locally maintained doctest copy without network access.
 add_library(pltxt2htm_doctest INTERFACE)
 add_library(doctest::doctest ALIAS pltxt2htm_doctest)
-target_include_directories(pltxt2htm_doctest SYSTEM INTERFACE
-    "${CMAKE_CURRENT_SOURCE_DIR}/third_party/include")
+target_include_directories(pltxt2htm_doctest INTERFACE
+    "${CMAKE_CURRENT_SOURCE_DIR}/include")
 
 if(NOT DEFINED CMAKE_CXX_STANDARD)
     if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU" AND CMAKE_CXX_COMPILER_VERSION VERSION_GREATER_EQUAL 16)
@@ -90,7 +90,7 @@ endif()
 set(CMAKE_REQUIRED_LIBRARIES "${_pltxt2htm_saved_required_libs}")
 
 add_library(pltxt2htm_base INTERFACE)
-# Shared test support headers are separate from the SYSTEM third-party headers.
+# Shared test support headers use the same include root as the local doctest copy.
 target_include_directories(pltxt2htm_base INTERFACE
     "${CMAKE_CURRENT_SOURCE_DIR}/../include"
     "${CMAKE_CURRENT_SOURCE_DIR}/include")
