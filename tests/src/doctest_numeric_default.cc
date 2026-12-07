@@ -1,8 +1,8 @@
 #define DOCTEST_CONFIG_IMPLEMENT
 #include <doctest_config.hh>
 
-// CMake generates this list from format case headers.
-#include "doctest_format_cases.inc"
+// CMake generates this list from numeric case headers.
+#include "doctest_numeric_cases.inc"
 
 int main(int argc, char** argv) {
     doctest::Context context;
