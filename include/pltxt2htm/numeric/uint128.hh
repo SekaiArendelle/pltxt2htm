@@ -375,10 +375,11 @@ private:
         requires (::std::same_as<L, UInt128>)
     {
         auto const count = details::shift_count(right, 128);
+        pltxt2htm_assert(count <= 128, u8"shift_count result exceeds the operand width");
         if (count == 0) {
             return self;
         }
-        if (count >= 128) {
+        if (count == 128) {
             return UInt128{};
         }
 #if defined(__SIZEOF_INT128__)
@@ -399,7 +400,8 @@ private:
         using promoted = ::pltxt2htm::details::integral_promotion_t<L>;
         constexpr auto width = static_cast<unsigned>(sizeof(promoted) * 8);
         auto const count = details::shift_count(right, width);
-        if (count >= width) {
+        pltxt2htm_assert(count <= width, u8"shift_count result exceeds the operand width");
+        if (count == width) {
             return promoted{};
         }
         return left << count;
@@ -412,10 +414,11 @@ private:
         requires (::std::same_as<L, UInt128>)
     {
         auto const count = details::shift_count(right, 128);
+        pltxt2htm_assert(count <= 128, u8"shift_count result exceeds the operand width");
         if (count == 0) {
             return self;
         }
-        if (count >= 128) {
+        if (count == 128) {
             return UInt128{};
         }
 #if defined(__SIZEOF_INT128__)
@@ -439,7 +442,8 @@ private:
         using promoted = ::pltxt2htm::details::integral_promotion_t<L>;
         constexpr auto width = static_cast<unsigned>(sizeof(promoted) * 8);
         auto const count = details::shift_count(right, width);
-        if (count >= width) {
+        pltxt2htm_assert(count <= width, u8"shift_count result exceeds the operand width");
+        if (count == width) {
             return promoted{};
         }
         return left >> count;
