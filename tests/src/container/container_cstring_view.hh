@@ -14,7 +14,7 @@
 #include <pltxt2htm/details/inplace_string.hh>
 #include <pltxt2htm/details/literal_string.hh>
 
-#include "doctest_config.hh"
+#include <doctest_config.hh>
 #include "details/concepts.hh"
 
 using U8CStringView = ::pltxt2htm::container::U8CStringView;

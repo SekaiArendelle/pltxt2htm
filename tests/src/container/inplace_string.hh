@@ -8,7 +8,7 @@
 
 #include <pltxt2htm/details/inplace_string.hh>
 
-#include "doctest_config.hh"
+#include <doctest_config.hh>
 
 using CheckedU8String4 = ::pltxt2htm::details::U8InplaceString<4>;
 using CheckedU8String8 = ::pltxt2htm::details::U8InplaceString<8>;

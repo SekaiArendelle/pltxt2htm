@@ -3,7 +3,7 @@
 #include <limits>
 #include <type_traits>
 #include <pltxt2htm/details/utils.hh>
-#include "precompile.hh"
+#include <precompile.hh>
 
 #include <pltxt2htm/details/macros/push_macro_hygiene.hh>
 

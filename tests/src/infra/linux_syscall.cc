@@ -12,7 +12,7 @@
     #include <type_traits>
 
     #include <pltxt2htm/sys/linux/system_call.hh>
-    #include "precompile.hh"
+    #include <precompile.hh>
 
 namespace linux_sys = ::pltxt2htm::sys_linux;
 
