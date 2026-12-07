@@ -367,6 +367,79 @@ private:
         return value * factor;
     }
 
+    /// Shifts left by a non-negative count; counts of 128 or more produce zero.
+    template<typename L, details::integer_operand R>
+    [[nodiscard]]
+    friend constexpr auto operator<<(L const& self, R const& right) noexcept -> UInt128
+        requires (::std::same_as<L, UInt128>)
+    {
+        auto const count = details::shift_count(right, 128);
+        if (count == 0) {
+            return self;
+        }
+        if (count >= 128) {
+            return UInt128{};
+        }
+#if defined(__SIZEOF_INT128__)
+        return UInt128{self.native_value << count};
+#else
+        if (count < 64) {
+            return UInt128{self.low_limb << count, (self.high_limb << count) | (self.low_limb >> (64 - count))};
+        }
+        return UInt128{0, self.low_limb << (count - 64)};
+#endif
+    }
+
+    template<details::integer L, typename R>
+    [[nodiscard]]
+    friend constexpr auto operator<<(L const left, R const& right) noexcept
+        requires (::std::same_as<R, UInt128>)
+    {
+        auto const count = details::shift_count(right, static_cast<unsigned>(sizeof(decltype(+left)) * 8));
+        if (count >= sizeof(decltype(+left)) * 8) {
+            return decltype(+left){};
+        }
+        return left << count;
+    }
+
+    /// Logical right shift by a non-negative count; counts of 128 or more produce zero.
+    template<typename L, details::integer_operand R>
+    [[nodiscard]]
+    friend constexpr auto operator>>(L const& self, R const& right) noexcept -> UInt128
+        requires (::std::same_as<L, UInt128>)
+    {
+        auto const count = details::shift_count(right, 128);
+        if (count == 0) {
+            return self;
+        }
+        if (count >= 128) {
+            return UInt128{};
+        }
+#if defined(__SIZEOF_INT128__)
+        return UInt128{self.native_value >> count};
+#else
+        auto const limb_shift = count / 64;
+        auto const bit_shift = count % 64;
+        if (limb_shift == 0) {
+            return UInt128{(self.low_limb >> bit_shift) | (self.high_limb << (64 - bit_shift)),
+                           self.high_limb >> bit_shift};
+        }
+        return UInt128{self.high_limb >> bit_shift, 0};
+#endif
+    }
+
+    template<details::integer L, typename R>
+    [[nodiscard]]
+    friend constexpr auto operator>>(L const left, R const& right) noexcept
+        requires (::std::same_as<R, UInt128>)
+    {
+        auto const count = details::shift_count(right, static_cast<unsigned>(sizeof(decltype(+left)) * 8));
+        if (count >= sizeof(decltype(+left)) * 8) {
+            return decltype(+left){};
+        }
+        return left >> count;
+    }
+
     /// Aligned division also supports native storage without compiler-runtime division helpers.
     [[nodiscard]]
     static constexpr auto divide_impl(UInt128 numerator, UInt128 const divisor, UInt128& remainder) noexcept
@@ -382,16 +455,16 @@ private:
             return quotient;
         }
         auto shift = static_cast<unsigned>(bit_width_impl(numerator) - bit_width_impl(divisor));
-        auto shifted_divisor = divisor.shift_left(shift);
+        auto shifted_divisor = divisor << shift;
         while (true) {
             if (numerator >= shifted_divisor) {
                 numerator = numerator - shifted_divisor;
-                quotient = quotient | UInt128{1u}.shift_left(shift);
+                quotient = quotient | (UInt128{1u} << shift);
             }
             if (shift == 0) {
                 break;
             }
-            shifted_divisor = shifted_divisor.shift_right(1);
+            shifted_divisor = shifted_divisor >> 1;
             --shift;
         }
         remainder = numerator;
@@ -428,85 +501,7 @@ private:
         return UInt128{left} % UInt128{right};
     }
 
-    /// Storage-level shifts take an already validated, non-negative count.
-    [[nodiscard]]
-    constexpr auto shift_left(this UInt128 const& self, unsigned const count) noexcept -> UInt128 {
-        if (count == 0) {
-            return self;
-        }
-        if (count >= 128) {
-            return UInt128{};
-        }
-#if defined(__SIZEOF_INT128__)
-        return UInt128{self.native_value << count};
-#else
-        if (count < 64) {
-            return UInt128{self.low_limb << count, (self.high_limb << count) | (self.low_limb >> (64 - count))};
-        }
-        return UInt128{0, self.low_limb << (count - 64)};
-#endif
-    }
-
-    [[nodiscard]]
-    constexpr auto shift_right(this UInt128 const& self, unsigned const count) noexcept -> UInt128 {
-        if (count == 0) {
-            return self;
-        }
-        if (count >= 128) {
-            return UInt128{};
-        }
-#if defined(__SIZEOF_INT128__)
-        return UInt128{self.native_value >> count};
-#else
-        auto const limb_shift = count / 64;
-        auto const bit_shift = count % 64;
-        if (limb_shift == 0) {
-            return UInt128{(self.low_limb >> bit_shift) | (self.high_limb << (64 - bit_shift)),
-                           self.high_limb >> bit_shift};
-        }
-        return UInt128{self.high_limb >> bit_shift, 0};
-#endif
-    }
-
 public:
-    /// Shifts left by a non-negative count; counts of 128 or more produce zero.
-    template<details::integer_operand T>
-    [[nodiscard]]
-    constexpr auto operator<<(this UInt128 const& self, T const& count) noexcept -> UInt128 {
-        return self.shift_left(details::shift_count(count, 128));
-    }
-
-    template<details::integer L, typename R>
-    [[nodiscard]]
-    friend constexpr auto operator<<(L const left, R const& right) noexcept
-        requires (::std::same_as<R, UInt128>)
-    {
-        auto const count = details::shift_count(right, static_cast<unsigned>(sizeof(decltype(+left)) * 8));
-        if (count >= sizeof(decltype(+left)) * 8) {
-            return decltype(+left){};
-        }
-        return left << count;
-    }
-
-    /// Logical right shift by a non-negative count; counts of 128 or more produce zero.
-    template<details::integer_operand T>
-    [[nodiscard]]
-    constexpr auto operator>>(this UInt128 const& self, T const& count) noexcept -> UInt128 {
-        return self.shift_right(details::shift_count(count, 128));
-    }
-
-    template<details::integer L, typename R>
-    [[nodiscard]]
-    friend constexpr auto operator>>(L const left, R const& right) noexcept
-        requires (::std::same_as<R, UInt128>)
-    {
-        auto const count = details::shift_count(right, static_cast<unsigned>(sizeof(decltype(+left)) * 8));
-        if (count >= sizeof(decltype(+left)) * 8) {
-            return decltype(+left){};
-        }
-        return left >> count;
-    }
-
     // Evaluate in the binary operator's type before narrowing, including wide divisors.
     template<details::integer_operand T>
     constexpr auto operator+=(this UInt128& self, T const& other) noexcept -> UInt128& {

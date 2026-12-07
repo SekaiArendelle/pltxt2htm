@@ -86,9 +86,9 @@ concept increment_visible = requires(T& value) { (operator++)(value); } || requi
     (operator++)(value, 0);
 } || requires(T& value) { (operator--)(value); } || requires(T& value) { (operator--)(value, 0); };
 
-template<typename T>
-concept shift_visible =
-    requires(T const& count) { (operator<<)(1u, count); } || requires(T const& count) { (operator>>)(1u, count); };
+template<typename L, typename R>
+concept shift_visible = requires(L const& left, R const& right) { (operator<<)(left, right); } ||
+                        requires(L const& left, R const& right) { (operator>>)(left, right); };
 
 } // namespace ordinary_lookup
 
@@ -109,6 +109,14 @@ concept binary_contract = requires(L const& left, R const& right) {
     { left > right } noexcept -> ::std::same_as<bool>;
     { left >= right } noexcept -> ::std::same_as<bool>;
     { left <=> right } noexcept -> ::std::same_as<::std::strong_ordering>;
+};
+
+template<typename L, typename R, typename Result>
+concept shift_contract = requires(L const& left, R const& right) {
+    { left << right } noexcept -> ::std::same_as<Result>;
+    { left >> right } noexcept -> ::std::same_as<Result>;
+    { operator<<(left, right) } noexcept -> ::std::same_as<Result>;
+    { operator>>(left, right) } noexcept -> ::std::same_as<Result>;
 };
 
 template<typename L, typename R>
@@ -137,7 +145,8 @@ concept has_rvalue_increment = requires(T value) { ++static_cast<T&&>(value); };
 template<typename T, typename Operand>
 [[nodiscard]]
 consteval auto operand_contract() -> bool {
-    return binary_contract<T, Operand, T> && binary_contract<Operand, T, T> && compound_contract<T, Operand> &&
+    return binary_contract<T, Operand, T> && binary_contract<Operand, T, T> && shift_contract<T, Operand, T> &&
+           shift_contract<Operand, T, decltype(+Operand{})> && compound_contract<T, Operand> &&
            compound_contract<Operand, T>;
 }
 
@@ -310,9 +319,15 @@ TEST_SUITE("numeric_operators") {
         static_assert(!ordinary_lookup::modifying_visible<T, int>);
         static_assert(!ordinary_lookup::modifying_visible<int, T>);
         static_assert(!ordinary_lookup::increment_visible<T>);
-        static_assert(!ordinary_lookup::shift_visible<T>);
+        static_assert(!ordinary_lookup::shift_visible<T, int>);
+        static_assert(!ordinary_lookup::shift_visible<int, T>);
+        static_assert(!ordinary_lookup::shift_visible<T, T>);
         CHECK(operator+(T{7}, -2) == 5);
         CHECK(operator+(-2, T{7}) == 5);
+        CHECK(operator<<(T{7}, 3) == 56);
+        CHECK(operator>>(T{56}, 3) == 7);
+        CHECK(operator<<(1u, T{3}) == 8u);
+        CHECK(operator>>(64u, T{3}) == 8u);
     }
 
     TEST_CASE_TEMPLATE("integer-expression-contracts", T, ::pltxt2htm::numeric::UInt128,
@@ -320,6 +335,7 @@ TEST_SUITE("numeric_operators") {
         using namespace ::pltxt2htm_test::numeric_operator_details;
         static_assert(standard_operand_contract<T>());
         static_assert(binary_contract<T, T, T>);
+        static_assert(shift_contract<T, T, T>);
         static_assert(compound_contract<T, T>);
         static_assert(!compound_contract<T const, int>);
         static_assert(!compound_contract<int const, T>);
@@ -482,6 +498,14 @@ TEST_SUITE("numeric_operators") {
         static_assert(!ordinary_lookup::binary_visible<UInt192, UInt128>);
         static_assert(binary_contract<UInt128, UInt192, UInt192>);
         static_assert(binary_contract<UInt192, UInt128, UInt192>);
+        static_assert(!ordinary_lookup::shift_visible<UInt128, UInt192>);
+        static_assert(!ordinary_lookup::shift_visible<UInt192, UInt128>);
+        static_assert(shift_contract<UInt128, UInt192, UInt128>);
+        static_assert(shift_contract<UInt192, UInt128, UInt192>);
+        static_assert(operator<<(UInt128{7}, UInt192{3}) == 56);
+        static_assert(operator>>(UInt128{56}, UInt192{3}) == 7);
+        static_assert(operator<<(UInt192{7}, UInt128{3}) == 56);
+        static_assert(operator>>(UInt192{56}, UInt128{3}) == 7);
         static_assert(compound_contract<UInt128, UInt192> && compound_contract<UInt192, UInt128>);
         auto const bit128 = UInt192{1} << 128;
         auto value = UInt128{7};

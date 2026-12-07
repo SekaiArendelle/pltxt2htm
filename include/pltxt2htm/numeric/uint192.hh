@@ -348,6 +348,91 @@ private:
         return value * factor;
     }
 
+    /// Shifts left by a non-negative count; counts of 192 or more produce zero.
+    template<typename L, details::integer_operand R>
+    [[nodiscard]]
+    friend constexpr auto operator<<(L const& self, R const& right) noexcept -> UInt192
+        requires (::std::same_as<L, UInt192>)
+    {
+        auto const count = details::shift_count(right, 192);
+        if (count >= 192) {
+            return UInt192{};
+        }
+        if (count == 0) {
+            return self;
+        }
+        auto const limb_shift = count / 64;
+        auto const bit_shift = count % 64;
+        auto const source =
+            ::pltxt2htm::container::to_array<::std::uint64_t>({self.low_limb, self.middle_limb, self.high_limb});
+        auto result = ::pltxt2htm::container::Array<::std::uint64_t, 3>{};
+        for (unsigned i{}; i < 3; ++i) {
+            auto const destination = i + limb_shift;
+            if (destination >= 3) {
+                break;
+            }
+            result[destination] |= source[i] << bit_shift;
+            if (bit_shift != 0 && destination + 1 < 3) {
+                result[destination + 1] |= source[i] >> (64 - bit_shift);
+            }
+        }
+        return UInt192{result[0], result[1], result[2]};
+    }
+
+    template<details::integer L, typename R>
+    [[nodiscard]]
+    friend constexpr auto operator<<(L const left, R const& right) noexcept
+        requires (::std::same_as<R, UInt192>)
+    {
+        auto const count = details::shift_count(right, static_cast<unsigned>(sizeof(decltype(+left)) * 8));
+        if (count >= sizeof(decltype(+left)) * 8) {
+            return decltype(+left){};
+        }
+        return left << count;
+    }
+
+    /// Logical right shift by a non-negative count; counts of 192 or more produce zero.
+    template<typename L, details::integer_operand R>
+    [[nodiscard]]
+    friend constexpr auto operator>>(L const& self, R const& right) noexcept -> UInt192
+        requires (::std::same_as<L, UInt192>)
+    {
+        auto const count = details::shift_count(right, 192);
+        if (count >= 192) {
+            return UInt192{};
+        }
+        if (count == 0) {
+            return self;
+        }
+        auto const limb_shift = count / 64;
+        auto const bit_shift = count % 64;
+        auto const source =
+            ::pltxt2htm::container::to_array<::std::uint64_t>({self.low_limb, self.middle_limb, self.high_limb});
+        auto result = ::pltxt2htm::container::Array<::std::uint64_t, 3>{};
+        for (unsigned i{}; i < 3; ++i) {
+            if (i < limb_shift) {
+                continue;
+            }
+            result[i - limb_shift] |= source[i] >> bit_shift;
+            if (bit_shift != 0 && i > limb_shift) {
+                result[i - limb_shift - 1] |= source[i] << (64 - bit_shift);
+            }
+        }
+        return UInt192{result[0], result[1], result[2]};
+    }
+
+    template<details::integer L, typename R>
+    [[nodiscard]]
+    friend constexpr auto operator>>(L const left, R const& right) noexcept
+        requires (::std::same_as<R, UInt192>)
+    {
+        auto const count = details::shift_count(right, static_cast<unsigned>(sizeof(decltype(+left)) * 8));
+        if (count >= sizeof(decltype(+left)) * 8) {
+            return decltype(+left){};
+        }
+        return left >> count;
+    }
+
     /// Returns the quotient and stores the remainder for divide() and operator/.
     [[nodiscard]]
     static constexpr auto divide_impl(UInt192 const numerator, UInt192 const divisor, UInt192& remainder) noexcept
@@ -359,14 +444,14 @@ private:
         auto const limbs = (bits + 63) / 64;
         for (unsigned limb_offset{}; limb_offset < limbs; ++limb_offset) {
             auto const limb_index = limbs - 1 - limb_offset;
-            auto const limb = static_cast<::std::uint64_t>(numerator.shift_right(limb_index * 64));
+            auto const limb = static_cast<::std::uint64_t>(numerator >> (limb_index * 64));
             auto const limb_bits = (limb_offset == 0) ? (bits - limb_index * 64) : 64;
             for (unsigned bit = limb_bits; bit-- > 0;) {
                 bool const set = ((limb >> bit) & 1) != 0;
-                remainder = remainder.shift_left(1) + UInt192{static_cast<::std::uint64_t>(set ? 1u : 0u)};
+                remainder = (remainder << 1) + UInt192{static_cast<::std::uint64_t>(set ? 1u : 0u)};
                 if (remainder >= divisor) {
                     remainder = remainder - divisor;
-                    quotient = quotient + UInt192{1}.shift_left(limb_index * 64 + bit);
+                    quotient = quotient + (UInt192{1} << (limb_index * 64 + bit));
                 }
             }
         }
@@ -389,7 +474,7 @@ private:
 
         auto remainder = self;
         auto shift = static_cast<unsigned>(bit_width_impl(self) - bit_width_impl(divisor));
-        auto shifted_divisor = divisor.shift_left(shift);
+        auto shifted_divisor = divisor << shift;
         while (true) {
             if (remainder >= shifted_divisor) {
                 remainder = remainder - shifted_divisor;
@@ -397,7 +482,7 @@ private:
             if (shift == 0) {
                 break;
             }
-            shifted_divisor = shifted_divisor.shift_right(1);
+            shifted_divisor = shifted_divisor >> 1;
             --shift;
         }
         return remainder;
@@ -428,97 +513,7 @@ private:
 
     friend constexpr auto divide(UInt192 const numerator, UInt192 const divisor) noexcept -> DivisionResult;
 
-    /// Storage-level shifts take an already validated, non-negative count.
-    [[nodiscard]]
-    constexpr auto shift_left(this UInt192 const& self, unsigned const count) noexcept -> UInt192 {
-        if (count >= 192) {
-            return UInt192{};
-        }
-        if (count == 0) {
-            return self;
-        }
-        auto const limb_shift = count / 64;
-        auto const bit_shift = count % 64;
-        auto const source =
-            ::pltxt2htm::container::to_array<::std::uint64_t>({self.low_limb, self.middle_limb, self.high_limb});
-        auto result = ::pltxt2htm::container::Array<::std::uint64_t, 3>{};
-        for (unsigned i{}; i < 3; ++i) {
-            auto const destination = i + limb_shift;
-            if (destination >= 3) {
-                break;
-            }
-            result[destination] |= source[i] << bit_shift;
-            if (bit_shift != 0 && destination + 1 < 3) {
-                result[destination + 1] |= source[i] >> (64 - bit_shift);
-            }
-        }
-        return UInt192{result[0], result[1], result[2]};
-    }
-
-    [[nodiscard]]
-    constexpr auto shift_right(this UInt192 const& self, unsigned const count) noexcept -> UInt192 {
-        if (count >= 192) {
-            return UInt192{};
-        }
-        if (count == 0) {
-            return self;
-        }
-        auto const limb_shift = count / 64;
-        auto const bit_shift = count % 64;
-        auto const source =
-            ::pltxt2htm::container::to_array<::std::uint64_t>({self.low_limb, self.middle_limb, self.high_limb});
-        auto result = ::pltxt2htm::container::Array<::std::uint64_t, 3>{};
-        for (unsigned i{}; i < 3; ++i) {
-            if (i < limb_shift) {
-                continue;
-            }
-            result[i - limb_shift] |= source[i] >> bit_shift;
-            if (bit_shift != 0 && i > limb_shift) {
-                result[i - limb_shift - 1] |= source[i] << (64 - bit_shift);
-            }
-        }
-        return UInt192{result[0], result[1], result[2]};
-    }
-
 public:
-    /// Shifts left by a non-negative count; counts of 192 or more produce zero.
-    template<details::integer_operand T>
-    [[nodiscard]]
-    constexpr auto operator<<(this UInt192 const& self, T const& count) noexcept -> UInt192 {
-        return self.shift_left(details::shift_count(count, 192));
-    }
-
-    template<details::integer L, typename R>
-    [[nodiscard]]
-    friend constexpr auto operator<<(L const left, R const& right) noexcept
-        requires (::std::same_as<R, UInt192>)
-    {
-        auto const count = details::shift_count(right, static_cast<unsigned>(sizeof(decltype(+left)) * 8));
-        if (count >= sizeof(decltype(+left)) * 8) {
-            return decltype(+left){};
-        }
-        return left << count;
-    }
-
-    /// Logical right shift by a non-negative count; counts of 192 or more produce zero.
-    template<details::integer_operand T>
-    [[nodiscard]]
-    constexpr auto operator>>(this UInt192 const& self, T const& count) noexcept -> UInt192 {
-        return self.shift_right(details::shift_count(count, 192));
-    }
-
-    template<details::integer L, typename R>
-    [[nodiscard]]
-    friend constexpr auto operator>>(L const left, R const& right) noexcept
-        requires (::std::same_as<R, UInt192>)
-    {
-        auto const count = details::shift_count(right, static_cast<unsigned>(sizeof(decltype(+left)) * 8));
-        if (count >= sizeof(decltype(+left)) * 8) {
-            return decltype(+left){};
-        }
-        return left >> count;
-    }
-
     [[nodiscard]]
     constexpr auto operator==(this UInt192 const&, UInt192 const&) noexcept -> bool = default;
 
