@@ -78,9 +78,6 @@ public:
 
     constexpr auto operator=(UInt128 const&) & noexcept -> UInt128& = default;
 
-    // Some Clang versions miscompile defaulted explicit-object assignment; the integer
-    // assignment overload below is a template, not a special member.
-    /// Assigns an integer, retaining the low 128 bits after sign extension when signed.
     template<details::integer_operand T>
     constexpr auto operator=(this UInt128& self, T const& value) noexcept -> UInt128&
         requires (!::std::same_as<T, UInt128>)
@@ -288,7 +285,7 @@ private:
     friend constexpr auto operator^(L const& left, R const& right) noexcept -> UInt128
         requires (details::mixed_integer_operands<L, R> && ::std::same_as<details::common_integer_t<L, R>, UInt128>)
     {
-        return UInt128{left} ^ UInt128 { right };
+        return UInt128{left} ^ UInt128{right};
     }
 
 #if !defined(__SIZEOF_INT128__)
