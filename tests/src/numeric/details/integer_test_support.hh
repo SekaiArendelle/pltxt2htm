@@ -2,6 +2,7 @@
 
 #include <cstdint>
 
+#include <pltxt2htm/numeric/details/integer_operator_support.hh>
 #include <pltxt2htm/numeric/uint128.hh>
 #include <pltxt2htm/numeric/uint192.hh>
 
@@ -25,8 +26,8 @@ using ::pltxt2htm::numeric::UInt192;
 }
 
 #if defined(__SIZEOF_INT128__)
-__extension__ using NativeUInt128 = unsigned __int128;
-__extension__ using NativeInt128 = __int128;
+using ::pltxt2htm::numeric::details::NativeInt128;
+using ::pltxt2htm::numeric::details::NativeUInt128;
 
 [[nodiscard]] constexpr auto native_128_matches(numeric::UInt128 const actual, NativeUInt128 const expected) noexcept
     -> bool {
