@@ -54,9 +54,9 @@ using common_integer_t =
     ::std::conditional_t<::std::same_as<L, UInt192> || ::std::same_as<R, UInt192>, UInt192, UInt128>;
 
 /// Requires 0 <= count < width and validates before narrowing to unsigned.
-template<integer_operand T>
+template<unsigned width, integer_operand T>
 [[nodiscard]]
-constexpr auto shift_count(T const& count, unsigned const width) noexcept -> unsigned {
+constexpr auto shift_count(T const& count) noexcept -> unsigned {
     if constexpr (signed_integer<T>) {
         pltxt2htm_assert(count >= 0, u8"negative shift count");
     }

@@ -356,7 +356,7 @@ private:
     friend constexpr auto operator<<(L const& self, R const& right) noexcept -> UInt192
         requires (::std::same_as<L, UInt192>)
     {
-        auto const count = details::shift_count(right, 192);
+        auto const count = details::shift_count<192>(right);
         if (count == 0) {
             return self;
         }
@@ -386,7 +386,7 @@ private:
     {
         using promoted = ::pltxt2htm::details::integral_promotion_t<L>;
         constexpr auto width = static_cast<unsigned>(sizeof(promoted) * 8);
-        auto const count = details::shift_count(right, width);
+        auto const count = details::shift_count<width>(right);
         return left << count;
     }
 
@@ -396,7 +396,7 @@ private:
     friend constexpr auto operator>>(L const& self, R const& right) noexcept -> UInt192
         requires (::std::same_as<L, UInt192>)
     {
-        auto const count = details::shift_count(right, 192);
+        auto const count = details::shift_count<192>(right);
         if (count == 0) {
             return self;
         }
@@ -425,7 +425,7 @@ private:
     {
         using promoted = ::pltxt2htm::details::integral_promotion_t<L>;
         constexpr auto width = static_cast<unsigned>(sizeof(promoted) * 8);
-        auto const count = details::shift_count(right, width);
+        auto const count = details::shift_count<width>(right);
         return left >> count;
     }
 
