@@ -245,10 +245,7 @@ TEST_SUITE("numeric_integers") {
         CHECK(low64(product >> 64) == 0xFFFFFFFFFFFFFFFEull);
         CHECK(high64(product >> 127) == 0);
         CHECK(low64(product >> 127) == 1);
-        CHECK(high64(product >> 128) == 0);
-        CHECK(low64(product >> 128) == 0);
-        CHECK_FALSE(static_cast<bool>(product >> 129));
-        CHECK_FALSE(static_cast<bool>(product >> (::std::numeric_limits<unsigned>::max)()));
+        static_assert(((UInt128{1} << 127) >> 127) == 1);
     }
 
     TEST_CASE("uint128-arithmetic") {
@@ -285,12 +282,10 @@ TEST_SUITE("numeric_integers") {
         CHECK(high64(one << 65) == 2);
         CHECK(low64(one << 127) == 0);
         CHECK(high64(one << 127) == 0x8000000000000000ull);
-        CHECK(low64(one << 128) == 0);
-        CHECK(high64(one << 128) == 0);
-        CHECK_FALSE(static_cast<bool>(one << 129));
-        CHECK_FALSE(static_cast<bool>(one << (::std::numeric_limits<unsigned>::max)()));
-        static_assert(!static_cast<bool>(UInt128{1} << 128));
-        static_assert(!static_cast<bool>(UInt128{1} >> 128));
+        CHECK((UInt128{} << 127) == 0);
+        CHECK((UInt128{} >> 127) == 0);
+        static_assert((UInt128{1} << 127) != 0);
+        static_assert((UInt128{1} >> 127) == 0);
     }
 
     TEST_CASE("bitwise-and") {
@@ -390,14 +385,65 @@ TEST_SUITE("numeric_integers") {
         CHECK((make(1) << 65) == make(0, 2));
         CHECK((make(1) << 128) == make(0, 0, 1));
         CHECK((make(1) << 191) == make(0, 0, 0x8000000000000000ull));
-        CHECK((make(1) << 192) == make(0));
+        CHECK((make(0) << 191) == make(0));
 
         CHECK((make(0x8000000000000000ull) >> 63) == make(1));
         CHECK((make(0, 1) >> 64) == make(1));
         CHECK((make(0, 2) >> 65) == make(1));
         CHECK((make(0, 0, 1) >> 128) == make(1));
         CHECK((make(0, 0, 0x8000000000000000ull) >> 191) == make(1));
-        CHECK((make(0, 0, 1) >> 192) == make(0));
+        CHECK((make(0) >> 191) == make(0));
+    }
+
+    TEST_CASE_TEMPLATE("shift-count-types-and-boundaries", T, ::pltxt2htm::numeric::UInt128,
+                       ::pltxt2htm::numeric::UInt192) {
+        using ::pltxt2htm::numeric::UInt128;
+        using ::pltxt2htm::numeric::UInt192;
+
+        constexpr auto last = static_cast<unsigned>(sizeof(T) * 8 - 1);
+        auto const high_bit = T{1} << last;
+        CHECK((T{7} << UInt128{0}) == 7);
+        CHECK((T{7} >> UInt192{0}) == 7);
+        CHECK((T{7} << false) == 7);
+        CHECK((T{7} >> true) == 3);
+        CHECK((~T{} >> static_cast<unsigned char>(last)) == 1);
+        CHECK((~T{} >> ::std::uint64_t{last}) == 1);
+        CHECK((T{} << UInt192{last}) == 0);
+        CHECK((T{} >> UInt128{last}) == 0);
+
+        auto value = ~T{};
+        value >>= UInt128{last};
+        CHECK(value == 1);
+        value <<= UInt192{last};
+        CHECK(value == high_bit);
+        static_assert((~T{} >> T{last}) == 1);
+#if defined(__SIZEOF_INT128__)
+        using ::pltxt2htm_test::numeric_details::NativeInt128;
+        using ::pltxt2htm_test::numeric_details::NativeUInt128;
+        CHECK((~T{} >> NativeInt128{last}) == 1);
+        CHECK((T{1} << NativeUInt128{last}) == high_bit);
+#endif
+    }
+
+    TEST_CASE_TEMPLATE("shift-integral-promotion", T, ::pltxt2htm::numeric::UInt128, ::pltxt2htm::numeric::UInt192) {
+        static_assert(::std::same_as<decltype(static_cast<unsigned char>(1) << T{8}), int>);
+        static_assert(::std::same_as<decltype(static_cast<unsigned char>(128) >> T{8}), int>);
+        static_assert((static_cast<unsigned char>(1) << T{8}) == 256);
+        CHECK((static_cast<unsigned char>(1) << T{8}) == 256);
+        CHECK((static_cast<unsigned char>(128) >> T{8}) == 0);
+        CHECK((-8 >> T{2}) == -2);
+
+        constexpr auto last = ::std::numeric_limits<unsigned>::digits - 1;
+        constexpr auto high_bit = 1u << last;
+        CHECK((1u << T{last}) == high_bit);
+        CHECK((high_bit >> T{last}) == 1u);
+        static_assert((high_bit >> T{last}) == 1u);
+
+        unsigned value = 1;
+        value <<= T{last};
+        CHECK(value == high_bit);
+        value >>= T{last};
+        CHECK(value == 1);
     }
 
     TEST_CASE("add-subtract-compare") {
@@ -559,7 +605,7 @@ TEST_SUITE("numeric_integers") {
             auto const native_left = NativeUInt128{left_low} | (NativeUInt128{left_high} << 64);
             auto const native_right = NativeUInt128{right_low} | (NativeUInt128{right_high} << 64);
             auto const signed_factor = static_cast<::std::int64_t>(right_low);
-            auto const shift = static_cast<unsigned>(right_high % 160);
+            auto const shift = static_cast<unsigned>(right_high % 128);
 
             CHECK(native_128_matches(left + right, native_left + native_right));
             CHECK(native_128_matches(left - right, native_left - native_right));
@@ -567,8 +613,8 @@ TEST_SUITE("numeric_integers") {
             CHECK(native_128_matches(left * right_low, native_left * right_low));
             CHECK(native_128_matches(left * signed_factor, native_left * static_cast<NativeUInt128>(signed_factor)));
             CHECK(native_128_matches(signed_factor * left, native_left * static_cast<NativeUInt128>(signed_factor)));
-            CHECK(native_128_matches(left << shift, shift < 128 ? native_left << shift : NativeUInt128{}));
-            CHECK(native_128_matches(left >> shift, shift < 128 ? native_left >> shift : NativeUInt128{}));
+            CHECK(native_128_matches(left << shift, native_left << shift));
+            CHECK(native_128_matches(left >> shift, native_left >> shift));
         }
     }
 #endif

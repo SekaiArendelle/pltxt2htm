@@ -53,7 +53,7 @@ template<typename L, typename R>
 using common_integer_t =
     ::std::conditional_t<::std::same_as<L, UInt192> || ::std::same_as<R, UInt192>, UInt192, UInt128>;
 
-/// Validates before narrowing, saturating out-of-range counts to the left operand's width.
+/// Requires 0 <= count < width and validates before narrowing to unsigned.
 template<integer_operand T>
 [[nodiscard]]
 constexpr auto shift_count(T const& count, unsigned const width) noexcept -> unsigned {
@@ -61,12 +61,12 @@ constexpr auto shift_count(T const& count, unsigned const width) noexcept -> uns
         pltxt2htm_assert(count >= 0, u8"negative shift count");
     }
     if constexpr (wide_integer<T> || sizeof(T) > sizeof(unsigned)) {
-        if (count >= T{width}) {
-            return width;
-        }
+        pltxt2htm_assert(count < T{width}, u8"shift count must be less than the operand width");
     }
-    auto const narrowed = static_cast<unsigned>(count);
-    return narrowed < width ? narrowed : width;
+    else {
+        pltxt2htm_assert(static_cast<unsigned>(count) < width, u8"shift count must be less than the operand width");
+    }
+    return static_cast<unsigned>(count);
 }
 
 } // namespace details

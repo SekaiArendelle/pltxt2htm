@@ -8,7 +8,8 @@
  *          floating-point rounding mode.
  *
  *          UInt192 models unsigned arithmetic modulo 2^192: the operators wrap on overflow and
- *          shifts discard the bits that leave the type. It is a building block for
+ *          shifts discard the bits that leave the type. Shift counts must be non-negative and
+ *          less than the promoted left operand's width. It is a building block for
  *          exact decimal conversion, not a general-purpose bignum.
  */
 
@@ -349,17 +350,13 @@ private:
         return value * factor;
     }
 
-    /// Shifts left by a non-negative count; counts of 192 or more produce zero.
+    /// Shifts left; requires 0 <= right < 192.
     template<typename L, details::integer_operand R>
     [[nodiscard]]
     friend constexpr auto operator<<(L const& self, R const& right) noexcept -> UInt192
         requires (::std::same_as<L, UInt192>)
     {
         auto const count = details::shift_count(right, 192);
-        pltxt2htm_assert(count <= 192, u8"shift_count result exceeds the operand width");
-        if (count == 192) {
-            return UInt192{};
-        }
         if (count == 0) {
             return self;
         }
@@ -381,6 +378,7 @@ private:
         return UInt192{result[0], result[1], result[2]};
     }
 
+    /// Shifts left; right must be less than the width of the promoted left operand.
     template<details::integer L, typename R>
     [[nodiscard]]
     friend constexpr auto operator<<(L const left, R const& right) noexcept
@@ -389,24 +387,16 @@ private:
         using promoted = ::pltxt2htm::details::integral_promotion_t<L>;
         constexpr auto width = static_cast<unsigned>(sizeof(promoted) * 8);
         auto const count = details::shift_count(right, width);
-        pltxt2htm_assert(count <= width, u8"shift_count result exceeds the operand width");
-        if (count == width) {
-            return promoted{};
-        }
         return left << count;
     }
 
-    /// Logical right shift by a non-negative count; counts of 192 or more produce zero.
+    /// Logical right shift; requires 0 <= right < 192.
     template<typename L, details::integer_operand R>
     [[nodiscard]]
     friend constexpr auto operator>>(L const& self, R const& right) noexcept -> UInt192
         requires (::std::same_as<L, UInt192>)
     {
         auto const count = details::shift_count(right, 192);
-        pltxt2htm_assert(count <= 192, u8"shift_count result exceeds the operand width");
-        if (count == 192) {
-            return UInt192{};
-        }
         if (count == 0) {
             return self;
         }
@@ -427,6 +417,7 @@ private:
         return UInt192{result[0], result[1], result[2]};
     }
 
+    /// Shifts right; right must be less than the width of the promoted left operand.
     template<details::integer L, typename R>
     [[nodiscard]]
     friend constexpr auto operator>>(L const left, R const& right) noexcept
@@ -435,10 +426,6 @@ private:
         using promoted = ::pltxt2htm::details::integral_promotion_t<L>;
         constexpr auto width = static_cast<unsigned>(sizeof(promoted) * 8);
         auto const count = details::shift_count(right, width);
-        pltxt2htm_assert(count <= width, u8"shift_count result exceeds the operand width");
-        if (count == width) {
-            return promoted{};
-        }
         return left >> count;
     }
 

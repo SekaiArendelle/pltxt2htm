@@ -25,8 +25,8 @@ namespace pltxt2htm::numeric {
 /**
  * @brief A 128-bit unsigned integer with unsigned (modulo 2^128) arithmetic.
  * @details Unsigned construction is implicit, signed construction is explicit and sign-extending,
- *          and integer conversions are explicit. Default construction produces zero; non-negative
- *          shifts by 128 bits or more also produce zero, independently of the storage backend.
+ *          and integer conversions are explicit. Default construction produces zero.
+ *          Shift counts must be non-negative and less than the promoted left operand's width.
  */
 class UInt128 {
 #if defined(__SIZEOF_INT128__)
@@ -368,19 +368,15 @@ private:
         return value * factor;
     }
 
-    /// Shifts left by a non-negative count; counts of 128 or more produce zero.
+    /// Shifts left; requires 0 <= right < 128.
     template<typename L, details::integer_operand R>
     [[nodiscard]]
     friend constexpr auto operator<<(L const& self, R const& right) noexcept -> UInt128
         requires (::std::same_as<L, UInt128>)
     {
         auto const count = details::shift_count(right, 128);
-        pltxt2htm_assert(count <= 128, u8"shift_count result exceeds the operand width");
         if (count == 0) {
             return self;
-        }
-        if (count == 128) {
-            return UInt128{};
         }
 #if defined(__SIZEOF_INT128__)
         return UInt128{self.native_value << count};
@@ -392,6 +388,7 @@ private:
 #endif
     }
 
+    /// Shifts left; right must be less than the width of the promoted left operand.
     template<details::integer L, typename R>
     [[nodiscard]]
     friend constexpr auto operator<<(L const left, R const& right) noexcept
@@ -400,26 +397,18 @@ private:
         using promoted = ::pltxt2htm::details::integral_promotion_t<L>;
         constexpr auto width = static_cast<unsigned>(sizeof(promoted) * 8);
         auto const count = details::shift_count(right, width);
-        pltxt2htm_assert(count <= width, u8"shift_count result exceeds the operand width");
-        if (count == width) {
-            return promoted{};
-        }
         return left << count;
     }
 
-    /// Logical right shift by a non-negative count; counts of 128 or more produce zero.
+    /// Logical right shift; requires 0 <= right < 128.
     template<typename L, details::integer_operand R>
     [[nodiscard]]
     friend constexpr auto operator>>(L const& self, R const& right) noexcept -> UInt128
         requires (::std::same_as<L, UInt128>)
     {
         auto const count = details::shift_count(right, 128);
-        pltxt2htm_assert(count <= 128, u8"shift_count result exceeds the operand width");
         if (count == 0) {
             return self;
-        }
-        if (count == 128) {
-            return UInt128{};
         }
 #if defined(__SIZEOF_INT128__)
         return UInt128{self.native_value >> count};
@@ -434,6 +423,7 @@ private:
 #endif
     }
 
+    /// Shifts right; right must be less than the width of the promoted left operand.
     template<details::integer L, typename R>
     [[nodiscard]]
     friend constexpr auto operator>>(L const left, R const& right) noexcept
@@ -442,10 +432,6 @@ private:
         using promoted = ::pltxt2htm::details::integral_promotion_t<L>;
         constexpr auto width = static_cast<unsigned>(sizeof(promoted) * 8);
         auto const count = details::shift_count(right, width);
-        pltxt2htm_assert(count <= width, u8"shift_count result exceeds the operand width");
-        if (count == width) {
-            return promoted{};
-        }
         return left >> count;
     }
 

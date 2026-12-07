@@ -459,36 +459,36 @@ TEST_SUITE("numeric_operators") {
                        ::pltxt2htm::numeric::UInt192) {
         using ::pltxt2htm::numeric::UInt128;
         using ::pltxt2htm::numeric::UInt192;
-        auto const huge = ::std::uint64_t{1} << 32;
-        auto const wide_count = UInt192{1} << 128;
-        CHECK((T{7} << huge) == 0);
-        CHECK((T{7} >> huge) == 0);
-        CHECK((T{7} << UInt128{huge}) == 0);
-        CHECK((T{7} >> wide_count) == 0);
+        constexpr auto last = static_cast<unsigned>(sizeof(T) * 8 - 1);
+        auto const high_bit = T{1} << last;
         CHECK((T{7} << T{3}) == 56);
         CHECK((T{56} >> UInt192{3}) == 7);
+        CHECK((T{7} << UInt128{0}) == 7);
+        CHECK((T{7} >> UInt192{0}) == 7);
         CHECK((T{7} << false) == 7);
         CHECK((T{7} << true) == 14);
-        CHECK((T{7} << static_cast<unsigned char>(192)) == 0);
-        CHECK((T{7} << sizeof(T) * 8) == 0);
+        CHECK((T{1} << static_cast<unsigned char>(last)) == high_bit);
+        CHECK((high_bit >> ::std::uint64_t{last}) == 1);
+        CHECK((high_bit >> UInt128{last}) == 1);
+        CHECK((high_bit >> UInt192{last}) == 1);
         CHECK((1u << T{3}) == 8u);
         CHECK((64u >> T{3}) == 8u);
-        CHECK((1u << T{32}) == 0u);
-        CHECK((1u >> wide_count) == 0u);
+        constexpr auto unsigned_last = ::std::numeric_limits<unsigned>::digits - 1;
+        CHECK((1u << T{unsigned_last}) == (1u << unsigned_last));
+        CHECK(((1u << unsigned_last) >> T{unsigned_last}) == 1u);
         CHECK((static_cast<unsigned char>(1) << T{8}) == 256);
         CHECK((-8 >> T{2}) == -2);
-        auto value = T{7};
-        value <<= huge;
-        CHECK(value == 0);
-        value = 7;
-        value >>= wide_count;
-        CHECK(value == 0);
-        static_assert((T{7} << (::std::uint64_t{1} << 32)) == 0);
+        auto value = T{1};
+        value <<= UInt192{last};
+        CHECK(value == high_bit);
+        value >>= UInt128{last};
+        CHECK(value == 1);
+        static_assert(((T{1} << ::std::uint64_t{last}) >> T{last}) == 1);
         static_assert((1u << T{3}) == 8u);
 #if defined(__SIZEOF_INT128__)
-        auto const native_huge = ::pltxt2htm::numeric::details::NativeUInt128{1} << 100;
-        CHECK((T{7} << native_huge) == 0);
-        CHECK((T{7} >> native_huge) == 0);
+        using ::pltxt2htm::numeric::details::NativeUInt128;
+        CHECK((T{1} << NativeUInt128{last}) == high_bit);
+        CHECK((high_bit >> NativeUInt128{last}) == 1);
 #endif
     }
 
@@ -534,8 +534,8 @@ TEST_SUITE("numeric_operators") {
         CHECK(value == 12);
         value -= bit128 + 13;
         CHECK(value == ~UInt128{});
-        value <<= UInt192{128};
-        CHECK(value == 0);
+        value <<= UInt192{127};
+        CHECK(value == (UInt128{1} << 127));
         auto wide = UInt192{value};
         wide = UInt128{1} << 127;
         wide += UInt128{1} << 127;
@@ -562,8 +562,8 @@ TEST_SUITE("numeric_operators") {
         narrow <<= UInt128{2};
         narrow >>= UInt192{1};
         CHECK(narrow == 24);
-        narrow >>= bit128;
-        CHECK(narrow == 0);
+        narrow >>= bit128 >> 128;
+        CHECK(narrow == 12);
         int signed_value = 7;
         signed_value += UInt128{-9};
         CHECK(signed_value == -2);
@@ -739,13 +739,13 @@ TEST_SUITE("numeric_operators") {
             value = left;
             value ^= right;
             CHECK(matches128(value, native_left ^ native_right));
-            auto const count = static_cast<unsigned>(right_low % 160);
+            auto const count = static_cast<unsigned>(right_low % 128);
             value = left;
-            value <<= right_low % 160;
-            CHECK(matches128(value, count < 128 ? native_left << count : NativeUInt128{}));
+            value <<= right_low % 128;
+            CHECK(matches128(value, native_left << count));
             value = left;
             value >>= make128(count);
-            CHECK(matches128(value, count < 128 ? native_left >> count : NativeUInt128{}));
+            CHECK(matches128(value, native_left >> count));
 
             // Exercise every quotient limb against a divisor that is small enough for a large quotient.
             auto const narrow_divisor = (right_low & 0x7fffffffffffffffull) | 1u;
