@@ -62,6 +62,12 @@ class UInt192 {
 public:
     constexpr UInt192() noexcept = default;
 
+    constexpr UInt192(UInt192 const&) noexcept = default;
+
+    constexpr ~UInt192() noexcept = default;
+
+    constexpr auto operator=(UInt192 const&) & noexcept -> UInt192& = default;
+
     // Keep copy/move implicit and trivial, as in UInt128.
     template<details::integer_operand T>
     constexpr auto operator=(this UInt192& self, T const& value) noexcept -> UInt192&
