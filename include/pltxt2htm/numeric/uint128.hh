@@ -15,6 +15,7 @@
 #include <cstddef>
 #include <cstdint>
 
+#include "../details/concepts.hh"
 #include "details/integer_operator_support.hh"
 #include "../details/macros/push_contracts.hh"
 #include "../details/macros/push_features.hh"
@@ -395,9 +396,11 @@ private:
     friend constexpr auto operator<<(L const left, R const& right) noexcept
         requires (::std::same_as<R, UInt128>)
     {
-        auto const count = details::shift_count(right, static_cast<unsigned>(sizeof(decltype(+left)) * 8));
-        if (count >= sizeof(decltype(+left)) * 8) {
-            return decltype(+left){};
+        using promoted = ::pltxt2htm::details::integral_promotion_t<L>;
+        constexpr auto width = static_cast<unsigned>(sizeof(promoted) * 8);
+        auto const count = details::shift_count(right, width);
+        if (count >= width) {
+            return promoted{};
         }
         return left << count;
     }
@@ -433,9 +436,11 @@ private:
     friend constexpr auto operator>>(L const left, R const& right) noexcept
         requires (::std::same_as<R, UInt128>)
     {
-        auto const count = details::shift_count(right, static_cast<unsigned>(sizeof(decltype(+left)) * 8));
-        if (count >= sizeof(decltype(+left)) * 8) {
-            return decltype(+left){};
+        using promoted = ::pltxt2htm::details::integral_promotion_t<L>;
+        constexpr auto width = static_cast<unsigned>(sizeof(promoted) * 8);
+        auto const count = details::shift_count(right, width);
+        if (count >= width) {
+            return promoted{};
         }
         return left >> count;
     }

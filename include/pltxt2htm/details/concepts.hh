@@ -1,6 +1,6 @@
 /**
  * @file concepts.hh
- * @brief Shared concepts for pltxt2htm implementation details.
+ * @brief Shared concepts and type traits for pltxt2htm implementation details.
  */
 
 #pragma once
@@ -9,10 +9,19 @@
 #include <ranges>
 #include <iterator>
 #include <type_traits>
+#include <utility>
 
 #include "macros/push_features.hh"
 
 namespace pltxt2htm::details {
+
+/**
+ * @brief Type of an integer operand after the built-in integral promotions.
+ * @details T must be an integer type, optionally cv/ref-qualified. Native extended
+ * integer types are supported even when std::integral does not recognize them.
+ */
+template<typename T>
+using integral_promotion_t = decltype(+::std::declval<T>());
 
 template<typename T>
 concept is_char_type = ::std::same_as<T, char> || ::std::same_as<T, wchar_t> || ::std::same_as<T, char8_t> ||
