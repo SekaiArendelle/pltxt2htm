@@ -99,18 +99,71 @@ TEST_SUITE("copy_assignment") {
         CHECK(assigned == original);
     }
 
-    // Assign a CodeFence including its optional language.
+    // Assign a highlighted markdown code fence.
     TEST_CASE("assign-code-fence") {
-        auto const original =
-            ::pltxt2htm::CodeFence(::pltxt2htm::Ast{::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::Text>(u8'c')},
-                                   ::pltxt2htm::container::Optional<::pltxt2htm::container::U8String>(
-                                       ::pltxt2htm::container::U8String{u8"cpp"}));
-        auto assigned =
-            ::pltxt2htm::CodeFence(::pltxt2htm::Ast{::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::Text>(u8'd')},
-                                   ::pltxt2htm::container::Optional<::pltxt2htm::container::U8String>(
-                                       ::pltxt2htm::container::U8String{u8"rust"}));
+        ::pltxt2htm::HighlightedCodeAst original_ast{};
+        ::pltxt2htm::container::U8String original_text{u8"c"};
+        original_ast.append(original_text, ::pltxt2htm::CodeHighlightKind::plain);
+        auto const original = ::pltxt2htm::CodeFence(::std::move(original_ast));
+
+        ::pltxt2htm::HighlightedCodeAst assigned_ast{};
+        ::pltxt2htm::container::U8String assigned_text{u8"d"};
+        assigned_ast.append(assigned_text, ::pltxt2htm::CodeHighlightKind::plain);
+        auto assigned = ::pltxt2htm::CodeFence(::std::move(assigned_ast));
+
         assigned = original;
         CHECK(assigned == original);
+    }
+
+    TEST_CASE("assign-code-fence-across-highlighted-and-rendered-kinds") {
+        ::pltxt2htm::RenderedCodeAst rendered_ast{};
+        auto const style_index =
+            rendered_ast.add_style(::pltxt2htm::container::U8String{u8"#cf222e"},
+                                   ::pltxt2htm::FontSize{12.5, ::pltxt2htm::Unit::px}, ::pltxt2htm::container::nullopt);
+        rendered_ast.append_style_begin(style_index);
+        rendered_ast.append_text(u8"rendered code whose owned source must survive assignment");
+        rendered_ast.append_entity_reference(u8"amp");
+        rendered_ast.append_style_end();
+        auto const rendered = ::pltxt2htm::CodeFence(::std::move(rendered_ast));
+
+        ::pltxt2htm::HighlightedCodeAst highlighted_ast{};
+        highlighted_ast.append(u8"int", ::pltxt2htm::CodeHighlightKind::keyword);
+        auto const highlighted = ::pltxt2htm::CodeFence(::std::move(highlighted_ast));
+        auto assigned = highlighted;
+
+        SUBCASE("copy-assignment") {
+            {
+                auto original = rendered;
+                assigned = original;
+                original.get_rendered_ast().append_text(u8"changed");
+                CHECK_FALSE(assigned == original);
+            }
+            REQUIRE(assigned.get_kind() == ::pltxt2htm::CodeFenceKind::rendered);
+            CHECK(assigned == rendered);
+
+            {
+                auto const original = highlighted;
+                assigned = original;
+            }
+            REQUIRE(assigned.get_kind() == ::pltxt2htm::CodeFenceKind::highlighted);
+            CHECK(assigned == highlighted);
+        }
+
+        SUBCASE("move-assignment") {
+            {
+                auto original = rendered;
+                assigned = ::std::move(original);
+            }
+            REQUIRE(assigned.get_kind() == ::pltxt2htm::CodeFenceKind::rendered);
+            CHECK(assigned == rendered);
+
+            {
+                auto original = highlighted;
+                assigned = ::std::move(original);
+            }
+            REQUIRE(assigned.get_kind() == ::pltxt2htm::CodeFenceKind::highlighted);
+            CHECK(assigned == highlighted);
+        }
     }
 
     // Assign a URL value.
