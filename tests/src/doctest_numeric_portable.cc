@@ -5,12 +5,10 @@
 #include <pltxt2htm/details/panic.hh>
 
 #if defined(__SIZEOF_INT128__)
-    // Retain an independent native arithmetic oracle while selecting portable library storage.
-    #define PLTXT2HTM_TEST_NATIVE128_ORACLE
     #undef __SIZEOF_INT128__
 #endif
 
-#include "format/numeric_operators.hh"
+#include "numeric/numeric.hh"
 
 int main(int argc, char** argv) {
     doctest::Context context;
