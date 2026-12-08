@@ -119,20 +119,7 @@ After code changes, run the affected tests. Iterate with the relevant Pixi task 
 
 ### Running tests
 
-Run the Clang or GCC test suite with Pixi from the repository root:
-
-```sh
-pixi run -e clang test-clang
-pixi run -e gcc test-gcc
-```
-
-Use `gcc` on Linux/Windows or `clang` on all platforms.
-
-For custom compilers or CMake options, configure `tests/` directly; see [tests/README.md](./tests/README.md).
-
-Append a sanitizer name, e.g. `pixi run -e clang test-clang address` (or `pixi run -e gcc test-gcc address`). `undefined` and `memory` are also accepted where supported.
-
-Coverage: use the [GCC coverage container](./tests/docker/codecov/README.md), or configure GCC with `-DPLTXT2HTM_ENABLE_COVERAGE=ON` and capture with lcov + genhtml.
+See [tests/README.md](./tests/README.md) for test commands, platform support, sanitizers, CMake options, and coverage instructions.
 
 ### Static analysis
 
