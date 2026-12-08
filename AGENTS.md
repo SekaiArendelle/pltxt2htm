@@ -54,12 +54,11 @@ Each sub-project builds independently with CMake; see its `README.md`.
 
 ## Workflow
 
-1. **Locate** – Read the relevant sub-project README.
-2. **Code** – Follow [Coding conventions](#coding-conventions).
-3. **Format** – Follow the [Code formatting](./scripts/README.md#code-formatting) instructions.
-4. **Test** – Run the tests for the module you touched, then the full suite.
-5. **Review** – For substantive code changes, follow [Independent read-only review](#independent-read-only-review).
-6. **Submit** – Follow the git-write restriction above; provide a patch or approach sketch (see [CONTRIBUTING.md](./CONTRIBUTING.md)).
+1. **Code** – Follow [Coding conventions](#coding-conventions).
+2. **Format** – Follow the [Code formatting](./scripts/README.md#code-formatting) instructions.
+3. **Test** – Run the tests for the module you touched, then the full suite.
+4. **Review** – For substantive code changes, follow [Independent read-only review](#independent-read-only-review).
+5. **Submit** – Follow the git-write restriction above; provide a patch or approach sketch (see [CONTRIBUTING.md](./CONTRIBUTING.md)).
 
 ## Commit messages
 
