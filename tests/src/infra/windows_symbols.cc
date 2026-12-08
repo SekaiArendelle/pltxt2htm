@@ -166,6 +166,8 @@ using ExpectedPeekMessageW = win32::Bool(WINAPI*)(win32::Msg*, win32::WindowHand
 using ExpectedTranslateMessage = win32::Bool(WINAPI*)(win32::Msg const*) noexcept;
 using ExpectedDispatchMessageW = win32::LongPtr(WINAPI*)(win32::Msg const*) noexcept;
 using ExpectedPostQuitMessage = void(WINAPI*)(int) noexcept;
+using ExpectedPostMessageW = win32::Bool(WINAPI*)(win32::WindowHandle, win32::Uint, win32::UintPtr,
+                                                  win32::LongPtr) noexcept;
 using ExpectedGetClientRect = win32::Bool(WINAPI*)(win32::WindowHandle, win32::Rect*) noexcept;
 using ExpectedInvalidateRect = win32::Bool(WINAPI*)(win32::WindowHandle, win32::Rect const*, win32::Bool) noexcept;
 using ExpectedBeginPaint = win32::DeviceContextHandle(WINAPI*)(win32::WindowHandle, win32::PaintStruct*) noexcept;
@@ -194,6 +196,7 @@ static_assert(::std::is_same_v<decltype(&win32::PeekMessageW), ExpectedPeekMessa
 static_assert(::std::is_same_v<decltype(&win32::TranslateMessage), ExpectedTranslateMessage>);
 static_assert(::std::is_same_v<decltype(&win32::DispatchMessageW), ExpectedDispatchMessageW>);
 static_assert(::std::is_same_v<decltype(&win32::PostQuitMessage), ExpectedPostQuitMessage>);
+static_assert(::std::is_same_v<decltype(&win32::PostMessageW), ExpectedPostMessageW>);
 static_assert(::std::is_same_v<decltype(&win32::GetClientRect), ExpectedGetClientRect>);
 static_assert(::std::is_same_v<decltype(&win32::InvalidateRect), ExpectedInvalidateRect>);
 static_assert(::std::is_same_v<decltype(&win32::BeginPaint), ExpectedBeginPaint>);
@@ -587,6 +590,7 @@ auto* volatile peek_message_reference = &win32::PeekMessageW;
 auto* volatile translate_message_reference = &win32::TranslateMessage;
 auto* volatile dispatch_message_reference = &win32::DispatchMessageW;
 auto* volatile post_quit_message_reference = &win32::PostQuitMessage;
+auto* volatile post_message_reference = &win32::PostMessageW;
 auto* volatile get_client_rect_reference = &win32::GetClientRect;
 auto* volatile invalidate_rect_reference = &win32::InvalidateRect;
 auto* volatile begin_paint_reference = &win32::BeginPaint;
