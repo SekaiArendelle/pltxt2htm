@@ -19,7 +19,7 @@
 
 #include "../../details/concepts.hh"
 #include "../../details/literal_string.hh"
-#include "../../details/inplace_string.hh"
+#include "../inplace_vector.hh"
 
 #include "../../details/macros/push_macro_hygiene.hh"
 
