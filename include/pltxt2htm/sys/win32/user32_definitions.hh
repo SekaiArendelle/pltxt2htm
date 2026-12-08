@@ -29,6 +29,10 @@ using LongPtr = long;
 using UintPtr = ::std::uintptr_t;
 #endif
 
+// User32 structures use the Windows default packing even when an including
+// translation unit has selected a tighter packing for unrelated declarations.
+#pragma pack(push, 8)
+
 struct Point {
     Long x;
     Long y;
@@ -75,6 +79,8 @@ struct WindowClassExW {
     wchar_t const* class_name;
     IconHandle small_icon;
 };
+
+#pragma pack(pop)
 
 } // namespace pltxt2htm::sys_win32
 
