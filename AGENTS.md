@@ -159,6 +159,4 @@ docker run -d --name pltxt2htm-dev -v .:/pltxt2htm pltxt2htm
 docker exec -it pltxt2htm-dev bash
 ```
 
-The mounted source directory shares edits with the host.
-
 Each sub-project builds independently with CMake; see its `README.md`.
