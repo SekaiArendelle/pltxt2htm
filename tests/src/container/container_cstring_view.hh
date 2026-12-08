@@ -11,7 +11,7 @@
 
 #include <pltxt2htm/container/cstring_view.hh>
 #include <pltxt2htm/container/string.hh>
-#include <pltxt2htm/details/inplace_string.hh>
+#include <pltxt2htm/container/inplace_vector.hh>
 #include <pltxt2htm/details/literal_string.hh>
 
 #include <doctest_config.hh>

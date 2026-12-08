@@ -6,7 +6,7 @@
 #include <type_traits>
 #include <utility>
 
-#include <pltxt2htm/details/inplace_string.hh>
+#include <pltxt2htm/container/inplace_vector.hh>
 
 #include <doctest_config.hh>
 
