@@ -86,7 +86,6 @@ private:
         abi::sys::ModuleHandle instance{};
         wchar_t class_name[64]{};
         DispatchNode* next{};
-        bool quit_enabled{};
     };
 
     struct ThreadState {
@@ -128,10 +127,10 @@ private:
         if (thread.depth != 0 || thread.quit_pending == false) {
             return;
         }
-        for (auto current = thread.first; current != nullptr; current = current->next) {
-            if (current->quit_enabled) {
-                return;
-            }
+        // Every node still in the active list owns a live or in-progress
+        // User32 window, so do not post until the list is empty.
+        if (thread.first != nullptr) {
+            return;
         }
         auto const marker = reinterpret_cast<abi::sys::UintPtr>(::std::addressof(thread));
         if (abi::sys::PostMessageW(nullptr, internal_message, marker, 0) != 0) {
@@ -208,10 +207,10 @@ private:
         }
         *link = node.next;
         auto const owner = node.owner;
+        auto const had_window = node.handle != nullptr;
         node.owner = nullptr;
         node.handle = nullptr;
-        thread.quit_pending = thread.quit_pending || node.quit_enabled;
-        node.quit_enabled = false;
+        thread.quit_pending = thread.quit_pending || had_window;
         node.next = thread.retired;
         thread.retired = ::std::addressof(node);
         if (owner != nullptr) {
@@ -455,7 +454,6 @@ public:
             return self.error.code;
         }
         self.ready = true;
-        self.dispatch->quit_enabled = true;
         return abi::ok;
     }
 
@@ -530,14 +528,7 @@ public:
             }
             auto const marker = reinterpret_cast<abi::sys::UintPtr>(::std::addressof(thread));
             if (message.message == internal_message && message.w_param == marker) {
-                auto has_active_host = false;
-                for (auto current = thread.first; current != nullptr; current = current->next) {
-                    if (current->quit_enabled) {
-                        has_active_host = true;
-                        break;
-                    }
-                }
-                if (has_active_host) {
+                if (thread.first != nullptr) {
                     continue;
                 }
                 if (abi::sys::PeekMessageW(::std::addressof(message), nullptr, 0x0012u, 0x0012u, 1u) != 0) {
