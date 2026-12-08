@@ -2314,6 +2314,12 @@ LIBRARIES = (
             Symbol("TranslateMessage", "Bool", ("Msg const*",), nodiscard=True),
             Symbol("DispatchMessageW", "LongPtr", ("Msg const*",), nodiscard=True),
             Symbol("PostQuitMessage", "void", ("int",), nodiscard=False),
+            Symbol(
+                "PostMessageW",
+                "Bool",
+                ("WindowHandle", "Uint", "UintPtr", "LongPtr"),
+                nodiscard=True,
+            ),
             Symbol("GetClientRect", "Bool", ("WindowHandle", "Rect*"), nodiscard=True),
             Symbol(
                 "InvalidateRect",

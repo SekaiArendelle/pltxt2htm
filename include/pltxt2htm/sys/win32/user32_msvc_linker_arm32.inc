@@ -13,6 +13,7 @@
 #pragma comment(linker, "/alternatename:__imp_?TranslateMessage@sys_win32@pltxt2htm@@YAHPBUMsg@12@@Z=__imp_TranslateMessage")
 #pragma comment(linker, "/alternatename:__imp_?DispatchMessageW@sys_win32@pltxt2htm@@YAJPBUMsg@12@@Z=__imp_DispatchMessageW")
 #pragma comment(linker, "/alternatename:__imp_?PostQuitMessage@sys_win32@pltxt2htm@@YAXH@Z=__imp_PostQuitMessage")
+#pragma comment(linker, "/alternatename:__imp_?PostMessageW@sys_win32@pltxt2htm@@YAHPAUWindowTag@12@IIJ@Z=__imp_PostMessageW")
 #pragma comment(linker, "/alternatename:__imp_?GetClientRect@sys_win32@pltxt2htm@@YAHPAUWindowTag@12@PAURect@12@@Z=__imp_GetClientRect")
 #pragma comment(linker, "/alternatename:__imp_?InvalidateRect@sys_win32@pltxt2htm@@YAHPAUWindowTag@12@PBURect@12@H@Z=__imp_InvalidateRect")
 #pragma comment(linker, "/alternatename:__imp_?BeginPaint@sys_win32@pltxt2htm@@YAPAUDeviceContextTag@12@PAUWindowTag@12@PAUPaintStruct@12@@Z=__imp_BeginPaint")

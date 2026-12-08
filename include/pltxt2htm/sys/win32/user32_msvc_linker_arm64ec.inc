@@ -25,6 +25,8 @@
 #pragma comment(linker, "/alternatename:__imp_aux_?DispatchMessageW@sys_win32@pltxt2htm@@YA_JPEBUMsg@12@@Z=__imp_aux_DispatchMessageW")
 #pragma comment(linker, "/alternatename:__imp_?PostQuitMessage@sys_win32@pltxt2htm@@YAXH@Z=__imp_PostQuitMessage")
 #pragma comment(linker, "/alternatename:__imp_aux_?PostQuitMessage@sys_win32@pltxt2htm@@YAXH@Z=__imp_aux_PostQuitMessage")
+#pragma comment(linker, "/alternatename:__imp_?PostMessageW@sys_win32@pltxt2htm@@YAHPEAUWindowTag@12@I_K_J@Z=__imp_PostMessageW")
+#pragma comment(linker, "/alternatename:__imp_aux_?PostMessageW@sys_win32@pltxt2htm@@YAHPEAUWindowTag@12@I_K_J@Z=__imp_aux_PostMessageW")
 #pragma comment(linker, "/alternatename:__imp_?GetClientRect@sys_win32@pltxt2htm@@YAHPEAUWindowTag@12@PEAURect@12@@Z=__imp_GetClientRect")
 #pragma comment(linker, "/alternatename:__imp_aux_?GetClientRect@sys_win32@pltxt2htm@@YAHPEAUWindowTag@12@PEAURect@12@@Z=__imp_aux_GetClientRect")
 #pragma comment(linker, "/alternatename:__imp_?InvalidateRect@sys_win32@pltxt2htm@@YAHPEAUWindowTag@12@PEBURect@12@H@Z=__imp_InvalidateRect")

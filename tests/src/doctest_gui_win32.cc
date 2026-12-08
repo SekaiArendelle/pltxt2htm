@@ -34,6 +34,25 @@ void dispatch(win::Window& host, win::abi::Uint message, win::abi::sys::UintPtr 
     [[maybe_unused]] auto const result = win::abi::sys::DispatchMessageW(::std::addressof(event));
 }
 
+using HookProcedure = win::abi::sys::LongPtr(PLTXT2HTM_DETAIL_STDCALL*)(int, win::abi::sys::UintPtr,
+                                                                        win::abi::sys::LongPtr);
+
+extern "C" __declspec(dllimport) void* PLTXT2HTM_DETAIL_STDCALL SetWindowsHookExW(int, HookProcedure, void*,
+                                                                                  unsigned long) noexcept;
+extern "C" __declspec(dllimport) int PLTXT2HTM_DETAIL_STDCALL UnhookWindowsHookEx(void*) noexcept;
+extern "C" __declspec(dllimport) unsigned long PLTXT2HTM_DETAIL_STDCALL GetCurrentThreadId() noexcept;
+
+unsigned reject_destroy{};
+
+win::abi::sys::LongPtr PLTXT2HTM_DETAIL_STDCALL reject_destroy_hook(int code, win::abi::sys::UintPtr,
+                                                                    win::abi::sys::LongPtr) noexcept {
+    if (code == 4 && reject_destroy != 0) {
+        --reject_destroy;
+        return 1;
+    }
+    return 0;
+}
+
 } // namespace
 
 extern "C" int PLTXT2HTM_DETAIL_STDCALL wWinMain(win::abi::sys::ModuleHandle instance, win::abi::sys::ModuleHandle,
@@ -77,17 +96,68 @@ extern "C" int PLTXT2HTM_DETAIL_STDCALL wWinMain(win::abi::sys::ModuleHandle ins
         probe.client.width != client.right * 96.0 / dpi || probe.client.height != client.bottom * 96.0 / dpi) {
         return 5;
     }
-    if (first.close() == false) {
+    auto hook = SetWindowsHookExW(5, reject_destroy_hook, nullptr, GetCurrentThreadId());
+    if (hook == nullptr) {
         return 6;
+    }
+    reject_destroy = 1;
+    if (first.close() || first.handle() == nullptr) {
+        UnhookWindowsHookEx(hook);
+        return 7;
+    }
+    if (UnhookWindowsHookEx(hook) == 0 || first.close() == false || first.handle() != nullptr) {
+        return 8;
     }
     auto message = win::abi::sys::Msg{};
     if (win::abi::sys::PeekMessageW(::std::addressof(message), nullptr, 0x0012u, 0x0012u, 1u) != 0) {
-        return 7; // Closing one of two hosts must not post WM_QUIT.
+        return 9; // Closing one of two hosts must not post WM_QUIT.
+    }
+
+    auto orphan_handle = win::abi::sys::WindowHandle{};
+    auto orphan_hook = static_cast<void*>(nullptr);
+    {
+        auto orphan = win::Window{};
+        if (win::abi::failed(orphan.create(instance, nullptr))) {
+            return 10;
+        }
+        orphan_hook = SetWindowsHookExW(5, reject_destroy_hook, nullptr, GetCurrentThreadId());
+        if (orphan_hook == nullptr) {
+            return 11;
+        }
+        reject_destroy = 2;
+        orphan_handle = orphan.handle();
+        if (orphan.close() || orphan.handle() != orphan_handle) {
+            return 12;
+        }
+    }
+    if (UnhookWindowsHookEx(orphan_hook) == 0) {
+        return 13;
+    }
+    if (win::abi::sys::DestroyWindow(orphan_handle) == 0) {
+        return 14;
     }
     if (second.close() == false) {
-        return 8;
+        return 15;
     }
-    return second.run(); // The last host posts WM_QUIT; GetMessage must terminate.
+    win::abi::sys::PostQuitMessage(21);
+    if (second.run() != 21) {
+        return 16; // Preserve caller WM_QUIT when no host remains active.
+    }
+
+    auto transient = win::Window{};
+    if (win::abi::failed(transient.create(instance, nullptr)) || transient.close() == false) {
+        return 17;
+    }
+    auto transient_again = win::Window{};
+    if (win::abi::failed(transient_again.create(instance, nullptr)) || transient_again.close() == false) {
+        return 18;
+    }
+    auto replacement = win::Window{};
+    if (win::abi::failed(replacement.create(instance, nullptr))) {
+        return 19;
+    }
+    win::abi::sys::PostQuitMessage(23);
+    return replacement.run() == 23 ? 0 : 20; // Preserve caller WM_QUIT after queued internal messages.
 }
 
         #include <pltxt2htm/sys/pop_macro.hh>
