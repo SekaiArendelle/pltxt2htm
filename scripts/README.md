@@ -48,7 +48,7 @@ pixi run -e scripts windows-symbols
 pixi run -e scripts windows-symbols-check
 ```
 
-For a quick check of one DLL, pass `--library kernel32` (or `ntdll` / `dbghelp` / `user32`); the default checks every library:
+For a quick check of one DLL, pass `--library kernel32` (or `ntdll` / `dbghelp` / `user32` / `d2d1` / `dwrite`); the default checks every library:
 
 ```sh
 pixi run -e scripts python scripts/gen_windows_symbols.py --library kernel32 --check

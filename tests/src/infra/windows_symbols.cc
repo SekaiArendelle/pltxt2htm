@@ -1,8 +1,11 @@
 #if defined(_WIN32)
     #include <windows.h>
+    #include <d2d1.h>
+    #include <dwrite.h>
     #include <dbghelp.h>
     #include <winternl.h>
     #include <cstddef>
+    #include <memory>
     #include <type_traits>
 
     #define PLTXT2HTM_DETAIL_DLLIMPORT 11
@@ -12,6 +15,8 @@
     #define PLTXT2HTM_DETAIL_CDECL_ASM_NAME 15
 
     #include <pltxt2htm/sys/nt/ntdll.hh>
+    #include <pltxt2htm/sys/win32/d2d1.hh>
+    #include <pltxt2htm/sys/win32/dwrite.hh>
     #include <pltxt2htm/sys/win32/dbghelp.hh>
     #include <pltxt2htm/sys/win32/kernel32.hh>
     #include <pltxt2htm/sys/win32/user32.hh>
@@ -168,6 +173,14 @@ using ExpectedEndPaint = win32::Bool(WINAPI*)(win32::WindowHandle, win32::PaintS
 using ExpectedGetDpiForWindow = win32::Uint(WINAPI*)(win32::WindowHandle) noexcept;
 using ExpectedAdjustWindowRectExForDpi = win32::Bool(WINAPI*)(win32::Rect*, win32::Dword, win32::Bool, win32::Dword,
                                                               win32::Uint) noexcept;
+
+using ExpectedD2d1CreateFactory = HRESULT(WINAPI*)(win32::D2d1FactoryType, win32::Guid const&,
+                                                   win32::D2d1FactoryOptions const*, void**) noexcept;
+using ExpectedDwriteCreateFactory = HRESULT(WINAPI*)(win32::DwriteFactoryType, win32::Guid const&,
+                                                     win32::Unknown**) noexcept;
+
+static_assert(::std::is_same_v<decltype(&win32::D2D1CreateFactory), ExpectedD2d1CreateFactory>);
+static_assert(::std::is_same_v<decltype(&win32::DWriteCreateFactory), ExpectedDwriteCreateFactory>);
 
 static_assert(::std::is_same_v<decltype(&win32::RegisterClassExW), ExpectedRegisterClassExW>);
 static_assert(::std::is_same_v<decltype(&win32::UnregisterClassW), ExpectedUnregisterClassW>);
@@ -337,6 +350,43 @@ static_assert(nt::FileInformationClass::FileBasicInformation == static_cast<nt::
 static_assert(sizeof(nt::PsCreateInfo) >= sizeof(::std::size_t));
 static_assert(offsetof(nt::PsCreateInfo, state_union) > offsetof(nt::PsCreateInfo, state));
 
+static_assert(::std::is_same_v<win32::Hresult, HRESULT>);
+static_assert(sizeof(win32::Guid) == sizeof(GUID));
+static_assert(alignof(win32::Guid) == alignof(GUID));
+static_assert(::std::is_aggregate_v<win32::Guid>);
+static_assert(::std::is_standard_layout_v<win32::Guid>);
+static_assert(::std::is_trivially_copyable_v<win32::Guid>);
+static_assert(::std::is_layout_compatible_v<win32::Guid, GUID>);
+static_assert(offsetof(win32::Guid, data1) == offsetof(GUID, Data1));
+static_assert(offsetof(win32::Guid, data2) == offsetof(GUID, Data2));
+static_assert(offsetof(win32::Guid, data3) == offsetof(GUID, Data3));
+static_assert(offsetof(win32::Guid, data4) == offsetof(GUID, Data4));
+static_assert(::std::is_same_v<decltype(win32::Guid::data1), decltype(GUID::Data1)>);
+static_assert(::std::is_same_v<decltype(win32::Guid::data2), decltype(GUID::Data2)>);
+static_assert(::std::is_same_v<decltype(win32::Guid::data3), decltype(GUID::Data3)>);
+static_assert(::std::is_same_v<decltype(win32::Guid::data4), decltype(GUID::Data4)>);
+static_assert(sizeof(win32::D2d1FactoryType) == sizeof(D2D1_FACTORY_TYPE));
+static_assert(alignof(win32::D2d1FactoryType) == alignof(D2D1_FACTORY_TYPE));
+static_assert(static_cast<win32::Uint>(win32::D2d1FactoryType::SingleThreaded) == D2D1_FACTORY_TYPE_SINGLE_THREADED);
+static_assert(static_cast<win32::Uint>(win32::D2d1FactoryType::MultiThreaded) == D2D1_FACTORY_TYPE_MULTI_THREADED);
+static_assert(sizeof(win32::D2d1DebugLevel) == sizeof(D2D1_DEBUG_LEVEL));
+static_assert(alignof(win32::D2d1DebugLevel) == alignof(D2D1_DEBUG_LEVEL));
+static_assert(static_cast<win32::Uint>(win32::D2d1DebugLevel::None) == D2D1_DEBUG_LEVEL_NONE);
+static_assert(static_cast<win32::Uint>(win32::D2d1DebugLevel::Error) == D2D1_DEBUG_LEVEL_ERROR);
+static_assert(static_cast<win32::Uint>(win32::D2d1DebugLevel::Warning) == D2D1_DEBUG_LEVEL_WARNING);
+static_assert(static_cast<win32::Uint>(win32::D2d1DebugLevel::Information) == D2D1_DEBUG_LEVEL_INFORMATION);
+static_assert(sizeof(win32::D2d1FactoryOptions) == sizeof(D2D1_FACTORY_OPTIONS));
+static_assert(alignof(win32::D2d1FactoryOptions) == alignof(D2D1_FACTORY_OPTIONS));
+static_assert(::std::is_aggregate_v<win32::D2d1FactoryOptions>);
+static_assert(::std::is_standard_layout_v<win32::D2d1FactoryOptions>);
+static_assert(::std::is_trivially_copyable_v<win32::D2d1FactoryOptions>);
+static_assert(offsetof(win32::D2d1FactoryOptions, debug_level) == offsetof(D2D1_FACTORY_OPTIONS, debugLevel));
+static_assert(::std::is_same_v<decltype(win32::D2d1FactoryOptions::debug_level), win32::D2d1DebugLevel>);
+static_assert(sizeof(win32::DwriteFactoryType) == sizeof(DWRITE_FACTORY_TYPE));
+static_assert(alignof(win32::DwriteFactoryType) == alignof(DWRITE_FACTORY_TYPE));
+static_assert(static_cast<int>(win32::DwriteFactoryType::Shared) == DWRITE_FACTORY_TYPE_SHARED);
+static_assert(static_cast<int>(win32::DwriteFactoryType::Isolated) == DWRITE_FACTORY_TYPE_ISOLATED);
+
 static_assert(sizeof(win32::WindowHandle) == sizeof(HWND));
 static_assert(sizeof(win32::MenuHandle) == sizeof(HMENU));
 static_assert(sizeof(win32::DeviceContextHandle) == sizeof(HDC));
@@ -463,7 +513,6 @@ static_assert(offsetof(win32::ImageHlpLine64, key) == offsetof(IMAGEHLP_LINE64, 
 static_assert(offsetof(win32::ImageHlpLine64, line_number) == offsetof(IMAGEHLP_LINE64, LineNumber));
 static_assert(offsetof(win32::ImageHlpLine64, file_name) == offsetof(IMAGEHLP_LINE64, FileName));
 static_assert(offsetof(win32::ImageHlpLine64, address) == offsetof(IMAGEHLP_LINE64, Address));
-static_assert(sizeof(win32::Guid) == sizeof(GUID));
 static_assert(sizeof(win32::ModLoadData) == sizeof(MODLOAD_DATA));
 static_assert(::std::is_layout_compatible_v<win32::ModLoadData, MODLOAD_DATA>);
 static_assert(alignof(win32::ModLoadData) == alignof(MODLOAD_DATA));
@@ -506,6 +555,8 @@ static_assert(alignof(win32::ImageHlpModuleW64) == alignof(IMAGEHLP_MODULEW64));
 static_assert(offsetof(win32::ImageHlpModuleW64, pdb_signature70) == offsetof(IMAGEHLP_MODULEW64, PdbSig70));
 static_assert(offsetof(win32::ImageHlpModuleW64, reserved) == offsetof(IMAGEHLP_MODULEW64, Reserved));
 
+auto* d2d1_create_factory_reference = ::std::addressof(win32::D2D1CreateFactory);
+auto* dwrite_create_factory_reference = ::std::addressof(win32::DWriteCreateFactory);
 auto* volatile nt_close_reference = &nt::NtClose;
 auto* volatile nt_create_file_reference = &nt::NtCreateFile;
 auto* volatile zw_create_file_reference = &nt::ZwCreateFile;
@@ -545,4 +596,7 @@ auto* volatile adjust_window_rect_ex_for_dpi_reference = &win32::AdjustWindowRec
 #endif
 
 int main() {
+#if defined(_WIN32)
+    return d2d1_create_factory_reference == nullptr || dwrite_create_factory_reference == nullptr;
+#endif
 }

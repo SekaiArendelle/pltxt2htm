@@ -2339,6 +2339,34 @@ LIBRARIES = (
     ),
     Library(
         api="win32",
+        name="d2d1",
+        namespace="pltxt2htm::sys_win32",
+        definitions_header="win32/d2d1_definitions.hh",
+        symbols=(
+            Symbol(
+                "D2D1CreateFactory",
+                "Hresult",
+                ("D2d1FactoryType", "Guid const&", "D2d1FactoryOptions const*", "void**"),
+                nodiscard=True,
+            ),
+        ),
+    ),
+    Library(
+        api="win32",
+        name="dwrite",
+        namespace="pltxt2htm::sys_win32",
+        definitions_header="win32/dwrite_definitions.hh",
+        symbols=(
+            Symbol(
+                "DWriteCreateFactory",
+                "Hresult",
+                ("DwriteFactoryType", "Guid const&", "Unknown**"),
+                nodiscard=True,
+            ),
+        ),
+    ),
+    Library(
+        api="win32",
         name="dbghelp",
         namespace="pltxt2htm::sys_win32",
         definitions_header="win32/dbghelp_definitions.hh",
