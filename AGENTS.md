@@ -4,6 +4,44 @@ Header-only C++23 library converting Physics-Lab text to HTML, with bindings and
 
 Workflow, tooling, tests, and coding conventions for AI agents. Human-facing contribution policy (pull requests, issues, license) is in [CONTRIBUTING.md](./CONTRIBUTING.md).
 
+## Reference
+
+### Project layout
+
+| Path | Purpose |
+|------|---------|
+| `include/pltxt2htm/` | Core headers (the library) |
+| `cmd/` | CLI - see [cmd/README.md](./cmd/README.md) |
+| `tests/` | Test suites - see [tests/README.md](./tests/README.md) |
+| `py/` | Python binding - see [py/README.md](./py/README.md) |
+| `c/` | C API - see [c/README.md](./c/README.md) |
+| `rust/` | Rust binding - see [rust/README.md](./rust/README.md) |
+| `csharp/` | C# binding - see [csharp/README.md](./csharp/README.md) |
+| `wasm/` | WASM - see [wasm/README.md](./wasm/README.md) |
+| `benches/` | Benchmarks - see [benches/README.md](./benches/README.md) |
+| `fuzzing/` | Fuzzing - see [fuzzing/README.md](./fuzzing/README.md) |
+| `scripts/` | Dev tooling scripts - see [scripts/README.md](./scripts/README.md) |
+| `Dockerfile` | Dev container |
+
+### Development environment
+
+Local tools:
+
+- C++23 compiler (clang / gcc / MSVC)
+- CMake
+- Python 3
+- clang-format / git-clang-format when available - see [Code formatting](./scripts/README.md#code-formatting)
+
+Docker alternative:
+
+```sh
+docker build -t pltxt2htm .
+docker run -d --name pltxt2htm-dev -v .:/pltxt2htm pltxt2htm
+docker exec -it pltxt2htm-dev bash
+```
+
+Each sub-project builds independently with CMake; see its `README.md`.
+
 ## Mandatory rules
 
 - **Git writes require explicit human instruction.** Do not stage, commit, push, open PRs/issues, or perform other repository/remote write operations without it.
@@ -123,40 +161,3 @@ Use `<type>(<scope>): <subject>`, with an optional *why* body and footers. See [
 
 For model-produced material, add the trailer required by the [attribution policy](./CONTRIBUTING.md#attribution). Omit model attribution for entirely human-written material.
 
-## Reference
-
-### Project layout
-
-| Path | Purpose |
-|------|---------|
-| `include/pltxt2htm/` | Core headers (the library) |
-| `cmd/` | CLI - see [cmd/README.md](./cmd/README.md) |
-| `tests/` | Test suites - see [tests/README.md](./tests/README.md) |
-| `py/` | Python binding - see [py/README.md](./py/README.md) |
-| `c/` | C API - see [c/README.md](./c/README.md) |
-| `rust/` | Rust binding - see [rust/README.md](./rust/README.md) |
-| `csharp/` | C# binding - see [csharp/README.md](./csharp/README.md) |
-| `wasm/` | WASM - see [wasm/README.md](./wasm/README.md) |
-| `benches/` | Benchmarks - see [benches/README.md](./benches/README.md) |
-| `fuzzing/` | Fuzzing - see [fuzzing/README.md](./fuzzing/README.md) |
-| `scripts/` | Dev tooling scripts - see [scripts/README.md](./scripts/README.md) |
-| `Dockerfile` | Dev container |
-
-### Development environment
-
-Local tools:
-
-- C++23 compiler (clang / gcc / MSVC)
-- CMake
-- Python 3
-- clang-format / git-clang-format when available - see [Code formatting](./scripts/README.md#code-formatting)
-
-Docker alternative:
-
-```sh
-docker build -t pltxt2htm .
-docker run -d --name pltxt2htm-dev -v .:/pltxt2htm pltxt2htm
-docker exec -it pltxt2htm-dev bash
-```
-
-Each sub-project builds independently with CMake; see its `README.md`.
