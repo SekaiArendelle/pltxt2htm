@@ -29,8 +29,6 @@ Header-only C++23 library converting Physics-Lab text to HTML, with bindings and
 | `scripts/` | Dev tooling scripts - see [scripts/README.md](./scripts/README.md) |
 | `Dockerfile` | Dev container |
 
-Read [README.md](./README.md) for the project overview.
-
 ## Development environment
 
 Local tools:
