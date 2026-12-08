@@ -358,9 +358,30 @@ public:
 
     [[nodiscard]]
     constexpr auto close(this Window& self) noexcept -> bool {
-        if (self.hwnd != nullptr && abi::sys::DestroyWindow(self.hwnd) == 0) {
-            self.error = {abi::failure, "DestroyWindow (use the owning thread)"};
-            return false;
+        if (self.hwnd != nullptr) {
+            auto const handle = self.hwnd;
+            if (abi::sys::DestroyWindow(handle) == 0) {
+                // DestroyWindow can be refused by a same-thread hook. Detach the
+                // dispatch node before the host's lifetime ends so later messages
+                // fall through to DefWindowProcW instead of dereferencing self.
+                self.unlink();
+                self.hwnd = nullptr;
+                self.ready = false;
+                self.destroyed = true;
+                self.quit_enabled = false;
+                self.surface.detach();
+                self.error = {abi::failure, "DestroyWindow (use the owning thread)"};
+                self.context = nullptr;
+                self.callback = nullptr;
+                return false;
+            }
+            // WM_NCDESTROY normally performs this cleanup synchronously. Keep a
+            // defensive fallback for unusual reentrant window-manager behavior.
+            self.unlink();
+            self.hwnd = nullptr;
+            self.ready = false;
+            self.destroyed = true;
+            self.quit_enabled = false;
         }
         self.context = nullptr;
         self.callback = nullptr;
