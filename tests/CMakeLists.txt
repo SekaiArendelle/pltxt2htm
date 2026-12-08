@@ -4,10 +4,10 @@ include("${CMAKE_CURRENT_SOURCE_DIR}/../cmake/pltxt2htm_contract_mode.cmake")
 
 enable_testing()
 
-# Use the local doctest copy without network access. Mark it SYSTEM to suppress third-party warnings.
+# Use the locally maintained doctest copy without network access.
 add_library(pltxt2htm_doctest INTERFACE)
 add_library(doctest::doctest ALIAS pltxt2htm_doctest)
-target_include_directories(pltxt2htm_doctest SYSTEM INTERFACE
+target_include_directories(pltxt2htm_doctest INTERFACE
     "${CMAKE_CURRENT_SOURCE_DIR}/include")
 
 if(NOT DEFINED CMAKE_CXX_STANDARD)
@@ -36,10 +36,10 @@ option(PLTXT2HTM_ENABLE_COVERAGE "Enable code coverage" OFF)
 set(PLTXT2HTM_SANITIZER "" CACHE STRING "Sanitizer: address, undefined, memory")
 
 add_library(pltxt2htm_base INTERFACE)
-# Include tests/ so nested tests can use "precompile.hh" directly.
+# Shared test support headers use the same include root as the local doctest copy.
 target_include_directories(pltxt2htm_base INTERFACE
     "${CMAKE_CURRENT_SOURCE_DIR}/../include"
-    "${CMAKE_CURRENT_SOURCE_DIR}")
+    "${CMAKE_CURRENT_SOURCE_DIR}/include")
 pltxt2htm_apply_contract_mode(pltxt2htm_base INTERFACE ENFORCE)
 
 if(WIN32)
@@ -116,9 +116,9 @@ endif()
 file(GLOB_RECURSE TEST_SOURCES CONFIGURE_DEPENDS LIST_DIRECTORIES FALSE
      "${CMAKE_CURRENT_SOURCE_DIR}/src/*.cc")
 
-# Generate one include list per doctest runner; rewrite only when its cases change.
+# Generate one include list per suite; multiple runners may share the same cases.
 # Keep helper headers outside these globs (for example, under syntax/details/ or ast/details/).
-function(pltxt2htm_generate_cases runner)
+function(pltxt2htm_generate_cases suite)
     file(GLOB _pltxt2htm_case_headers CONFIGURE_DEPENDS RELATIVE "${CMAKE_CURRENT_SOURCE_DIR}/src"
          ${ARGN})
     list(SORT _pltxt2htm_case_headers)
@@ -126,7 +126,7 @@ function(pltxt2htm_generate_cases runner)
     foreach(_pltxt2htm_case IN LISTS _pltxt2htm_case_headers)
         string(APPEND _pltxt2htm_cases "#include \"${_pltxt2htm_case}\"\n")
     endforeach()
-    set(_pltxt2htm_cases_inc "${CMAKE_CURRENT_BINARY_DIR}/generated/${runner}_cases.inc")
+    set(_pltxt2htm_cases_inc "${CMAKE_CURRENT_BINARY_DIR}/generated/${suite}_cases.inc")
     set(_pltxt2htm_cases_previous "")
     if(EXISTS "${_pltxt2htm_cases_inc}")
         file(READ "${_pltxt2htm_cases_inc}" _pltxt2htm_cases_previous)
@@ -145,18 +145,19 @@ pltxt2htm_generate_cases(doctest_external_use
     "${CMAKE_CURRENT_SOURCE_DIR}/src/ast/external/*.hh")
 pltxt2htm_generate_cases(doctest_container
     "${CMAKE_CURRENT_SOURCE_DIR}/src/container/*.hh")
+pltxt2htm_generate_cases(doctest_numeric
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/numeric/*.hh")
 pltxt2htm_generate_cases(doctest_stacktrace
     "${CMAKE_CURRENT_SOURCE_DIR}/src/stacktrace/*.hh")
-pltxt2htm_generate_cases(doctest_format
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/format/*.hh")
 
 set(PLTXT2HTM_DOCTEST_RUNNERS
     doctest_precompile_suites
     doctest_ast
     doctest_external_use
     doctest_container
-    doctest_stacktrace
-    doctest_format)
+    doctest_numeric_default
+    doctest_numeric_portable
+    doctest_stacktrace)
 
 foreach(TEST_SOURCE ${TEST_SOURCES})
     get_filename_component(TEST_NAME ${TEST_SOURCE} NAME_WE)

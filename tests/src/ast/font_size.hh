@@ -4,7 +4,7 @@
 
 #include <pltxt2htm/ast/font_size.hh>
 
-#include "doctest_config.hh"
+#include <doctest_config.hh>
 
 TEST_SUITE("font_size") {
     TEST_CASE("domain-boundaries") {

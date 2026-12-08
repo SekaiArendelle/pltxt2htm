@@ -273,6 +273,8 @@ static_assert(offsetof(nt::RtlUserProcessParameters, redirection_dll_name) >
 static_assert(::std::is_same_v<decltype(nt::RtlUserProcessParameters::default_threadpool_cpu_set_masks), nt::Ulong64*>);
 static_assert(sizeof(nt::RtlUserProcessParameters) ==
               offsetof(nt::RtlUserProcessParameters, attribute_list) + sizeof(void*));
+static_assert(offsetof(nt::RtlUserProcessParameters, command_line) >
+              offsetof(nt::RtlUserProcessParameters, image_path_name));
 static_assert(sizeof(nt::SrwLock) == sizeof(SRWLOCK));
 static_assert(alignof(nt::SrwLock) == alignof(SRWLOCK));
 static_assert(sizeof(nt::UnicodeString) == sizeof(UNICODE_STRING));
@@ -291,8 +293,6 @@ static_assert(sizeof(nt::Long64) == sizeof(LARGE_INTEGER));
 static_assert(nt::FileInformationClass::FileBasicInformation == static_cast<nt::FileInformationClass>(4));
 static_assert(sizeof(nt::PsCreateInfo) >= sizeof(::std::size_t));
 static_assert(offsetof(nt::PsCreateInfo, state_union) > offsetof(nt::PsCreateInfo, state));
-static_assert(offsetof(nt::RtlUserProcessParameters, command_line) >
-              offsetof(nt::RtlUserProcessParameters, image_path_name));
 
 static_assert(::std::is_same_v<win32::Bool, BOOL>);
 static_assert(::std::is_same_v<win32::Boolean, BOOLEAN>);

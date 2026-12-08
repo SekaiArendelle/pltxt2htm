@@ -1,6 +1,6 @@
 #pragma once
 
-#include "doctest_config.hh"
+#include <doctest_config.hh>
 
 TEST_SUITE("auto_link") {
     TEST_CASE("basic-https") {
@@ -94,6 +94,13 @@ TEST_SUITE("auto_link") {
         auto const& plunity_richtext_answer =
             u8"<external=https://example.com/>https://example.com/</external>\u4E2D\u6587";
         CHECK(plunity_richtext == plunity_richtext_answer);
+    }
+    TEST_CASE("cjk-prefix-only-linked") {
+        // non-ASCII is not auto-linked: only the ASCII prefix becomes a link
+        auto const& pltext = u8"x https://x.com/中文 y";
+        auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(pltext);
+        auto const& answer = u8"x&nbsp;<a href=\"https://x.com/\">https://x.com/</a>中文&nbsp;y";
+        CHECK(html == answer);
     }
     TEST_CASE("space-ends-link") {
         // Space in the URL is treated as end of the auto-link
@@ -228,13 +235,6 @@ TEST_SUITE("auto_link") {
         auto const& pltext = u8"https://example-.com/a/path";
         auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(pltext);
         auto const& answer = u8"https://example-.com/a/path";
-        CHECK(html == answer);
-    }
-    TEST_CASE("cjk-prefix-only-linked") {
-        // non-ASCII is not auto-linked: only the ASCII prefix becomes a link
-        auto const& pltext = u8"x https://x.com/中文 y";
-        auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(pltext);
-        auto const& answer = u8"x&nbsp;<a href=\"https://x.com/\">https://x.com/</a>中文&nbsp;y";
         CHECK(html == answer);
     }
 }
