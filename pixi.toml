@@ -77,8 +77,19 @@ fuzzing-dirs = "\"$PLTXT2HTM_CMAKE\" -E make_directory fuzzing/corpus/common_par
 configure-fuzzing-clang = { cmd = "\"$PLTXT2HTM_CMAKE\" -S fuzzing -B fuzzing/build-pixi-clang{{ '-' ~ sanitizer if sanitizer != '' else '' }} -G Ninja -DCMAKE_MAKE_PROGRAM=\"$PLTXT2HTM_NINJA\" -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCMAKE_CXX_COMPILER=\"$PLTXT2HTM_CLANGXX\" -DPLTXT2HTM_SANITIZER={{ sanitizer }}", args = [{ arg = "sanitizer", default = "" }], depends-on = ["prepare-tmp"] }
 build-fuzzing-clang = { cmd = "\"$PLTXT2HTM_CMAKE\" --build fuzzing/build-pixi-clang{{ '-' ~ sanitizer if sanitizer != '' else '' }}", args = [{ arg = "sanitizer", default = "" }], depends-on = [{ task = "configure-fuzzing-clang", args = ["{{ sanitizer }}"] }] }
 fuzzing = { cmd = "../build-pixi-clang{{ '-' ~ sanitizer if sanitizer != '' else '' }}/{{ target }} ../corpus/{{ target }} ../seeds/{{ target }} -dict=../dictionaries/pltxt.dict -artifact_prefix=../artifacts/{{ target }}- {{ fuzzer_args }}", args = ["target", { arg = "sanitizer", default = "" }, { arg = "fuzzer_args", default = "" }], depends-on = [{ task = "build-fuzzing-clang", args = ["{{ sanitizer }}"] }, "fuzzing-dirs"], cwd = "fuzzing/logs" }
-fuzzing-all = { args = [{ arg = "sanitizer", default = "address" }, { arg = "fuzzer_args", default = "" }], depends-on = [{ task = "build-fuzzing-clang", args = ["{{ sanitizer }}"] }, "fuzzing-dirs", { task = "_fuzzing-all-start", environment = "scripts", args = ["{{ sanitizer }}", "{{ fuzzer_args }}"] }], description = "Build and launch all fuzzers in the background; print PIDs and log paths" }
 fuzzing-merge = { cmd = "../build-pixi-clang{{ '-' ~ sanitizer if sanitizer != '' else '' }}/{{ target }} -merge=1 ../seeds/{{ target }} ../corpus/{{ target }}", args = ["target", { arg = "sanitizer", default = "" }], depends-on = [{ task = "build-fuzzing-clang", args = ["{{ sanitizer }}"] }, "fuzzing-dirs"], cwd = "fuzzing/logs" }
+
+[feature.clang.tasks.fuzzing-all]
+description = "Build and launch all fuzzers in the background; print PIDs and log paths"
+args = [
+  { arg = "sanitizer", default = "address" },
+  { arg = "fuzzer_args", default = "" },
+]
+depends-on = [
+  { task = "build-fuzzing-clang", args = ["{{ sanitizer }}"] },
+  "fuzzing-dirs",
+  { task = "_fuzzing-all-start", environment = "scripts", args = ["{{ sanitizer }}", "{{ fuzzer_args }}"] },
+]
 
 [feature.gcc.dependencies]
 gxx = ">=15"
