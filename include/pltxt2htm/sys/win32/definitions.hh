@@ -15,12 +15,28 @@ using Dword64 = unsigned long long;
 using ::pltxt2htm::sys::details::Handle;
 using IntPtr = ::std::intptr_t;
 using Long = long;
+using Hresult = Long;
 using Long64 = long long;
 // Keep module handles opaque instead of importing the SDK's global HINSTANCE__ tag.
 using ModuleHandle = Handle;
 using Ulong = unsigned long;
 using Ulong64 = unsigned long long;
 using Uint = unsigned int;
+
+// Keep GUID's default Windows packing independent of the including file.
+#pragma pack(push, 8)
+
+struct Guid {
+    Dword data1;
+    Word data2;
+    Word data3;
+    unsigned char data4[8];
+};
+
+#pragma pack(pop)
+
+// Opaque IUnknown identity for hand-written COM vtable wrappers.
+struct Unknown;
 
 // CONTEXT has a different layout for each Windows architecture.
 struct Context;
