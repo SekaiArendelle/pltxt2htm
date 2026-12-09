@@ -12,7 +12,6 @@
 
 #include "precompile.hh"
 
-using Contracts = ::pltxt2htm::Contracts;
 using allocator_type = ::pltxt2htm::memory::NativeGlobalAllocator;
 using int_allocator = ::pltxt2htm::memory::TypedGenericAllocatorAdapter<allocator_type, int>;
 
@@ -158,8 +157,8 @@ void pltxt2htm_memory_allocator_container_tracking() noexcept {
 
     {
         ::pltxt2htm::container::Vector<int, count_allocator> tracked{};
-        tracked.template push_back<Contracts::quick_enforce>(7);
-        tracked.template push_back<Contracts::quick_enforce>(9);
+        tracked.push_back(7);
+        tracked.push_back(9);
         pltxt2htm_test_assert_true(tracked.size() == 2u);
     }
 
@@ -173,7 +172,7 @@ void pltxt2htm_memory_allocator_container_tracking() noexcept {
 [[nodiscard]]
 consteval bool consteval_container_allocation_works() noexcept {
     ::pltxt2htm::container::U8String text{};
-    text.assign<Contracts::quick_enforce>(u8"defg");
+    text.assign(::pltxt2htm::container::U8StringView{u8"defg"});
     return !text.is_empty() && text.size() == 4u;
 }
 
