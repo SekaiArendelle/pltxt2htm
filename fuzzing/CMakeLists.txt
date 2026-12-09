@@ -85,6 +85,11 @@ foreach(FUZZER_SRC common_parser fixedadv_parser plrichtext_parser fixedadv_roun
     target_include_directories(${FUZZER_SRC} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/../include")
     target_compile_features(${FUZZER_SRC} PRIVATE cxx_std_23)
 
+    if(WIN32)
+        # Panic diagnostics resolve symbols through DbgHelp and capture through ntdll.
+        target_link_libraries(${FUZZER_SRC} PRIVATE ntdll dbghelp)
+    endif()
+
     set_target_properties(${FUZZER_SRC} PROPERTIES
         CXX_EXTENSIONS OFF
         EXCEPTIONS OFF

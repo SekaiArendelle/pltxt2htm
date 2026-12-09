@@ -79,6 +79,9 @@ void test_nt_symbol_machinery() {
     REQUIRE(!frames.is_empty());
     auto const sample_handle = frames[0].native_handle();
     {
+        // Resolve a frame here so this test initializes its own symbol session.
+        auto const sample_frame = frames[0].resolved();
+        CHECK(reinterpret_cast<void*>(sample_frame.address) == sample_handle);
         // Symbol session is ready with line information enabled.
         auto& session = details::get_symbol_session();
         REQUIRE(session.is_ready());
