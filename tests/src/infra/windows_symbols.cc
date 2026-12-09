@@ -1,8 +1,11 @@
 #if defined(_WIN32)
     #include <windows.h>
+    #include <d2d1.h>
+    #include <dwrite.h>
     #include <dbghelp.h>
     #include <winternl.h>
     #include <cstddef>
+    #include <memory>
     #include <type_traits>
 
     #define PLTXT2HTM_DETAIL_DLLIMPORT 11
@@ -12,8 +15,11 @@
     #define PLTXT2HTM_DETAIL_CDECL_ASM_NAME 15
 
     #include <pltxt2htm/sys/nt/ntdll.hh>
+    #include <pltxt2htm/sys/win32/d2d1.hh>
+    #include <pltxt2htm/sys/win32/dwrite.hh>
     #include <pltxt2htm/sys/win32/dbghelp.hh>
     #include <pltxt2htm/sys/win32/kernel32.hh>
+    #include <pltxt2htm/sys/win32/user32.hh>
 
     #if PLTXT2HTM_DETAIL_DLLIMPORT != 11
         #error "dllimport macro was not restored"
@@ -144,6 +150,59 @@ using ExpectedReadProcessMemoryRoutine64 = win32::Bool(WINAPI*)(win32::Handle, w
                                                                 win32::Dword*);
 using ExpectedFunctionTableAccessRoutine64 = void*(WINAPI*)(win32::Handle, win32::Dword64);
 using ExpectedGetModuleBaseRoutine64 = win32::Dword64(WINAPI*)(win32::Handle, win32::Dword64);
+using ExpectedRegisterClassExW = win32::Word(WINAPI*)(win32::WindowClassExW const*) noexcept;
+using ExpectedUnregisterClassW = win32::Bool(WINAPI*)(wchar_t const*, win32::ModuleHandle) noexcept;
+using ExpectedCreateWindowExW = win32::WindowHandle(WINAPI*)(win32::Dword, wchar_t const*, wchar_t const*, win32::Dword,
+                                                             int, int, int, int, win32::WindowHandle, win32::MenuHandle,
+                                                             win32::ModuleHandle, void*) noexcept;
+using ExpectedDestroyWindow = win32::Bool(WINAPI*)(win32::WindowHandle) noexcept;
+using ExpectedShowWindow = win32::Bool(WINAPI*)(win32::WindowHandle, int) noexcept;
+using ExpectedUpdateWindow = win32::Bool(WINAPI*)(win32::WindowHandle) noexcept;
+using ExpectedDefWindowProcW = win32::LongPtr(WINAPI*)(win32::WindowHandle, win32::Uint, win32::UintPtr,
+                                                       win32::LongPtr) noexcept;
+using ExpectedGetMessageW = win32::Bool(WINAPI*)(win32::Msg*, win32::WindowHandle, win32::Uint, win32::Uint) noexcept;
+using ExpectedPeekMessageW = win32::Bool(WINAPI*)(win32::Msg*, win32::WindowHandle, win32::Uint, win32::Uint,
+                                                  win32::Uint) noexcept;
+using ExpectedTranslateMessage = win32::Bool(WINAPI*)(win32::Msg const*) noexcept;
+using ExpectedDispatchMessageW = win32::LongPtr(WINAPI*)(win32::Msg const*) noexcept;
+using ExpectedPostQuitMessage = void(WINAPI*)(int) noexcept;
+using ExpectedPostMessageW = win32::Bool(WINAPI*)(win32::WindowHandle, win32::Uint, win32::UintPtr,
+                                                  win32::LongPtr) noexcept;
+using ExpectedGetClientRect = win32::Bool(WINAPI*)(win32::WindowHandle, win32::Rect*) noexcept;
+using ExpectedInvalidateRect = win32::Bool(WINAPI*)(win32::WindowHandle, win32::Rect const*, win32::Bool) noexcept;
+using ExpectedBeginPaint = win32::DeviceContextHandle(WINAPI*)(win32::WindowHandle, win32::PaintStruct*) noexcept;
+using ExpectedEndPaint = win32::Bool(WINAPI*)(win32::WindowHandle, win32::PaintStruct const*) noexcept;
+using ExpectedGetDpiForWindow = win32::Uint(WINAPI*)(win32::WindowHandle) noexcept;
+using ExpectedAdjustWindowRectExForDpi = win32::Bool(WINAPI*)(win32::Rect*, win32::Dword, win32::Bool, win32::Dword,
+                                                              win32::Uint) noexcept;
+
+using ExpectedD2d1CreateFactory = HRESULT(WINAPI*)(win32::D2d1FactoryType, win32::Guid const&,
+                                                   win32::D2d1FactoryOptions const*, void**) noexcept;
+using ExpectedDwriteCreateFactory = HRESULT(WINAPI*)(win32::DwriteFactoryType, win32::Guid const&,
+                                                     win32::Unknown**) noexcept;
+
+static_assert(::std::is_same_v<decltype(&win32::D2D1CreateFactory), ExpectedD2d1CreateFactory>);
+static_assert(::std::is_same_v<decltype(&win32::DWriteCreateFactory), ExpectedDwriteCreateFactory>);
+
+static_assert(::std::is_same_v<decltype(&win32::RegisterClassExW), ExpectedRegisterClassExW>);
+static_assert(::std::is_same_v<decltype(&win32::UnregisterClassW), ExpectedUnregisterClassW>);
+static_assert(::std::is_same_v<decltype(&win32::CreateWindowExW), ExpectedCreateWindowExW>);
+static_assert(::std::is_same_v<decltype(&win32::DestroyWindow), ExpectedDestroyWindow>);
+static_assert(::std::is_same_v<decltype(&win32::ShowWindow), ExpectedShowWindow>);
+static_assert(::std::is_same_v<decltype(&win32::UpdateWindow), ExpectedUpdateWindow>);
+static_assert(::std::is_same_v<decltype(&win32::DefWindowProcW), ExpectedDefWindowProcW>);
+static_assert(::std::is_same_v<decltype(&win32::GetMessageW), ExpectedGetMessageW>);
+static_assert(::std::is_same_v<decltype(&win32::PeekMessageW), ExpectedPeekMessageW>);
+static_assert(::std::is_same_v<decltype(&win32::TranslateMessage), ExpectedTranslateMessage>);
+static_assert(::std::is_same_v<decltype(&win32::DispatchMessageW), ExpectedDispatchMessageW>);
+static_assert(::std::is_same_v<decltype(&win32::PostQuitMessage), ExpectedPostQuitMessage>);
+static_assert(::std::is_same_v<decltype(&win32::PostMessageW), ExpectedPostMessageW>);
+static_assert(::std::is_same_v<decltype(&win32::GetClientRect), ExpectedGetClientRect>);
+static_assert(::std::is_same_v<decltype(&win32::InvalidateRect), ExpectedInvalidateRect>);
+static_assert(::std::is_same_v<decltype(&win32::BeginPaint), ExpectedBeginPaint>);
+static_assert(::std::is_same_v<decltype(&win32::EndPaint), ExpectedEndPaint>);
+static_assert(::std::is_same_v<decltype(&win32::GetDpiForWindow), ExpectedGetDpiForWindow>);
+static_assert(::std::is_same_v<decltype(&win32::AdjustWindowRectExForDpi), ExpectedAdjustWindowRectExForDpi>);
 
 static_assert(::std::is_same_v<decltype(&nt::RtlCaptureStackBackTrace), ExpectedCaptureStackBackTrace>);
 static_assert(::std::is_same_v<decltype(&nt::RtlTryAcquireSRWLockExclusive), ExpectedTryAcquireSrwLockExclusive>);
@@ -294,6 +353,87 @@ static_assert(nt::FileInformationClass::FileBasicInformation == static_cast<nt::
 static_assert(sizeof(nt::PsCreateInfo) >= sizeof(::std::size_t));
 static_assert(offsetof(nt::PsCreateInfo, state_union) > offsetof(nt::PsCreateInfo, state));
 
+static_assert(::std::is_same_v<win32::Hresult, HRESULT>);
+static_assert(sizeof(win32::Guid) == sizeof(GUID));
+static_assert(alignof(win32::Guid) == alignof(GUID));
+static_assert(::std::is_aggregate_v<win32::Guid>);
+static_assert(::std::is_standard_layout_v<win32::Guid>);
+static_assert(::std::is_trivially_copyable_v<win32::Guid>);
+static_assert(::std::is_layout_compatible_v<win32::Guid, GUID>);
+static_assert(offsetof(win32::Guid, data1) == offsetof(GUID, Data1));
+static_assert(offsetof(win32::Guid, data2) == offsetof(GUID, Data2));
+static_assert(offsetof(win32::Guid, data3) == offsetof(GUID, Data3));
+static_assert(offsetof(win32::Guid, data4) == offsetof(GUID, Data4));
+static_assert(::std::is_same_v<decltype(win32::Guid::data1), decltype(GUID::Data1)>);
+static_assert(::std::is_same_v<decltype(win32::Guid::data2), decltype(GUID::Data2)>);
+static_assert(::std::is_same_v<decltype(win32::Guid::data3), decltype(GUID::Data3)>);
+static_assert(::std::is_same_v<decltype(win32::Guid::data4), decltype(GUID::Data4)>);
+static_assert(sizeof(win32::D2d1FactoryType) == sizeof(D2D1_FACTORY_TYPE));
+static_assert(alignof(win32::D2d1FactoryType) == alignof(D2D1_FACTORY_TYPE));
+static_assert(static_cast<win32::Uint>(win32::D2d1FactoryType::SingleThreaded) == D2D1_FACTORY_TYPE_SINGLE_THREADED);
+static_assert(static_cast<win32::Uint>(win32::D2d1FactoryType::MultiThreaded) == D2D1_FACTORY_TYPE_MULTI_THREADED);
+static_assert(sizeof(win32::D2d1DebugLevel) == sizeof(D2D1_DEBUG_LEVEL));
+static_assert(alignof(win32::D2d1DebugLevel) == alignof(D2D1_DEBUG_LEVEL));
+static_assert(static_cast<win32::Uint>(win32::D2d1DebugLevel::None) == D2D1_DEBUG_LEVEL_NONE);
+static_assert(static_cast<win32::Uint>(win32::D2d1DebugLevel::Error) == D2D1_DEBUG_LEVEL_ERROR);
+static_assert(static_cast<win32::Uint>(win32::D2d1DebugLevel::Warning) == D2D1_DEBUG_LEVEL_WARNING);
+static_assert(static_cast<win32::Uint>(win32::D2d1DebugLevel::Information) == D2D1_DEBUG_LEVEL_INFORMATION);
+static_assert(sizeof(win32::D2d1FactoryOptions) == sizeof(D2D1_FACTORY_OPTIONS));
+static_assert(alignof(win32::D2d1FactoryOptions) == alignof(D2D1_FACTORY_OPTIONS));
+static_assert(::std::is_aggregate_v<win32::D2d1FactoryOptions>);
+static_assert(::std::is_standard_layout_v<win32::D2d1FactoryOptions>);
+static_assert(::std::is_trivially_copyable_v<win32::D2d1FactoryOptions>);
+static_assert(offsetof(win32::D2d1FactoryOptions, debug_level) == offsetof(D2D1_FACTORY_OPTIONS, debugLevel));
+static_assert(::std::is_same_v<decltype(win32::D2d1FactoryOptions::debug_level), win32::D2d1DebugLevel>);
+static_assert(sizeof(win32::DwriteFactoryType) == sizeof(DWRITE_FACTORY_TYPE));
+static_assert(alignof(win32::DwriteFactoryType) == alignof(DWRITE_FACTORY_TYPE));
+static_assert(static_cast<int>(win32::DwriteFactoryType::Shared) == DWRITE_FACTORY_TYPE_SHARED);
+static_assert(static_cast<int>(win32::DwriteFactoryType::Isolated) == DWRITE_FACTORY_TYPE_ISOLATED);
+
+static_assert(sizeof(win32::WindowHandle) == sizeof(HWND));
+static_assert(sizeof(win32::MenuHandle) == sizeof(HMENU));
+static_assert(sizeof(win32::DeviceContextHandle) == sizeof(HDC));
+static_assert(sizeof(win32::IconHandle) == sizeof(HICON));
+static_assert(sizeof(win32::CursorHandle) == sizeof(HCURSOR));
+static_assert(sizeof(win32::BrushHandle) == sizeof(HBRUSH));
+static_assert(::std::is_same_v<win32::LongPtr, LONG_PTR>);
+static_assert(::std::is_same_v<win32::UintPtr, UINT_PTR>);
+static_assert(sizeof(win32::Point) == sizeof(POINT));
+static_assert(offsetof(win32::Point, x) == offsetof(POINT, x));
+static_assert(offsetof(win32::Point, y) == offsetof(POINT, y));
+static_assert(sizeof(win32::Rect) == sizeof(RECT));
+static_assert(offsetof(win32::Rect, left) == offsetof(RECT, left));
+static_assert(offsetof(win32::Rect, top) == offsetof(RECT, top));
+static_assert(offsetof(win32::Rect, right) == offsetof(RECT, right));
+static_assert(offsetof(win32::Rect, bottom) == offsetof(RECT, bottom));
+static_assert(sizeof(win32::Msg) == sizeof(MSG));
+static_assert(offsetof(win32::Msg, window) == offsetof(MSG, hwnd));
+static_assert(offsetof(win32::Msg, message) == offsetof(MSG, message));
+static_assert(offsetof(win32::Msg, w_param) == offsetof(MSG, wParam));
+static_assert(offsetof(win32::Msg, l_param) == offsetof(MSG, lParam));
+static_assert(offsetof(win32::Msg, time) == offsetof(MSG, time));
+static_assert(offsetof(win32::Msg, point) == offsetof(MSG, pt));
+static_assert(sizeof(win32::PaintStruct) == sizeof(PAINTSTRUCT));
+static_assert(offsetof(win32::PaintStruct, device_context) == offsetof(PAINTSTRUCT, hdc));
+static_assert(offsetof(win32::PaintStruct, erase) == offsetof(PAINTSTRUCT, fErase));
+static_assert(offsetof(win32::PaintStruct, paint) == offsetof(PAINTSTRUCT, rcPaint));
+static_assert(offsetof(win32::PaintStruct, restore) == offsetof(PAINTSTRUCT, fRestore));
+static_assert(offsetof(win32::PaintStruct, increment_update) == offsetof(PAINTSTRUCT, fIncUpdate));
+static_assert(offsetof(win32::PaintStruct, reserved) == offsetof(PAINTSTRUCT, rgbReserved));
+static_assert(sizeof(win32::WindowClassExW) == sizeof(WNDCLASSEXW));
+static_assert(offsetof(win32::WindowClassExW, size) == offsetof(WNDCLASSEXW, cbSize));
+static_assert(offsetof(win32::WindowClassExW, style) == offsetof(WNDCLASSEXW, style));
+static_assert(offsetof(win32::WindowClassExW, window_procedure) == offsetof(WNDCLASSEXW, lpfnWndProc));
+static_assert(offsetof(win32::WindowClassExW, class_extra) == offsetof(WNDCLASSEXW, cbClsExtra));
+static_assert(offsetof(win32::WindowClassExW, window_extra) == offsetof(WNDCLASSEXW, cbWndExtra));
+static_assert(offsetof(win32::WindowClassExW, instance) == offsetof(WNDCLASSEXW, hInstance));
+static_assert(offsetof(win32::WindowClassExW, icon) == offsetof(WNDCLASSEXW, hIcon));
+static_assert(offsetof(win32::WindowClassExW, cursor) == offsetof(WNDCLASSEXW, hCursor));
+static_assert(offsetof(win32::WindowClassExW, background) == offsetof(WNDCLASSEXW, hbrBackground));
+static_assert(offsetof(win32::WindowClassExW, menu_name) == offsetof(WNDCLASSEXW, lpszMenuName));
+static_assert(offsetof(win32::WindowClassExW, class_name) == offsetof(WNDCLASSEXW, lpszClassName));
+static_assert(offsetof(win32::WindowClassExW, small_icon) == offsetof(WNDCLASSEXW, hIconSm));
+
 static_assert(::std::is_same_v<win32::Bool, BOOL>);
 static_assert(::std::is_same_v<win32::Boolean, BOOLEAN>);
 static_assert(::std::is_same_v<win32::Dword, DWORD>);
@@ -376,7 +516,6 @@ static_assert(offsetof(win32::ImageHlpLine64, key) == offsetof(IMAGEHLP_LINE64, 
 static_assert(offsetof(win32::ImageHlpLine64, line_number) == offsetof(IMAGEHLP_LINE64, LineNumber));
 static_assert(offsetof(win32::ImageHlpLine64, file_name) == offsetof(IMAGEHLP_LINE64, FileName));
 static_assert(offsetof(win32::ImageHlpLine64, address) == offsetof(IMAGEHLP_LINE64, Address));
-static_assert(sizeof(win32::Guid) == sizeof(GUID));
 static_assert(sizeof(win32::ModLoadData) == sizeof(MODLOAD_DATA));
 static_assert(::std::is_layout_compatible_v<win32::ModLoadData, MODLOAD_DATA>);
 static_assert(alignof(win32::ModLoadData) == alignof(MODLOAD_DATA));
@@ -419,6 +558,8 @@ static_assert(alignof(win32::ImageHlpModuleW64) == alignof(IMAGEHLP_MODULEW64));
 static_assert(offsetof(win32::ImageHlpModuleW64, pdb_signature70) == offsetof(IMAGEHLP_MODULEW64, PdbSig70));
 static_assert(offsetof(win32::ImageHlpModuleW64, reserved) == offsetof(IMAGEHLP_MODULEW64, Reserved));
 
+auto* d2d1_create_factory_reference = ::std::addressof(win32::D2D1CreateFactory);
+auto* dwrite_create_factory_reference = ::std::addressof(win32::DWriteCreateFactory);
 auto* volatile nt_close_reference = &nt::NtClose;
 auto* volatile nt_create_file_reference = &nt::NtCreateFile;
 auto* volatile zw_create_file_reference = &nt::ZwCreateFile;
@@ -437,7 +578,29 @@ auto* volatile sym_cleanup_reference = &win32::SymCleanup;
 auto* volatile sym_from_addr_reference = &win32::SymFromAddr;
 auto* volatile sym_get_line_from_addr_64_reference = &win32::SymGetLineFromAddr64;
 auto* volatile stack_walk_64_reference = &win32::StackWalk64;
+auto* volatile register_class_ex_reference = &win32::RegisterClassExW;
+auto* volatile unregister_class_reference = &win32::UnregisterClassW;
+auto* volatile create_window_ex_reference = &win32::CreateWindowExW;
+auto* volatile destroy_window_reference = &win32::DestroyWindow;
+auto* volatile show_window_reference = &win32::ShowWindow;
+auto* volatile update_window_reference = &win32::UpdateWindow;
+auto* volatile def_window_proc_reference = &win32::DefWindowProcW;
+auto* volatile get_message_reference = &win32::GetMessageW;
+auto* volatile peek_message_reference = &win32::PeekMessageW;
+auto* volatile translate_message_reference = &win32::TranslateMessage;
+auto* volatile dispatch_message_reference = &win32::DispatchMessageW;
+auto* volatile post_quit_message_reference = &win32::PostQuitMessage;
+auto* volatile post_message_reference = &win32::PostMessageW;
+auto* volatile get_client_rect_reference = &win32::GetClientRect;
+auto* volatile invalidate_rect_reference = &win32::InvalidateRect;
+auto* volatile begin_paint_reference = &win32::BeginPaint;
+auto* volatile end_paint_reference = &win32::EndPaint;
+auto* volatile get_dpi_for_window_reference = &win32::GetDpiForWindow;
+auto* volatile adjust_window_rect_ex_for_dpi_reference = &win32::AdjustWindowRectExForDpi;
 #endif
 
 int main() {
+#if defined(_WIN32)
+    return d2d1_create_factory_reference == nullptr || dwrite_create_factory_reference == nullptr;
+#endif
 }
