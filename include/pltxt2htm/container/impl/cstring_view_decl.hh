@@ -22,7 +22,7 @@
 
 #include "../../details/concepts.hh"
 #include "../../details/literal_string.hh"
-#include "../../details/impl/inplace_string_decl.hh"
+#include "inplace_vector_decl.hh"
 #include "array_decl.hh"
 #include "string_view_decl.hh"
 #include "string_decl.hh"
