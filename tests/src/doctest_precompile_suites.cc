@@ -1,4 +1,3 @@
-#define DOCTEST_CONFIG_IMPLEMENT
 #include <doctest_config.hh>
 
 // Syntax and parser case headers share this translation unit. CMake generates the include

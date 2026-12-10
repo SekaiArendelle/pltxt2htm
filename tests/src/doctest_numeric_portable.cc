@@ -6,7 +6,6 @@
 // This runner intentionally uses the other UInt128 representation. It undefines
 // __SIZEOF_INT128__ before including the library headers so they select the portable backend.
 #if defined(__SIZEOF_INT128__)
-    #define DOCTEST_CONFIG_IMPLEMENT
     #include <doctest/doctest.h>
     #include <pltxt2htm/details/panic.hh>
 
