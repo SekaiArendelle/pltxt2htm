@@ -1,7 +1,5 @@
 ## Run tests
 
-From the repository root:
-
 ```sh
 pixi run -e clang test-clang
 pixi run -e gcc test-gcc
