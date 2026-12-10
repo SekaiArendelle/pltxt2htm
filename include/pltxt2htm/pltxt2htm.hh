@@ -16,6 +16,8 @@
 #endif
 
 #include "container/deque.hh"
+#include "container/flat_map.hh"
+#include "container/flat_set.hh"
 #include "container/inplace_vector.hh"
 #include "container/string.hh"
 #include "container/array.hh"
