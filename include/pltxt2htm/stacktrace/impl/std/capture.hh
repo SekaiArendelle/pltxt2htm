@@ -53,7 +53,7 @@ struct StdCaptureBackend {
         auto const captured = ::std::stacktrace::current(skip);
         auto const captured_size = captured.size();
         frames.resize(base + captured_size);
-        for (::std::size_t i = 0; i < captured_size; ++i) {
+        for (::std::size_t i{}; i < captured_size; ++i) {
             frames[base + i] = StdStacktraceEntry{captured[i]};
         }
     }
