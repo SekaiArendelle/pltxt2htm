@@ -1,6 +1,6 @@
 #pragma once
 
-#include "doctest_config.hh"
+#include <doctest_config.hh>
 
 #include <pltxt2htm/ast/ast.hh>
 #include <pltxt2htm/container/array.hh>
@@ -26,11 +26,11 @@ TEST_SUITE("html_span_storage") {
     }
 
     TEST_CASE("font sizes") {
-        static constexpr auto font_sizes = ::pltxt2htm::container::Array{
-            ::pltxt2htm::FontSize{12.5, ::pltxt2htm::Unit::px},
-            ::pltxt2htm::FontSize{80.0, ::pltxt2htm::Unit::percent},
-            ::pltxt2htm::FontSize{1.25, ::pltxt2htm::Unit::em},
-        };
+        static constexpr auto font_sizes = ::pltxt2htm::container::to_array<::pltxt2htm::FontSize>({
+            {12.5, ::pltxt2htm::Unit::px},
+            {80.0, ::pltxt2htm::Unit::percent},
+            {1.25, ::pltxt2htm::Unit::em},
+        });
         for (auto const font_size : font_sizes) {
             auto const span = make_html_span(OptionalFontSize{font_size}, ::pltxt2htm::container::nullopt);
             auto const stored_font_size = span.get_font_size();
@@ -58,11 +58,11 @@ TEST_SUITE("html_span_storage") {
     }
 
     TEST_CASE("vertical alignment lengths") {
-        static constexpr auto lengths = ::pltxt2htm::container::Array{
-            ::pltxt2htm::ValueWithUnit<::std::ptrdiff_t>{-5, ::pltxt2htm::Unit::px},
-            ::pltxt2htm::ValueWithUnit<::std::ptrdiff_t>{20, ::pltxt2htm::Unit::percent},
-            ::pltxt2htm::ValueWithUnit<::std::ptrdiff_t>{10, ::pltxt2htm::Unit::em},
-        };
+        static constexpr auto lengths = ::pltxt2htm::container::to_array<::pltxt2htm::ValueWithUnit<::std::ptrdiff_t>>({
+            {-5, ::pltxt2htm::Unit::px},
+            {20, ::pltxt2htm::Unit::percent},
+            {10, ::pltxt2htm::Unit::em},
+        });
         for (auto const length : lengths) {
             auto const expected = ::pltxt2htm::VerticalAlignValue{length};
             auto const span = make_html_span(::pltxt2htm::container::nullopt, VerticalAlign{expected});

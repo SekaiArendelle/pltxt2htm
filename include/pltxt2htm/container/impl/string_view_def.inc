@@ -5,7 +5,7 @@
 
 #pragma once
 
-#include "../../details/push_macro.hh"
+#include "../../details/macros/push_contracts.hh"
 
 namespace pltxt2htm::container {
 
@@ -60,4 +60,4 @@ constexpr void BasicStringView<CharType>::remove_suffix(this BasicStringView& se
 
 } // namespace pltxt2htm::container
 
-#include "../../details/pop_macro.hh"
+#include "../../details/macros/pop_contracts.hh"

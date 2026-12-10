@@ -1,7 +1,7 @@
 #pragma once
 
 #include <pltxt2htm/container/array.hh>
-#include "doctest_config.hh"
+#include <doctest_config.hh>
 
 TEST_SUITE("invalid_utf8_char") {
     TEST_CASE("ascii-passthrough") {
@@ -29,7 +29,7 @@ TEST_SUITE("invalid_utf8_char") {
     }
 
     TEST_CASE("truncated-2-byte") {
-        constexpr auto data = ::pltxt2htm::container::Array{char8_t(0xc3)};
+        constexpr auto data = ::pltxt2htm::container::to_array<char8_t>({0xc3});
         auto html =
             ::pltxt2htm_test::pltxt2common_htmld(::pltxt2htm::container::U8StringView(data.data(), data.size()));
         auto const& answer = u8"\uFFFD";
@@ -37,7 +37,7 @@ TEST_SUITE("invalid_utf8_char") {
     }
 
     TEST_CASE("2-byte-with-invalid-continuation") {
-        constexpr auto data = ::pltxt2htm::container::Array{char8_t(0xc3), char8_t(0xa)};
+        constexpr auto data = ::pltxt2htm::container::to_array<char8_t>({0xc3, 0xa});
         auto html =
             ::pltxt2htm_test::pltxt2common_htmld(::pltxt2htm::container::U8StringView(data.data(), data.size()));
         auto const& answer = u8"�";
@@ -45,7 +45,7 @@ TEST_SUITE("invalid_utf8_char") {
     }
 
     TEST_CASE("overlong-3-byte") {
-        constexpr auto data = ::pltxt2htm::container::Array{char8_t(0xe0), char8_t(0x80), char8_t(0x80)};
+        constexpr auto data = ::pltxt2htm::container::to_array<char8_t>({0xe0, 0x80, 0x80});
         auto html =
             ::pltxt2htm_test::pltxt2common_htmld(::pltxt2htm::container::U8StringView(data.data(), data.size()));
         auto const& answer = u8"�";
@@ -53,7 +53,7 @@ TEST_SUITE("invalid_utf8_char") {
     }
 
     TEST_CASE("overlong-2-byte") {
-        constexpr auto data = ::pltxt2htm::container::Array{char8_t(0xc0), char8_t(0x80)};
+        constexpr auto data = ::pltxt2htm::container::to_array<char8_t>({0xc0, 0x80});
         auto html =
             ::pltxt2htm_test::pltxt2common_htmld(::pltxt2htm::container::U8StringView(data.data(), data.size()));
         auto const& answer = u8"�";
@@ -61,7 +61,7 @@ TEST_SUITE("invalid_utf8_char") {
     }
 
     TEST_CASE("truncated-3-byte") {
-        constexpr auto data = ::pltxt2htm::container::Array{char8_t(0xe2), char8_t(0x82)};
+        constexpr auto data = ::pltxt2htm::container::to_array<char8_t>({0xe2, 0x82});
         auto html =
             ::pltxt2htm_test::pltxt2common_htmld(::pltxt2htm::container::U8StringView(data.data(), data.size()));
         auto const& answer = u8"�";
@@ -69,7 +69,7 @@ TEST_SUITE("invalid_utf8_char") {
     }
 
     TEST_CASE("out-of-range-4-byte") {
-        constexpr auto data = ::pltxt2htm::container::Array{char8_t(0xf4), char8_t(0x90), char8_t(0x80), char8_t(0x80)};
+        constexpr auto data = ::pltxt2htm::container::to_array<char8_t>({0xf4, 0x90, 0x80, 0x80});
         auto html =
             ::pltxt2htm_test::pltxt2common_htmld(::pltxt2htm::container::U8StringView(data.data(), data.size()));
         auto const& answer = u8"�";
@@ -77,7 +77,7 @@ TEST_SUITE("invalid_utf8_char") {
     }
     TEST_CASE("invalid-continuation-in-4-byte") {
         // invalid 4-byte sequence: 3rd byte is not a continuation byte (0x28)
-        constexpr auto data = ::pltxt2htm::container::Array{char8_t(0xf0), char8_t(0x90), char8_t('('), char8_t(0x80)};
+        constexpr auto data = ::pltxt2htm::container::to_array<char8_t>({0xf0, 0x90, '(', 0x80});
         auto html =
             ::pltxt2htm_test::pltxt2common_htmld(::pltxt2htm::container::U8StringView(data.data(), data.size()));
         auto const& answer = u8"�(�";
@@ -85,7 +85,7 @@ TEST_SUITE("invalid_utf8_char") {
     }
 
     TEST_CASE("surrogate-encoded") {
-        constexpr auto data = ::pltxt2htm::container::Array{char8_t(0xed), char8_t(0xa0), char8_t(0x80)};
+        constexpr auto data = ::pltxt2htm::container::to_array<char8_t>({0xed, 0xa0, 0x80});
         auto html =
             ::pltxt2htm_test::pltxt2common_htmld(::pltxt2htm::container::U8StringView(data.data(), data.size()));
         auto const& answer = u8"�";
@@ -93,7 +93,7 @@ TEST_SUITE("invalid_utf8_char") {
     }
 
     TEST_CASE("lone-continuation-byte") {
-        constexpr auto data = ::pltxt2htm::container::Array{char8_t(0x80)};
+        constexpr auto data = ::pltxt2htm::container::to_array<char8_t>({0x80});
         auto html =
             ::pltxt2htm_test::pltxt2common_htmld(::pltxt2htm::container::U8StringView(data.data(), data.size()));
         auto const& answer = u8"�";
@@ -101,7 +101,7 @@ TEST_SUITE("invalid_utf8_char") {
     }
 
     TEST_CASE("lone-continuation-byte-9f") {
-        constexpr auto data = ::pltxt2htm::container::Array{char8_t(0x9f)};
+        constexpr auto data = ::pltxt2htm::container::to_array<char8_t>({0x9f});
         auto html =
             ::pltxt2htm_test::pltxt2common_htmld(::pltxt2htm::container::U8StringView(data.data(), data.size()));
         auto const& answer = u8"�";
@@ -109,7 +109,7 @@ TEST_SUITE("invalid_utf8_char") {
     }
 
     TEST_CASE("invalid-byte-between-ascii") {
-        constexpr auto data = ::pltxt2htm::container::Array{char8_t('A'), char8_t(0x80), char8_t('B')};
+        constexpr auto data = ::pltxt2htm::container::to_array<char8_t>({'A', 0x80, 'B'});
         auto html =
             ::pltxt2htm_test::pltxt2common_htmld(::pltxt2htm::container::U8StringView(data.data(), data.size()));
         auto const& answer = u8"A�B";
@@ -118,7 +118,7 @@ TEST_SUITE("invalid_utf8_char") {
 
     TEST_CASE("control-char-becomes-replacement") {
         // Control chars now produce InvalidUtf8 (U+FFFD) instead of being silently dropped
-        constexpr auto data = ::pltxt2htm::container::Array{char8_t('A'), char8_t(0x1f), char8_t('B')};
+        constexpr auto data = ::pltxt2htm::container::to_array<char8_t>({'A', 0x1f, 'B'});
         auto html =
             ::pltxt2htm_test::pltxt2common_htmld(::pltxt2htm::container::U8StringView(data.data(), data.size()));
         auto const& answer = u8"A\uFFFDB";
@@ -126,7 +126,7 @@ TEST_SUITE("invalid_utf8_char") {
     }
 
     TEST_CASE("lone-3-byte-lead") {
-        constexpr auto data = ::pltxt2htm::container::Array{char8_t(0xe2)};
+        constexpr auto data = ::pltxt2htm::container::to_array<char8_t>({0xe2});
         auto html =
             ::pltxt2htm_test::pltxt2common_htmld(::pltxt2htm::container::U8StringView(data.data(), data.size()));
         auto const& answer = u8"�";
@@ -134,7 +134,7 @@ TEST_SUITE("invalid_utf8_char") {
     }
 
     TEST_CASE("3-byte-lead-then-ascii") {
-        constexpr auto data = ::pltxt2htm::container::Array{char8_t(0xe2), char8_t('A')};
+        constexpr auto data = ::pltxt2htm::container::to_array<char8_t>({0xe2, 'A'});
         auto html =
             ::pltxt2htm_test::pltxt2common_htmld(::pltxt2htm::container::U8StringView(data.data(), data.size()));
         auto const& answer = u8"�A";
@@ -142,7 +142,7 @@ TEST_SUITE("invalid_utf8_char") {
     }
 
     TEST_CASE("3-byte-lead-two-bytes-then-ascii") {
-        constexpr auto data = ::pltxt2htm::container::Array{char8_t(0xe2), char8_t(0x82), char8_t('A')};
+        constexpr auto data = ::pltxt2htm::container::to_array<char8_t>({0xe2, 0x82, 'A'});
         auto html =
             ::pltxt2htm_test::pltxt2common_htmld(::pltxt2htm::container::U8StringView(data.data(), data.size()));
         auto const& answer = u8"�A";
@@ -150,7 +150,7 @@ TEST_SUITE("invalid_utf8_char") {
     }
 
     TEST_CASE("lone-4-byte-lead") {
-        constexpr auto data = ::pltxt2htm::container::Array{char8_t(0xf0)};
+        constexpr auto data = ::pltxt2htm::container::to_array<char8_t>({0xf0});
         auto html =
             ::pltxt2htm_test::pltxt2common_htmld(::pltxt2htm::container::U8StringView(data.data(), data.size()));
         auto const& answer = u8"�";
@@ -158,7 +158,7 @@ TEST_SUITE("invalid_utf8_char") {
     }
 
     TEST_CASE("4-byte-lead-then-ascii") {
-        constexpr auto data = ::pltxt2htm::container::Array{char8_t(0xf0), char8_t('A')};
+        constexpr auto data = ::pltxt2htm::container::to_array<char8_t>({0xf0, 'A'});
         auto html =
             ::pltxt2htm_test::pltxt2common_htmld(::pltxt2htm::container::U8StringView(data.data(), data.size()));
         auto const& answer = u8"�A";
@@ -166,7 +166,7 @@ TEST_SUITE("invalid_utf8_char") {
     }
 
     TEST_CASE("truncated-4-byte") {
-        constexpr auto data = ::pltxt2htm::container::Array{char8_t(0xf0), char8_t(0x90)};
+        constexpr auto data = ::pltxt2htm::container::to_array<char8_t>({0xf0, 0x90});
         auto html =
             ::pltxt2htm_test::pltxt2common_htmld(::pltxt2htm::container::U8StringView(data.data(), data.size()));
         auto const& answer = u8"�";
@@ -174,7 +174,7 @@ TEST_SUITE("invalid_utf8_char") {
     }
 
     TEST_CASE("4-byte-lead-two-bytes-then-ascii") {
-        constexpr auto data = ::pltxt2htm::container::Array{char8_t(0xf0), char8_t(0x90), char8_t('A')};
+        constexpr auto data = ::pltxt2htm::container::to_array<char8_t>({0xf0, 0x90, 'A'});
         auto html =
             ::pltxt2htm_test::pltxt2common_htmld(::pltxt2htm::container::U8StringView(data.data(), data.size()));
         auto const& answer = u8"�A";
@@ -182,7 +182,7 @@ TEST_SUITE("invalid_utf8_char") {
     }
 
     TEST_CASE("truncated-4-byte-three-bytes") {
-        constexpr auto data = ::pltxt2htm::container::Array{char8_t(0xf0), char8_t(0x90), char8_t(0x80)};
+        constexpr auto data = ::pltxt2htm::container::to_array<char8_t>({0xf0, 0x90, 0x80});
         auto html =
             ::pltxt2htm_test::pltxt2common_htmld(::pltxt2htm::container::U8StringView(data.data(), data.size()));
         auto const& answer = u8"�";
@@ -190,7 +190,7 @@ TEST_SUITE("invalid_utf8_char") {
     }
 
     TEST_CASE("4-byte-lead-then-ascii-then-two") {
-        constexpr auto data = ::pltxt2htm::container::Array{char8_t(0xf0), char8_t('A'), char8_t(0x80), char8_t(0x80)};
+        constexpr auto data = ::pltxt2htm::container::to_array<char8_t>({0xf0, 'A', 0x80, 0x80});
         auto html =
             ::pltxt2htm_test::pltxt2common_htmld(::pltxt2htm::container::U8StringView(data.data(), data.size()));
         auto const& answer = u8"�A��";
@@ -198,7 +198,7 @@ TEST_SUITE("invalid_utf8_char") {
     }
 
     TEST_CASE("4-byte-three-bytes-then-ascii") {
-        constexpr auto data = ::pltxt2htm::container::Array{char8_t(0xf0), char8_t(0x90), char8_t(0x80), char8_t('A')};
+        constexpr auto data = ::pltxt2htm::container::to_array<char8_t>({0xf0, 0x90, 0x80, 'A'});
         auto html =
             ::pltxt2htm_test::pltxt2common_htmld(::pltxt2htm::container::U8StringView(data.data(), data.size()));
         auto const& answer = u8"�A";
@@ -206,7 +206,7 @@ TEST_SUITE("invalid_utf8_char") {
     }
 
     TEST_CASE("plunity-truncated-2-byte") {
-        constexpr auto data = ::pltxt2htm::container::Array{char8_t(0xc3)};
+        constexpr auto data = ::pltxt2htm::container::to_array<char8_t>({0xc3});
         auto html = ::pltxt2htm_test::pltxt2plunity_introduction(
             ::pltxt2htm::container::U8StringView{data.data(), data.size()});
         auto const& answer = u8"\uFFFD";

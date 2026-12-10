@@ -7,6 +7,7 @@
 
 #include <cstddef>
 
+#include "../container/array.hh"
 #include "../container/string.hh"
 #include "../container/string_view.hh"
 
@@ -131,7 +132,7 @@ constexpr auto decode_utf8_code_point(::pltxt2htm::container::U8StringView text)
  */
 struct EncodedUtf8CodePoint {
     /** Encoded UTF-8 code units; only the first `size` entries are active. */
-    char8_t code_units[4];
+    ::pltxt2htm::container::Array<char8_t, 4> code_units;
     /** Number of active code units, or zero when the input was not a scalar value. */
     unsigned size;
 };

@@ -14,7 +14,7 @@
 
 #include <pltxt2htm/container/inplace_vector.hh>
 
-#include "doctest_config.hh"
+#include <doctest_config.hh>
 #include "details/concepts.hh"
 #include "details/structs.hh"
 
@@ -23,78 +23,9 @@ using IntInplaceVector = ::pltxt2htm::container::InplaceVector<int, 8>;
 template<typename Vector>
 concept has_at = requires(Vector& vector) { vector.at(0); };
 
-struct NonTrivialInplaceValue {
-    ~NonTrivialInplaceValue() noexcept {
-    }
-};
-
-struct TrivialWithoutDefaultConstructorInplace {
-    TrivialWithoutDefaultConstructorInplace() = delete;
-    int value;
-};
-
-struct TriviallyMovableOnlyInplace {
-    TriviallyMovableOnlyInplace() = default;
-    TriviallyMovableOnlyInplace(TriviallyMovableOnlyInplace const&) = delete;
-    TriviallyMovableOnlyInplace(TriviallyMovableOnlyInplace&&) = default;
-    auto operator=(this TriviallyMovableOnlyInplace&, TriviallyMovableOnlyInplace const&)
-        -> TriviallyMovableOnlyInplace& = delete;
-    auto operator=(this TriviallyMovableOnlyInplace&, TriviallyMovableOnlyInplace&&)
-        -> TriviallyMovableOnlyInplace& = default;
-    int value;
-};
-
-struct TrivialWithoutAssignmentInplace {
-    TrivialWithoutAssignmentInplace() = default;
-    TrivialWithoutAssignmentInplace(TrivialWithoutAssignmentInplace const&) = default;
-    TrivialWithoutAssignmentInplace(TrivialWithoutAssignmentInplace&&) = default;
-
-    auto operator=(this TrivialWithoutAssignmentInplace&, TrivialWithoutAssignmentInplace const&)
-        -> TrivialWithoutAssignmentInplace& = delete;
-    int value;
-};
-
-struct ImmobileInplace {
-    ImmobileInplace() = delete;
-    ImmobileInplace(ImmobileInplace const&) = delete;
-    ImmobileInplace(ImmobileInplace&&) = delete;
-    auto operator=(this ImmobileInplace&, ImmobileInplace const&) -> ImmobileInplace& = delete;
-    auto operator=(this ImmobileInplace&, ImmobileInplace&&) -> ImmobileInplace& = delete;
-};
-
-struct CopyOnlyInplaceValue {
-    int value;
-
-    constexpr explicit CopyOnlyInplaceValue(int value_) noexcept
-        : value{value_} {
-    }
-
-    constexpr CopyOnlyInplaceValue(CopyOnlyInplaceValue const&) noexcept = default;
-    constexpr CopyOnlyInplaceValue(CopyOnlyInplaceValue&&) = delete;
-
-    constexpr auto operator=(this CopyOnlyInplaceValue&, CopyOnlyInplaceValue const&) noexcept
-        -> CopyOnlyInplaceValue& = default;
-    constexpr auto operator=(this CopyOnlyInplaceValue&, CopyOnlyInplaceValue&&) noexcept
-        -> CopyOnlyInplaceValue& = delete;
-};
-
-struct PotentiallyThrowingComparisonInplace {
-    int value;
-
-    [[nodiscard]] friend constexpr auto operator==(PotentiallyThrowingComparisonInplace const& left,
-                                                   PotentiallyThrowingComparisonInplace const& right) -> bool {
-        return left.value == right.value;
-    }
-
-    [[nodiscard]] friend constexpr auto operator<=>(PotentiallyThrowingComparisonInplace const& left,
-                                                    PotentiallyThrowingComparisonInplace const& right) noexcept(false) {
-        return left.value <=> right.value;
-    }
-};
-
-using ZeroInplaceVector = ::pltxt2htm::container::InplaceVector<NonTrivialInplaceValue, 0>;
-using CopyOnlyInplaceVector = ::pltxt2htm::container::InplaceVector<CopyOnlyInplaceValue, 8>;
-using NonAssignableInplaceVector = ::pltxt2htm::container::InplaceVector<TrivialWithoutAssignmentInplace, 4>;
+using ZeroInplaceVector = ::pltxt2htm::container::InplaceVector<::pltxt2htm_test::NonTrivialDestructorValue, 0>;
+using CopyOnlyInplaceVector = ::pltxt2htm::container::InplaceVector<::pltxt2htm_test::TrivialCopyOnlyValue, 8>;
+using NonAssignableInplaceVector = ::pltxt2htm::container::InplaceVector<::pltxt2htm_test::TrivialWithoutAssignment, 4>;
 using ThrowingCopyInplaceVector = ::pltxt2htm::container::InplaceVector<::pltxt2htm_test::ThrowingCopy, 4>;
 
 // The assign overloads only destroy and construct, so they must accept an element
@@ -112,9 +43,6 @@ concept can_assign_count = requires(Vector& vector, Value const& value) { vector
 
 template<typename Vector, typename Value>
 concept can_assign_from_initializer_list = requires(Vector& vector, Value const& value) { vector = {value, value}; };
-
-static_assert(::std::is_copy_constructible_v<CopyOnlyInplaceValue>);
-static_assert(!::std::is_move_constructible_v<CopyOnlyInplaceValue>);
 
 static_assert(::std::same_as<IntInplaceVector::value_type, int>);
 static_assert(::std::same_as<IntInplaceVector::size_type, ::std::size_t>);
@@ -135,10 +63,10 @@ static_assert(can_assign_from_initializer_list<IntInplaceVector, int>);
 static_assert(noexcept(::std::declval<IntInplaceVector&>().assign(::std::declval<int const*>(),
                                                                   ::std::declval<int const*>())));
 static_assert(noexcept(::std::declval<IntInplaceVector&>().assign({1, 2})));
-static_assert(can_assign_iterators<NonAssignableInplaceVector, TrivialWithoutAssignmentInplace>);
-static_assert(can_assign_initializer_list<NonAssignableInplaceVector, TrivialWithoutAssignmentInplace>);
-static_assert(can_assign_from_initializer_list<NonAssignableInplaceVector, TrivialWithoutAssignmentInplace>);
-static_assert(!can_assign_count<NonAssignableInplaceVector, TrivialWithoutAssignmentInplace>);
+static_assert(can_assign_iterators<NonAssignableInplaceVector, ::pltxt2htm_test::TrivialWithoutAssignment>);
+static_assert(can_assign_initializer_list<NonAssignableInplaceVector, ::pltxt2htm_test::TrivialWithoutAssignment>);
+static_assert(can_assign_from_initializer_list<NonAssignableInplaceVector, ::pltxt2htm_test::TrivialWithoutAssignment>);
+static_assert(!can_assign_count<NonAssignableInplaceVector, ::pltxt2htm_test::TrivialWithoutAssignment>);
 static_assert(can_assign_iterators<ThrowingCopyInplaceVector, ::pltxt2htm_test::ThrowingCopy>);
 static_assert(!noexcept(::std::declval<ThrowingCopyInplaceVector&>().assign(
     ::std::declval<::pltxt2htm_test::ThrowingCopy const*>(), ::std::declval<::pltxt2htm_test::ThrowingCopy const*>())));
@@ -152,19 +80,15 @@ static_assert(::std::is_trivially_copyable_v<ZeroInplaceVector>);
 static_assert(sizeof(::pltxt2htm::container::InplaceVector<char8_t, 4>) == 5);
 static_assert(sizeof(::pltxt2htm::container::InplaceVector<char8_t, 71>) == 72);
 static_assert(alignof(::pltxt2htm::container::InplaceVector<char8_t, 71>) == alignof(char8_t));
-static_assert(::std::is_trivially_copyable_v<TrivialWithoutDefaultConstructorInplace>);
+static_assert(::std::default_initializable<
+              ::pltxt2htm::container::InplaceVector<::pltxt2htm_test::TrivialWithoutDefaultConstructor, 2>>);
+static_assert(::std::is_trivially_move_constructible_v<
+              ::pltxt2htm::container::InplaceVector<::pltxt2htm_test::TrivialMoveOnlyValue, 2>>);
+static_assert(::std::is_trivially_move_assignable_v<
+              ::pltxt2htm::container::InplaceVector<::pltxt2htm_test::TrivialMoveOnlyValue, 2>>);
 static_assert(
-    ::std::default_initializable<::pltxt2htm::container::InplaceVector<TrivialWithoutDefaultConstructorInplace, 2>>);
-static_assert(::std::is_trivially_move_constructible_v<TriviallyMovableOnlyInplace>);
-static_assert(::std::is_trivially_move_assignable_v<TriviallyMovableOnlyInplace>);
-static_assert(
-    ::std::is_trivially_move_constructible_v<::pltxt2htm::container::InplaceVector<TriviallyMovableOnlyInplace, 2>>);
-static_assert(
-    ::std::is_trivially_move_assignable_v<::pltxt2htm::container::InplaceVector<TriviallyMovableOnlyInplace, 2>>);
-static_assert(::std::is_trivially_default_constructible_v<TrivialWithoutAssignmentInplace>);
-static_assert(::std::is_trivially_copyable_v<TrivialWithoutAssignmentInplace>);
-static_assert(::std::default_initializable<::pltxt2htm::container::InplaceVector<TrivialWithoutAssignmentInplace, 2>>);
-using ImmobileZeroInplaceVector = ::pltxt2htm::container::InplaceVector<ImmobileInplace, 0>;
+    ::std::default_initializable<::pltxt2htm::container::InplaceVector<::pltxt2htm_test::TrivialWithoutAssignment, 2>>);
+using ImmobileZeroInplaceVector = ::pltxt2htm::container::InplaceVector<::pltxt2htm_test::ImmobileValue, 0>;
 static_assert(
     noexcept(::std::declval<ImmobileZeroInplaceVector&>().swap(::std::declval<ImmobileZeroInplaceVector&>())));
 static_assert(noexcept(::pltxt2htm::container::swap(::std::declval<ImmobileZeroInplaceVector&>(),
@@ -174,9 +98,9 @@ static_assert(::std::same_as<decltype(::std::declval<IntInplaceVector&>().try_em
 static_assert(::std::same_as<decltype(::std::declval<IntInplaceVector&>().emplace_back(1)), int&>);
 static_assert(noexcept(::std::declval<IntInplaceVector const&>() <=> ::std::declval<IntInplaceVector const&>()));
 using PotentiallyThrowingComparisonInplaceVector =
-    ::pltxt2htm::container::InplaceVector<PotentiallyThrowingComparisonInplace, 1>;
+    ::pltxt2htm::container::InplaceVector<::pltxt2htm_test::PotentiallyThrowingComparisonValue, 1>;
 using PotentiallyThrowingComparisonEmptyInplaceVector =
-    ::pltxt2htm::container::InplaceVector<PotentiallyThrowingComparisonInplace, 0>;
+    ::pltxt2htm::container::InplaceVector<::pltxt2htm_test::PotentiallyThrowingComparisonValue, 0>;
 static_assert(!noexcept(::std::declval<PotentiallyThrowingComparisonInplaceVector const&>() <=>
                         ::std::declval<PotentiallyThrowingComparisonInplaceVector const&>()));
 static_assert(noexcept(::std::declval<PotentiallyThrowingComparisonEmptyInplaceVector const&>() <=>
@@ -386,7 +310,7 @@ consteval auto zero_capacity_inplace_vector_works() -> bool {
 static_assert(zero_capacity_inplace_vector_works());
 
 consteval auto inplace_vector_constexpr_trivial_without_assignment_works() -> bool {
-    using Vector = ::pltxt2htm::container::InplaceVector<TrivialWithoutAssignmentInplace, 2>;
+    using Vector = ::pltxt2htm::container::InplaceVector<::pltxt2htm_test::TrivialWithoutAssignment, 2>;
     Vector values;
     values.emplace_back().value = 1;
     values.emplace_back().value = 2;
@@ -406,75 +330,12 @@ consteval auto inplace_vector_constexpr_trivial_without_assignment_works() -> bo
 
 static_assert(inplace_vector_constexpr_trivial_without_assignment_works());
 
-namespace pltxt2htm_test {
-
-struct TrackedInplaceVectorValue {
-    static inline int alive{};
-    int value{};
-
-    explicit TrackedInplaceVectorValue(int value_) noexcept
-        : value{value_} {
-        ++alive;
-    }
-
-    TrackedInplaceVectorValue(TrackedInplaceVectorValue const& other) noexcept
-        : value{other.value} {
-        ++alive;
-    }
-
-    TrackedInplaceVectorValue(TrackedInplaceVectorValue&& other) noexcept
-        : value{other.value} {
-        other.value = -1;
-        ++alive;
-    }
-
-    auto operator=(this TrackedInplaceVectorValue& self, TrackedInplaceVectorValue const& other) noexcept
-        -> TrackedInplaceVectorValue& {
-        self.value = other.value;
-        return self;
-    }
-
-    auto operator=(this TrackedInplaceVectorValue& self, TrackedInplaceVectorValue&& other) noexcept
-        -> TrackedInplaceVectorValue& {
-        self.value = other.value;
-        other.value = -1;
-        return self;
-    }
-
-    ~TrackedInplaceVectorValue() noexcept {
-        --alive;
-    }
-};
-
-struct CopyTrackedInplaceVectorValue {
-    static inline int copies{};
-    static inline bool throw_on_copy{};
-    static inline int throw_after{-1};
-    static inline CopyTrackedInplaceVectorValue const* copy_source{};
-    int value{};
-
-    explicit CopyTrackedInplaceVectorValue(int value_) noexcept
-        : value{value_} {
-    }
-
-    CopyTrackedInplaceVectorValue(CopyTrackedInplaceVectorValue const& other)
-        : value{other.value} {
-        if (throw_on_copy || copies == throw_after) {
-            throw 1;
-        }
-        copy_source = ::std::addressof(other);
-        ++copies;
-    }
-
-    CopyTrackedInplaceVectorValue(CopyTrackedInplaceVectorValue&&) noexcept = default;
-
-    ~CopyTrackedInplaceVectorValue() noexcept {
-    }
-};
-
-} // namespace pltxt2htm_test
-
 TEST_SUITE("container_inplace_vector") {
+    using ::pltxt2htm_test::CopyTrackedValue;
+    using ::pltxt2htm_test::LifetimeTrackedValue;
+    using ::pltxt2htm_test::TrivialCopyOnlyValue;
+    using ::pltxt2htm_test::TrivialWithoutAssignment;
+
     TEST_CASE("size-storage-boundaries") {
         CHECK(inplace_vector_size_boundary_operations_work<255>());
         CHECK(inplace_vector_size_boundary_operations_work<256>());
@@ -483,7 +344,7 @@ TEST_SUITE("container_inplace_vector") {
     }
 
     TEST_CASE("tracked-lifetime") {
-        using TrackedVector = ::pltxt2htm::container::InplaceVector<::pltxt2htm_test::TrackedInplaceVectorValue, 4>;
+        using TrackedVector = ::pltxt2htm::container::InplaceVector<LifetimeTrackedValue, 4>;
 
         {
             TrackedVector values;
@@ -493,7 +354,7 @@ TEST_SUITE("container_inplace_vector") {
             CHECK(first.has_value());
             CHECK(first.value().value == 1);
             CHECK(values.size() == 3);
-            CHECK(::pltxt2htm_test::TrackedInplaceVectorValue::alive == 3);
+            CHECK(LifetimeTrackedValue::alive == 3);
 
             auto const empty_erase_result = values.erase(values.begin() + 1, values.begin() + 1);
             CHECK(empty_erase_result == values.begin() + 1);
@@ -503,9 +364,9 @@ TEST_SUITE("container_inplace_vector") {
 
             (void)values.erase(values.begin());
             CHECK(values.size() == 2);
-            CHECK(::pltxt2htm_test::TrackedInplaceVectorValue::alive == 2);
+            CHECK(LifetimeTrackedValue::alive == 2);
             values.clear();
-            CHECK(::pltxt2htm_test::TrackedInplaceVectorValue::alive == 0);
+            CHECK(LifetimeTrackedValue::alive == 0);
 
             values.emplace_back(4);
             values.emplace_back(5);
@@ -516,7 +377,7 @@ TEST_SUITE("container_inplace_vector") {
             CHECK(values.size() == values.capacity());
         }
 
-        CHECK(::pltxt2htm_test::TrackedInplaceVectorValue::alive == 0);
+        CHECK(LifetimeTrackedValue::alive == 0);
     }
 
     TEST_CASE("comparison-operators") {
@@ -556,79 +417,79 @@ TEST_SUITE("container_inplace_vector") {
     }
 
     TEST_CASE("resize-with-value-copy-count") {
-        using CopyVector = ::pltxt2htm::container::InplaceVector<::pltxt2htm_test::CopyTrackedInplaceVectorValue, 8>;
+        using CopyVector = ::pltxt2htm::container::InplaceVector<CopyTrackedValue, 8>;
         CopyVector values;
         values.emplace_back(7);
 
-        ::pltxt2htm_test::CopyTrackedInplaceVectorValue::throw_on_copy = false;
-        ::pltxt2htm_test::CopyTrackedInplaceVectorValue::copies = 0;
+        CopyTrackedValue::throw_on_copy = false;
+        CopyTrackedValue::copies = 0;
         values.resize(4, values.front());
         CHECK(values.size() == 4);
-        CHECK(::pltxt2htm_test::CopyTrackedInplaceVectorValue::copies == 3);
+        CHECK(CopyTrackedValue::copies == 3);
         CHECK(values[0].value == 7);
         CHECK(values[3].value == 7);
 
-        ::pltxt2htm_test::CopyTrackedInplaceVectorValue::copies = 0;
+        CopyTrackedValue::copies = 0;
         values.resize(2, values.front());
         CHECK(values.size() == 2);
-        CHECK(::pltxt2htm_test::CopyTrackedInplaceVectorValue::copies == 0);
+        CHECK(CopyTrackedValue::copies == 0);
 
-        ::pltxt2htm_test::CopyTrackedInplaceVectorValue::copies = 0;
+        CopyTrackedValue::copies = 0;
         values.resize(values.size(), values.front());
         CHECK(values.size() == 2);
-        CHECK(::pltxt2htm_test::CopyTrackedInplaceVectorValue::copies == 0);
+        CHECK(CopyTrackedValue::copies == 0);
     }
 
     TEST_CASE("resize-with-value-growth-keeps-source-valid") {
-        using CopyVector = ::pltxt2htm::container::InplaceVector<::pltxt2htm_test::CopyTrackedInplaceVectorValue, 8>;
+        using CopyVector = ::pltxt2htm::container::InplaceVector<CopyTrackedValue, 8>;
         CopyVector values;
         values.emplace_back(1);
         values.emplace_back(2);
         auto const* const source = ::std::addressof(values.back());
 
-        ::pltxt2htm_test::CopyTrackedInplaceVectorValue::copies = 0;
-        ::pltxt2htm_test::CopyTrackedInplaceVectorValue::throw_on_copy = false;
-        ::pltxt2htm_test::CopyTrackedInplaceVectorValue::copy_source = nullptr;
+        CopyTrackedValue::copies = 0;
+        CopyTrackedValue::throw_on_copy = false;
+        CopyTrackedValue::copy_source = nullptr;
         values.resize(4, values.back());
         CHECK(values.size() == 4);
         CHECK(values[2].value == 2);
         CHECK(values[3].value == 2);
-        CHECK(::pltxt2htm_test::CopyTrackedInplaceVectorValue::copies == 2);
-        CHECK(::pltxt2htm_test::CopyTrackedInplaceVectorValue::copy_source == source);
-        ::pltxt2htm_test::CopyTrackedInplaceVectorValue::copy_source = nullptr;
+        CHECK(CopyTrackedValue::copies == 2);
+        CHECK(CopyTrackedValue::copy_source == source);
+        CopyTrackedValue::copy_source = nullptr;
     }
 
     TEST_CASE("resize-with-value-shrink-does-not-copy") {
-        using CopyVector = ::pltxt2htm::container::InplaceVector<::pltxt2htm_test::CopyTrackedInplaceVectorValue, 8>;
+        using CopyVector = ::pltxt2htm::container::InplaceVector<CopyTrackedValue, 8>;
         CopyVector values;
         values.emplace_back(1);
         values.emplace_back(2);
 
-        ::pltxt2htm_test::CopyTrackedInplaceVectorValue::copies = 0;
-        ::pltxt2htm_test::CopyTrackedInplaceVectorValue::throw_on_copy = true;
+        CopyTrackedValue::copies = 0;
+        CopyTrackedValue::throw_on_copy = true;
         CHECK_NOTHROW(values.resize(1, values.back()));
-        ::pltxt2htm_test::CopyTrackedInplaceVectorValue::throw_on_copy = false;
+        CopyTrackedValue::throw_on_copy = false;
         CHECK(values.size() == 1);
-        CHECK(::pltxt2htm_test::CopyTrackedInplaceVectorValue::copies == 0);
+        CHECK(CopyTrackedValue::copies == 0);
 
-        ::pltxt2htm_test::CopyTrackedInplaceVectorValue::throw_on_copy = true;
+        CopyTrackedValue::throw_on_copy = true;
         CHECK_NOTHROW(values.resize(values.size(), values.front()));
-        ::pltxt2htm_test::CopyTrackedInplaceVectorValue::throw_on_copy = false;
+        CopyTrackedValue::throw_on_copy = false;
         CHECK(values.size() == 1);
-        CHECK(::pltxt2htm_test::CopyTrackedInplaceVectorValue::copies == 0);
+        CHECK(CopyTrackedValue::copies == 0);
     }
 
     TEST_CASE("resize-with-value-throwing-copy-rolls-back") {
-        using CopyVector = ::pltxt2htm::container::InplaceVector<::pltxt2htm_test::CopyTrackedInplaceVectorValue, 8>;
+        using CopyVector = ::pltxt2htm::container::InplaceVector<CopyTrackedValue, 8>;
         CopyVector values;
         values.emplace_back(1);
         values.emplace_back(2);
 
-        ::pltxt2htm_test::CopyTrackedInplaceVectorValue::copies = 0;
-        ::pltxt2htm_test::CopyTrackedInplaceVectorValue::throw_on_copy = false;
-        ::pltxt2htm_test::CopyTrackedInplaceVectorValue::throw_after = 1;
+        CopyTrackedValue::copies = 0;
+        CopyTrackedValue::throw_on_copy = false;
+        CopyTrackedValue::throw_after = 1;
         CHECK_THROWS(values.resize(5, values.front()));
-        ::pltxt2htm_test::CopyTrackedInplaceVectorValue::throw_after = -1;
+        CopyTrackedValue::throw_after = -1;
         CHECK(values.size() == 2);
         CHECK(values[0].value == 1);
         CHECK(values[1].value == 2);
@@ -643,7 +504,7 @@ TEST_SUITE("container_inplace_vector") {
     }
 
     TEST_CASE("non-trivial-swap") {
-        using TrackedVector = ::pltxt2htm::container::InplaceVector<::pltxt2htm_test::TrackedInplaceVectorValue, 4>;
+        using TrackedVector = ::pltxt2htm::container::InplaceVector<LifetimeTrackedValue, 4>;
         TrackedVector left;
         left.emplace_back(1);
         left.emplace_back(2);
@@ -659,25 +520,7 @@ TEST_SUITE("container_inplace_vector") {
         CHECK(left[2].value == 5);
         CHECK(right[0].value == 1);
         CHECK(right[1].value == 2);
-        CHECK(::pltxt2htm_test::TrackedInplaceVectorValue::alive == 5);
-    }
-
-    TEST_CASE("move-assignment-non-trivial") {
-        // Test move assignment with a non-trivial type to avoid clang's union
-        // default-move-assignment bug (which does nothing for trivially copyable
-        // unions on some platforms).
-        using TrackedVector = ::pltxt2htm::container::InplaceVector<::pltxt2htm_test::TrackedInplaceVectorValue, 4>;
-        TrackedVector left;
-        left.emplace_back(1);
-        left.emplace_back(2);
-        left.emplace_back(3);
-        TrackedVector right;
-        right.emplace_back(4);
-        right.emplace_back(5);
-        left = ::std::move(right);
-        CHECK(left.size() == 2);
-        CHECK(left[0].value == 4);
-        CHECK(left[1].value == 5);
+        CHECK(LifetimeTrackedValue::alive == 5);
     }
 
     TEST_CASE("insert-at-end") {
@@ -724,7 +567,7 @@ TEST_SUITE("container_inplace_vector") {
     }
 
     TEST_CASE("copy-only-elements") {
-        CopyOnlyInplaceValue const source{5};
+        TrivialCopyOnlyValue const source{5};
 
         CopyOnlyInplaceVector initialized(3, source);
         CHECK(initialized.size() == 3);
@@ -763,12 +606,12 @@ TEST_SUITE("container_inplace_vector") {
         // only destroy and construct, so they must accept elements whose
         // assignment operators are deleted. assign(count, value) fills by
         // assignment and stays unavailable, as pinned above.
-        using Vector = ::pltxt2htm::container::InplaceVector<TrivialWithoutAssignmentInplace, 4>;
-        TrivialWithoutAssignmentInplace first{};
+        using Vector = ::pltxt2htm::container::InplaceVector<TrivialWithoutAssignment, 4>;
+        TrivialWithoutAssignment first{};
         first.value = 1;
-        TrivialWithoutAssignmentInplace second{};
+        TrivialWithoutAssignment second{};
         second.value = 2;
-        TrivialWithoutAssignmentInplace const source[]{first, second};
+        TrivialWithoutAssignment const source[]{first, second};
 
         Vector values;
         values.push_back(first);
@@ -789,6 +632,24 @@ TEST_SUITE("container_inplace_vector") {
         values.assign_range(source);
         CHECK(values.size() == 2);
         CHECK(values[0].value == 1);
+    }
+
+    TEST_CASE("move-assignment-non-trivial") {
+        // Test move assignment with a non-trivial type to avoid clang's union
+        // default-move-assignment bug (which does nothing for trivially copyable
+        // unions on some platforms).
+        using TrackedVector = ::pltxt2htm::container::InplaceVector<LifetimeTrackedValue, 4>;
+        TrackedVector left;
+        left.emplace_back(1);
+        left.emplace_back(2);
+        left.emplace_back(3);
+        TrackedVector right;
+        right.emplace_back(4);
+        right.emplace_back(5);
+        left = ::std::move(right);
+        CHECK(left.size() == 2);
+        CHECK(left[0].value == 4);
+        CHECK(left[1].value == 5);
     }
 
     TEST_CASE("trivial-move-assignment") {
@@ -819,7 +680,7 @@ TEST_SUITE("container_inplace_vector") {
     }
 
     TEST_CASE("copy-assignment-non-trivial") {
-        using TrackedVector = ::pltxt2htm::container::InplaceVector<::pltxt2htm_test::TrackedInplaceVectorValue, 4>;
+        using TrackedVector = ::pltxt2htm::container::InplaceVector<LifetimeTrackedValue, 4>;
         TrackedVector source;
         source.emplace_back(1);
         source.emplace_back(2);
@@ -832,6 +693,6 @@ TEST_SUITE("container_inplace_vector") {
         CHECK(source.size() == 2);
         CHECK(source[0].value == 1);
         CHECK(source[1].value == 2);
-        CHECK(::pltxt2htm_test::TrackedInplaceVectorValue::alive == 4);
+        CHECK(LifetimeTrackedValue::alive == 4);
     }
 }

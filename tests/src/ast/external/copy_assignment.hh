@@ -1,6 +1,6 @@
 #pragma once
 
-#include "doctest_config.hh"
+#include <doctest_config.hh>
 
 #include <pltxt2htm/ast/ast.hh>
 
@@ -115,8 +115,8 @@ TEST_SUITE("copy_assignment") {
 
     // Assign a URL value.
     TEST_CASE("assign-url") {
-        auto const original = ::pltxt2htm::Url::try_make(u8"https://example.com").value();
-        auto assigned = ::pltxt2htm::Url::try_make(u8"https://example.org").value();
+        auto const original = ::pltxt2htm::Url::try_init(u8"https://example.com").value();
+        auto assigned = ::pltxt2htm::Url::try_init(u8"https://example.org").value();
         assigned = original;
         CHECK(assigned == original);
     }
