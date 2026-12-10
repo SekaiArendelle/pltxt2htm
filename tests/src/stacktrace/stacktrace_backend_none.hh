@@ -7,7 +7,17 @@ TEST_SUITE("stacktrace_backend_none") {
     TEST_CASE("none-backend-capture-contract") {
         namespace details = ::pltxt2htm::stacktrace::details;
         static_assert(!can_access_entry_storage<details::NoneBackend::entry>);
-        ::test_backend_capture_contract<details::NoneBackend>();
+        static_assert(details::is_stacktrace_backend<details::NoneBackend>);
+        ::TraceFrames<details::NoneBackend::entry> frames{};
+        details::NoneBackend::capture::template capture<::fast_io::native_global_allocator>(frames, 0);
+        CHECK(frames.is_empty());
+        details::NoneBackend::capture::template capture<::fast_io::native_global_allocator>(
+            frames, (::std::numeric_limits<::std::size_t>::max)());
+        CHECK(frames.is_empty());
+        using BackendTrace = details::BasicStacktrace<details::NoneBackend>;
+        CHECK(BackendTrace::current().is_empty());
+        CHECK(BackendTrace::current(1).is_empty());
+        CHECK(BackendTrace::current((::std::numeric_limits<::std::size_t>::max)()).is_empty());
     }
 
     TEST_CASE("none-entry-resolution") {

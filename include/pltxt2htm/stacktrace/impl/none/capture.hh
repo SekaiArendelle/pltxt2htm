@@ -12,14 +12,11 @@
 namespace pltxt2htm::stacktrace::details {
 
 struct NoneCaptureBackend {
-    static constexpr bool supported{false};
-    static constexpr ::std::size_t max_depth{};
-
     /**
-     * @brief Unused backend entry point, kept so the shared front-end compiles.
+     * @brief Leave entry storage unchanged when no unwinder is selected.
      */
     template<typename Allocator>
-    static void capture(
+    static constexpr void capture(
         ::pltxt2htm::container::Vector<NoneStacktraceEntry, ::fast_io::generic_allocator_adapter<Allocator>>&,
         ::std::size_t) noexcept {
     }

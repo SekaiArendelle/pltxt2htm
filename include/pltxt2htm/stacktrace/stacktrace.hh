@@ -13,11 +13,12 @@
  *          is fine).
  * @details Every capture backend is a policy bundle in
  *          `impl/<backend>/backend.hh`, pairing an entry type with its capture
- *          backend behind a `capture::supported` flag; the backend headers are
- *          includable everywhere and the bundle shape is described by
- *          `details::is_stacktrace_backend`. `details::BasicStacktrace` is the
- *          shared front-end parameterized over a bundle, and the public names
- *          alias the selected default.
+ *          backend. Backend headers are includable everywhere, but declare
+ *          their bundles only when platform and standard-library feature
+ *          checks permit them. `details::is_stacktrace_backend` describes the
+ *          bundle shape. `details::BasicStacktrace` is the shared front-end
+ *          parameterized over a bundle, and the public names alias the
+ *          platform-selected default.
  */
 
 #pragma once
@@ -29,9 +30,13 @@
 #include <utility>
 #include "../container/impl/vector_decl.hh"
 #include "../container/impl/cstring_view_decl.hh"
-#include "impl/none/backend.hh"
-#include "impl/dbghelp/backend.hh"
 #include "impl/backend_concept.hh"
+
+#if defined(_WIN32)
+    #include "impl/dbghelp/backend.hh"
+#else
+    #include "impl/none/backend.hh"
+#endif
 
 #include "../details/macros/push_macro_hygiene.hh"
 
@@ -43,13 +48,17 @@ namespace details {
  * @brief The backend the public front-end selects: the Windows NT backend when
  *        available, otherwise the no-resolver backend.
  */
-using DefaultBackend = ::std::conditional_t<NtBackend::capture::supported, NtBackend, NoneBackend>;
+#if defined(_WIN32)
+using DefaultBackend = NtBackend;
+#else
+using DefaultBackend = NoneBackend;
+#endif
 
 /**
  * @brief Dynamic counterpart of std::basic_stacktrace.
- * @tparam Backend Policy bundle with `entry`, `capture` and `supported`
- *                 through `capture`, as defined by `impl/<backend>/backend.hh`
- *                 and described by `details::is_stacktrace_backend`.
+ * @tparam Backend Policy bundle with `entry` and `capture` types, as defined by
+ *                 `impl/<backend>/backend.hh` and described by
+ *                 `details::is_stacktrace_backend`.
  * @tparam Allocator Stateless fast_io allocator for the entry storage.
  * @details Iterators and indexing expose immutable entries. Capturing is
  *          explicit; queries never unwind again. Storage uses
@@ -115,22 +124,15 @@ public:
     __declspec(noinline)
 #endif
     static auto current(size_type skip = 0) noexcept -> BasicStacktrace {
-        static_assert(!Backend::capture::supported || Backend::capture::max_depth >= 1,
-                      "supported capture backends need a positive max_depth");
         BasicStacktrace result{};
-        if constexpr (!Backend::capture::supported) {
+        // Native capture backends and current are noinline, so their frames
+        // are stable and can be hidden here. The no-op backend ignores skip.
+        constexpr size_type hidden_machinery_frames{2};
+        if (skip > ::std::numeric_limits<size_type>::max() - hidden_machinery_frames) {
             return result;
         }
-        else {
-            // capture and current are noinline, so their frames are stable and
-            // can be hidden here.
-            constexpr size_type hidden_machinery_frames{2};
-            if (skip > ::std::numeric_limits<size_type>::max() - hidden_machinery_frames) {
-                return result;
-            }
-            Backend::capture::template capture<allocator_type>(result.entries, skip + hidden_machinery_frames);
-            return result;
-        }
+        Backend::capture::template capture<allocator_type>(result.entries, skip + hidden_machinery_frames);
+        return result;
     }
 
     [[nodiscard]]

@@ -1,9 +1,8 @@
 /**
  * @file backend.hh
  * @brief NoneBackend: policy bundle of the no-resolver fallback backend.
- * @details One struct per backend pairs the entry type with its capture
- *          backend and makes the pair nameable everywhere; this fallback is
- *          always available.
+ * @details Pairs the address-only entry type with the no-op capture backend.
+ *          This fallback is always available.
  */
 
 #pragma once

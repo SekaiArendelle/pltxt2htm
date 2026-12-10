@@ -18,9 +18,6 @@
 namespace pltxt2htm::stacktrace::details {
 
 struct NtCaptureBackend {
-    static constexpr bool supported{true};
-    static constexpr ::std::size_t max_depth{65535};
-
     /**
      * @brief Append every captured entry to frames.
      * @param frames Entry storage to append to.
@@ -51,6 +48,7 @@ struct NtCaptureBackend {
             return;
         }
         auto const base = frames.size();
+        constexpr ::std::size_t max_depth{65535};
         auto depth = max_depth < 64 ? max_depth : 64;
         while (true) {
             frames.resize(base + depth);

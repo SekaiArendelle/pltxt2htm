@@ -22,8 +22,7 @@ namespace pltxt2htm::stacktrace::details {
  * @note Standard-layout wrapper around a single native address. This is the
  *       no-resolver fallback: NoneBackend in impl/none/backend.hh pairs it with
  *       the no-op capture backend, the front-end aliases it when no
- *       capture-capable backend is selected, and the defunct NtBackend
- *       aliases it outside its platform.
+ *       capture-capable backend is selected.
  */
 class NoneStacktraceEntry {
 public:

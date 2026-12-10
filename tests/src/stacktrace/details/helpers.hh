@@ -11,6 +11,7 @@
 #include <fast_io/fast_io_dsal/string.h>
 
 #include <pltxt2htm/stacktrace/stacktrace.hh>
+#include <pltxt2htm/stacktrace/impl/none/backend.hh>
 
 #include "doctest_config.hh"
 
@@ -96,49 +97,40 @@ concept can_access_entry_storage = requires(Entry& entry) { entry.native_handle_
 static_assert(!can_access_entry_storage<::pltxt2htm::stacktrace::StacktraceEntry>);
 
 /**
- * Backend contract tests shared by every backend bundle.
+ * Native capture contract tests shared by the capturing backend bundles.
  */
 template<typename Backend>
 inline void test_backend_capture_contract() {
     using Entry = typename Backend::entry;
     using NativeHandle = typename Entry::native_handle_type;
     using Capture = typename Backend::capture;
-    if constexpr (Capture::supported) {
-        static_assert(Capture::max_depth >= 1, "supported capture backends need a positive max_depth");
-        static_assert(!can_access_entry_storage<Entry>);
-        TraceFrames<Entry> frames{};
-        Capture::template capture<::fast_io::native_global_allocator>(frames,
-                                                                      (::std::numeric_limits<::std::size_t>::max)());
-        CHECK(frames.is_empty());
-        Capture::template capture<::fast_io::native_global_allocator>(frames, 0);
-        CHECK_MESSAGE(!frames.is_empty(), "a supported backend must append captured frames");
-        for (auto const& entry : frames) {
-            CHECK(entry.native_handle() != NativeHandle{});
-        }
-        // skip shifts the capture by one frame from the same call site.
-        TraceFrames<Entry> unskipped{};
-        TraceFrames<Entry> skipped{};
-        ::capture_from_shared_site<Capture, Entry>(unskipped, 0);
-        ::capture_from_shared_site<Capture, Entry>(skipped, 1);
-        REQUIRE(unskipped.size() > 1);
-        CHECK(skipped[0].native_handle() == unskipped[1].native_handle());
-        // The front-end of this backend stores exactly what the backend reported.
-        using BackendTrace = ::pltxt2htm::stacktrace::details::BasicStacktrace<Backend>;
-        auto const grown = BackendTrace::current(0);
-        CHECK(!grown.is_empty());
-        for (auto const& entry : grown) {
-            CHECK(entry.native_handle() != NativeHandle{});
-        }
-        // Skips wider than the stack or over the backend limit report no frames.
-        CHECK(BackendTrace::current((::std::numeric_limits<::std::size_t>::max)()).is_empty());
-        CHECK(BackendTrace::current(100000).is_empty());
+    static_assert(!can_access_entry_storage<Entry>);
+    TraceFrames<Entry> frames{};
+    Capture::template capture<::fast_io::native_global_allocator>(frames,
+                                                                  (::std::numeric_limits<::std::size_t>::max)());
+    CHECK(frames.is_empty());
+    Capture::template capture<::fast_io::native_global_allocator>(frames, 0);
+    CHECK_MESSAGE(!frames.is_empty(), "a native capture backend must append captured frames");
+    for (auto const& entry : frames) {
+        CHECK(entry.native_handle() != NativeHandle{});
     }
-    else {
-        static_assert(Capture::max_depth == 0, "unsupported capture backends advertise no capacity");
-        TraceFrames<Entry> frames{};
-        Capture::template capture<::fast_io::native_global_allocator>(frames, 0);
-        CHECK(frames.is_empty());
+    // skip shifts the capture by one frame from the same call site.
+    TraceFrames<Entry> unskipped{};
+    TraceFrames<Entry> skipped{};
+    ::capture_from_shared_site<Capture, Entry>(unskipped, 0);
+    ::capture_from_shared_site<Capture, Entry>(skipped, 1);
+    REQUIRE(unskipped.size() > 1);
+    CHECK(skipped[0].native_handle() == unskipped[1].native_handle());
+    // The front-end of this backend stores exactly what the backend reported.
+    using BackendTrace = ::pltxt2htm::stacktrace::details::BasicStacktrace<Backend>;
+    auto const grown = BackendTrace::current(0);
+    CHECK(!grown.is_empty());
+    for (auto const& entry : grown) {
+        CHECK(entry.native_handle() != NativeHandle{});
     }
+    // Skips wider than the stack or over the backend limit report no frames.
+    CHECK(BackendTrace::current((::std::numeric_limits<::std::size_t>::max)()).is_empty());
+    CHECK(BackendTrace::current(100000).is_empty());
 }
 
 /**

@@ -3,11 +3,10 @@
  * @brief Concepts for the stacktrace entries, capture backends, and policy
  *        bundles defined in `impl/<backend>/`.
  * @details A backend bundle pairs a native entry type with the capture backend
- *          that fills `container::Vector`s of it, behind a `capture::supported`
- *          flag. The bundle concept checks the pair with the shared front-end
- *          in view by composing the standalone entry and capture concepts, so
- *          a new platform backend can also verify each half on its own. Only
- *          declarations are needed.
+ *          that fills `container::Vector`s of it. The bundle concept checks
+ *          the pair with the shared front-end in view by composing the
+ *          standalone entry and capture concepts, so a new platform backend
+ *          can also verify each half on its own. Only declarations are needed.
  */
 
 #pragma once
@@ -46,8 +45,7 @@ concept is_stacktrace_entry = requires(Entry const& left, Entry const& right, En
 
 /**
  * @brief Contract of the capture backend for the entry type `Entry`.
- * @details Exposes `supported` as `bool` and `max_depth` as an integral
- *          constant, plus the allocator-templated entry point that
+ * @details Provides the allocator-templated entry point that
  *          `BasicStacktrace::current` calls with its entry storage. The probe
  *          calls `capture` with the fixed allocator the shared front-end
  *          instantiates for the concept check; actual captures run through
@@ -57,10 +55,6 @@ template<typename Capture, typename Entry>
 concept is_stacktrace_capture_backend = requires(
     ::pltxt2htm::container::Vector<Entry, ::fast_io::generic_allocator_adapter<::fast_io::native_global_allocator>>&
         frames) {
-    Capture::supported;
-    Capture::max_depth;
-    requires ::std::same_as<::std::remove_const_t<decltype(Capture::supported)>, bool>;
-    requires ::std::integral<::std::remove_const_t<decltype(Capture::max_depth)>>;
     { Capture::template capture<::fast_io::native_global_allocator>(frames, ::std::size_t{}) } noexcept;
 };
 

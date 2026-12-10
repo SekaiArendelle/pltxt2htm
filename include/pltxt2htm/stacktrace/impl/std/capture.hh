@@ -16,9 +16,6 @@
 namespace pltxt2htm::stacktrace::details {
 
 struct StdCaptureBackend {
-    static constexpr bool supported{true};
-    static constexpr ::std::size_t max_depth{::std::numeric_limits<::std::size_t>::max()};
-
     /**
      * @brief Append every captured entry to frames.
      * @param frames Entry storage to append to.

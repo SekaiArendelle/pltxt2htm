@@ -1,5 +1,7 @@
 #pragma once
 
+#include <pltxt2htm/stacktrace/impl/dbghelp/backend.hh>
+
 #if defined(_WIN32)
     #include <pltxt2htm/sys/win32/kernel32.hh>
 #endif
@@ -7,15 +9,12 @@
 #include <doctest_config.hh>
 #include "details/helpers.hh"
 
+#if defined(_WIN32)
 TEST_SUITE("stacktrace_backend_nt") {
     TEST_CASE("capture-contract") {
-        namespace details = ::pltxt2htm::stacktrace::details;
-        if constexpr (details::NtBackend::capture::supported) {
-            ::test_backend_capture_contract<details::NtBackend>();
-        }
+        ::test_backend_capture_contract<::pltxt2htm::stacktrace::details::NtBackend>();
     }
 
-#if defined(_WIN32)
     namespace win32 = ::pltxt2htm::sys_win32;
     namespace details = ::pltxt2htm::stacktrace::details;
     using Entry = details::NtBackend::entry;
@@ -74,7 +73,7 @@ TEST_SUITE("stacktrace_backend_nt") {
         CHECK(from_here_view.find("trace_from_named_frame") != ::std::string_view::npos);
     }
 
-#if defined(__GXX_ABI_VERSION) && !defined(_MSC_VER) && __has_include(<cxxabi.h>)
+    #if defined(__GXX_ABI_VERSION) && !defined(_MSC_VER) && __has_include(<cxxabi.h>)
     TEST_CASE("gnu-export-demangling") {
         // GNU-ABI builds receive Itanium-mangled export names, which DbgHelp
         // reports without the leading underscore; the demangler must turn
@@ -84,7 +83,7 @@ TEST_SUITE("stacktrace_backend_nt") {
         REQUIRE(!named.description.is_empty());
         CHECK(named.description.data()[0] != u8'Z');
     }
-#endif
+    #endif
 
     TEST_CASE("session-options-and-late-module") {
         auto& session = details::get_symbol_session();
@@ -286,5 +285,5 @@ TEST_SUITE("stacktrace_backend_nt") {
             CHECK(!unrepresentable.grow());
         }
     }
-#endif
 }
+#endif

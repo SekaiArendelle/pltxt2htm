@@ -54,17 +54,32 @@ TEST_SUITE("stacktrace_front") {
         constexpr auto operator=(TestThrowingCopyEntry const&) noexcept -> TestThrowingCopyEntry& = default;
     };
 
-    /// A capture backend with a wrongly typed `supported` flag, isolating the
-    /// static-member shape half of the capture concept's negative case.
-    struct TestBadSupportedCapture {
-        inline static int supported{};
-        static constexpr ::std::size_t max_depth{};
+    /// A potentially throwing capture entry point violates the capture contract.
+    struct TestThrowingCapture {
+        template<typename Allocator>
+        static void capture(::pltxt2htm::container::Vector<::pltxt2htm::stacktrace::details::NoneStacktraceEntry,
+                                                           ::fast_io::generic_allocator_adapter<Allocator>>&,
+                            ::std::size_t) noexcept(false) {
+        }
+    };
+
+    /// Records capture calls without requiring capability members.
+    struct TestRecordingCapture {
+        inline static ::std::size_t calls{};
+        inline static ::std::size_t last_skip{};
 
         template<typename Allocator>
         static void capture(::pltxt2htm::container::Vector<::pltxt2htm::stacktrace::details::NoneStacktraceEntry,
                                                            ::fast_io::generic_allocator_adapter<Allocator>>&,
-                            ::std::size_t) noexcept {
+                            ::std::size_t skip) noexcept {
+            ++calls;
+            last_skip = skip;
         }
+    };
+
+    struct TestRecordingBackend {
+        using entry = ::pltxt2htm::stacktrace::details::NoneStacktraceEntry;
+        using capture = TestRecordingCapture;
     };
 
     TEST_CASE("front-end-compile-surface") {
@@ -83,17 +98,16 @@ TEST_SUITE("stacktrace_front") {
 
     TEST_CASE("front-end-capture-semantics") {
         namespace trace = ::pltxt2htm::stacktrace;
-        if constexpr (trace::details::DefaultBackend::capture::supported) {
-            auto const grown = trace::Stacktrace::current(0);
-            REQUIRE(!grown.is_empty());
-            for (auto const& entry : grown) {
-                CHECK(entry.native_handle() != trace::StacktraceEntry::native_handle_type{});
-            }
+#if defined(_WIN32)
+        auto const grown = trace::Stacktrace::current(0);
+        REQUIRE(!grown.is_empty());
+        for (auto const& entry : grown) {
+            CHECK(entry.native_handle() != trace::StacktraceEntry::native_handle_type{});
         }
-        else {
-            // Without a usable capture backend the front-end reports an empty trace.
-            CHECK(trace::Stacktrace::current(0).is_empty());
-        }
+#else
+        // Without a native capture backend the front-end reports an empty trace.
+        CHECK(trace::Stacktrace::current(0).is_empty());
+#endif
     }
 
     TEST_CASE("front-end-snapshot-copy-comparison-iteration") {
@@ -115,6 +129,24 @@ TEST_SUITE("stacktrace_front") {
             CHECK(*reverse == snapshot[i - 1]);
         }
         CHECK(reverse == snapshot.rend());
+    }
+
+    TEST_CASE("front-end-dispatch-and-skip-overflow") {
+        using Trace = ::pltxt2htm::stacktrace::details::BasicStacktrace<TestRecordingBackend>;
+        TestRecordingCapture::calls = 0;
+        TestRecordingCapture::last_skip = 0;
+        CHECK(Trace::current(3).is_empty());
+        CHECK(TestRecordingCapture::calls == 1);
+        CHECK(TestRecordingCapture::last_skip == 5);
+        // The largest representable adjusted skip is passed through unchanged.
+        constexpr auto max_skip = (::std::numeric_limits<::std::size_t>::max)();
+        CHECK(Trace::current(max_skip - 2).is_empty());
+        CHECK(TestRecordingCapture::calls == 2);
+        CHECK(TestRecordingCapture::last_skip == max_skip);
+        // An overflowing adjustment must not invoke the capture entry point.
+        CHECK(Trace::current(max_skip - 1).is_empty());
+        CHECK(Trace::current(max_skip).is_empty());
+        CHECK(TestRecordingCapture::calls == 2);
     }
 
     TEST_CASE("front-end-skip-wider-than-stack") {
@@ -170,17 +202,26 @@ TEST_SUITE("stacktrace_front") {
             // requires a trap death harness, which this runner does not have.
         }
         // The balance check runs after the locals above released their allocations.
-        if constexpr (trace::details::DefaultBackend::capture::supported) {
-            CHECK(TrackingAllocator::allocations > 0);
-        }
+#if defined(_WIN32)
+        CHECK(TrackingAllocator::allocations > 0);
+#endif
         CHECK(TrackingAllocator::outstanding == 0);
     }
 
     TEST_CASE("concept-describes-the-bundles") {
         namespace details = ::pltxt2htm::stacktrace::details;
         static_assert(details::is_stacktrace_backend<details::NoneBackend>);
+#if defined(_WIN32)
         static_assert(details::is_stacktrace_backend<details::NtBackend>);
+        static_assert(::std::same_as<details::DefaultBackend, details::NtBackend>);
+#else
+        static_assert(::std::same_as<details::DefaultBackend, details::NoneBackend>);
+#endif
+#if !defined(__GLIBCXX__) && __has_include(<stacktrace>) && defined(__cpp_lib_stacktrace) \
+        && (__cpp_lib_stacktrace >= 202011L)
         static_assert(details::is_stacktrace_backend<details::StdBackend>);
+#endif
+        static_assert(details::is_stacktrace_backend<TestRecordingBackend>);
         static_assert(details::is_stacktrace_backend<details::DefaultBackend>);
         static_assert(!details::is_stacktrace_backend<TestNonconformingBackend>);
     }
@@ -195,7 +236,7 @@ TEST_SUITE("stacktrace_front") {
         static_assert(!details::is_stacktrace_capture_backend<int, details::NoneStacktraceEntry>);
         // A capture backend is tied to its entry type through the storage it fills.
         static_assert(!details::is_stacktrace_capture_backend<details::NoneCaptureBackend, int>);
-        static_assert(!details::is_stacktrace_capture_backend<TestBadSupportedCapture, details::NoneStacktraceEntry>);
+        static_assert(!details::is_stacktrace_capture_backend<TestThrowingCapture, details::NoneStacktraceEntry>);
 #if defined(_WIN32)
         static_assert(details::is_stacktrace_entry<details::NtStacktraceEntry>);
         static_assert(details::is_stacktrace_capture_backend<details::NtCaptureBackend, details::NtStacktraceEntry>);
