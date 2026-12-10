@@ -1,6 +1,6 @@
 #pragma once
 
-#include "doctest_config.hh"
+#include <doctest_config.hh>
 
 TEST_SUITE("html_sup_tag") {
     TEST_CASE("basic-tag-passthrough") {

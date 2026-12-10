@@ -47,19 +47,16 @@ namespace pltxt2htm::version {{
 
 /**
  * @brief Major version number - incremented for breaking changes
- * @note Breaking changes include API changes that are not backward compatible
  */
 inline constexpr ::std::size_t major{{{major}}};
 
 /**
  * @brief Minor version number - incremented for new features without breaking changes
- * @note New features that are backward compatible increment this number
  */
 inline constexpr ::std::size_t minor{{{minor}}};
 
 /**
  * @brief Patch version number - incremented for bug fixes without new features
- * @note Bug fixes and minor improvements increment this number
  */
 inline constexpr ::std::size_t patch{{{patch}}};
 

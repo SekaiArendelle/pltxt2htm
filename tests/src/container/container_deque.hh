@@ -13,16 +13,11 @@
 
 #include <pltxt2htm/container/deque.hh>
 
-#include "doctest_config.hh"
+#include <doctest_config.hh>
 #include "details/concepts.hh"
 #include "details/structs.hh"
 
-// windows.h defines min and max as function-like macros, which would expand
-// inside std::numeric_limits<...>::max(). Keep them undefined in this header.
-#pragma push_macro("min")
-#pragma push_macro("max")
-#undef min
-#undef max
+#include <pltxt2htm/details/macros/push_macro_hygiene.hh>
 
 using IntDeque = ::pltxt2htm::container::Deque<int>;
 
@@ -221,55 +216,12 @@ struct CountingAllocator {
     }
 };
 
-struct TrackedValue {
-    static inline ::std::size_t alive{};
-    static inline ::std::size_t moves{};
-
-    int value{};
-
-    explicit TrackedValue(int value_ = 0) noexcept
-        : value{value_} {
-        ++alive;
-    }
-
-    TrackedValue(TrackedValue const& other) noexcept
-        : value{other.value} {
-        ++alive;
-    }
-
-    TrackedValue(TrackedValue&& other) noexcept
-        : value{other.value} {
-        other.value = -1;
-        ++alive;
-        ++moves;
-    }
-
-    auto operator=(this TrackedValue& self, TrackedValue const& other) noexcept -> TrackedValue& {
-        self.value = other.value;
-        return self;
-    }
-
-    auto operator=(this TrackedValue& self, TrackedValue&& other) noexcept -> TrackedValue& {
-        self.value = other.value;
-        other.value = -1;
-        ++moves;
-        return self;
-    }
-
-    ~TrackedValue() noexcept {
-        --alive;
-    }
-
-    auto operator==(this TrackedValue const&, TrackedValue const&) noexcept -> bool = default;
-    friend void swap(TrackedValue&, TrackedValue&) = delete;
-};
-
 } // namespace pltxt2htm_test
 
 TEST_SUITE("container_deque") {
     using ::pltxt2htm_test::BlockValue;
     using ::pltxt2htm_test::CountingAllocator;
-    using ::pltxt2htm_test::TrackedValue;
+    using ::pltxt2htm_test::MoveCountingValue;
 
     void test_rolling_queue(bool front_to_back) {
         using Queue =
@@ -301,7 +253,43 @@ TEST_SUITE("container_deque") {
         CHECK(CountingAllocator::largest_allocation == sizeof(BlockValue));
     }
 
-    void test_spare_blocks() {
+    TEST_CASE("spare-transfer-at-map-edge") {
+        using Queue =
+            ::pltxt2htm::container::Deque<BlockValue, ::fast_io::generic_allocator_adapter<CountingAllocator>>;
+        CountingAllocator::map_allocations = 0;
+        CountingAllocator::block_allocations = 0;
+        {
+            Queue queue{};
+            for (int index{}; index != 4; ++index) {
+                queue.emplace_back(BlockValue{index});
+            }
+            queue.pop_front();
+            queue.emplace_back(BlockValue{4});
+            CHECK(CountingAllocator::map_allocations == 1);
+            CHECK(CountingAllocator::block_allocations == 4);
+            for (int index{}; index != 4; ++index) {
+                CHECK(queue[index].value == index + 1);
+            }
+        }
+
+        CountingAllocator::map_allocations = 0;
+        CountingAllocator::block_allocations = 0;
+        {
+            Queue queue{};
+            for (int index{}; index != 5; ++index) {
+                queue.emplace_front(BlockValue{index});
+            }
+            queue.pop_back();
+            queue.emplace_front(BlockValue{5});
+            CHECK(CountingAllocator::map_allocations == 1);
+            CHECK(CountingAllocator::block_allocations == 5);
+            for (int index{}; index != 5; ++index) {
+                CHECK(queue[index].value == 5 - index);
+            }
+        }
+    }
+
+    TEST_CASE("spare-blocks") {
         using Queue =
             ::pltxt2htm::container::Deque<BlockValue, ::fast_io::generic_allocator_adapter<CountingAllocator>>;
         CountingAllocator::block_allocations = 0;
@@ -351,43 +339,7 @@ TEST_SUITE("container_deque") {
         CHECK(CountingAllocator::block_deallocations == CountingAllocator::block_allocations);
     }
 
-    void test_spare_transfer_at_map_edge() {
-        using Queue =
-            ::pltxt2htm::container::Deque<BlockValue, ::fast_io::generic_allocator_adapter<CountingAllocator>>;
-        CountingAllocator::map_allocations = 0;
-        CountingAllocator::block_allocations = 0;
-        {
-            Queue queue{};
-            for (int index{}; index != 4; ++index) {
-                queue.emplace_back(BlockValue{index});
-            }
-            queue.pop_front();
-            queue.emplace_back(BlockValue{4});
-            CHECK(CountingAllocator::map_allocations == 1);
-            CHECK(CountingAllocator::block_allocations == 4);
-            for (int index{}; index != 4; ++index) {
-                CHECK(queue[index].value == index + 1);
-            }
-        }
-
-        CountingAllocator::map_allocations = 0;
-        CountingAllocator::block_allocations = 0;
-        {
-            Queue queue{};
-            for (int index{}; index != 5; ++index) {
-                queue.emplace_front(BlockValue{index});
-            }
-            queue.pop_back();
-            queue.emplace_front(BlockValue{5});
-            CHECK(CountingAllocator::map_allocations == 1);
-            CHECK(CountingAllocator::block_allocations == 5);
-            for (int index{}; index != 5; ++index) {
-                CHECK(queue[index].value == 5 - index);
-            }
-        }
-    }
-
-    void test_spare_blocks_follow_storage() {
+    TEST_CASE("spare-blocks-follow-storage") {
         using Queue =
             ::pltxt2htm::container::Deque<BlockValue, ::fast_io::generic_allocator_adapter<CountingAllocator>>;
         CountingAllocator::block_allocations = 0;
@@ -416,7 +368,7 @@ TEST_SUITE("container_deque") {
         CHECK(CountingAllocator::block_deallocations == CountingAllocator::block_allocations);
     }
 
-    void test_iterator_storage() {
+    TEST_CASE("iterator-storage") {
         IntDeque destination{9};
         IntDeque::iterator saved{};
         IntDeque::const_iterator saved_const{};
@@ -455,15 +407,8 @@ TEST_SUITE("container_deque") {
         CHECK((empty.end() - empty.begin() == 0 && empty.begin() + 0 == empty.end()));
     }
 
-    constexpr auto next_random(::std::uint_least32_t & state) noexcept -> ::std::uint_least32_t {
-        state ^= state << 13;
-        state ^= state >> 17;
-        state ^= state << 5;
-        return state;
-    }
-
-    void test_range_insertion() {
-        using Queue = ::pltxt2htm::container::Deque<TrackedValue>;
+    TEST_CASE("range-insertion") {
+        using Queue = ::pltxt2htm::container::Deque<MoveCountingValue>;
         for (int scenario{}; scenario != 2; ++scenario) {
             Queue queue{};
             for (int index{}; index != 700; ++index) {
@@ -474,10 +419,10 @@ TEST_SUITE("container_deque") {
                 inserted.emplace_back(1000 + index);
             }
             int const insertion_index{scenario == 0 ? 100 : 600};
-            TrackedValue::moves = 0;
+            MoveCountingValue::moves = 0;
             auto const result = queue.insert(queue.cbegin() + insertion_index, inserted.cbegin(), inserted.cend());
             REQUIRE(result == queue.begin() + insertion_index);
-            CHECK(TrackedValue::moves < 4500);
+            CHECK(MoveCountingValue::moves < 4500);
             for (int index{}; index != 900; ++index) {
                 int const expected{index < insertion_index         ? index
                                    : index < insertion_index + 200 ? 1000 + index - insertion_index
@@ -491,14 +436,14 @@ TEST_SUITE("container_deque") {
         Queue source{};
         source.emplace_back(2);
         source.emplace_back(3);
-        TrackedValue::moves = 0;
+        MoveCountingValue::moves = 0;
         auto const empty_result = endpoints.insert(endpoints.cbegin(), source.cbegin(), source.cbegin());
-        CHECK((empty_result == endpoints.begin() && TrackedValue::moves == 0));
+        CHECK((empty_result == endpoints.begin() && MoveCountingValue::moves == 0));
         endpoints.insert(endpoints.cbegin(), source.cbegin(), source.cend());
-        CHECK(TrackedValue::moves == source.size());
-        TrackedValue::moves = 0;
+        CHECK(MoveCountingValue::moves == source.size());
+        MoveCountingValue::moves = 0;
         endpoints.insert(endpoints.cend(), source.cbegin(), source.cend());
-        CHECK(TrackedValue::moves == source.size());
+        CHECK(MoveCountingValue::moves == source.size());
 
         IntDeque self{1, 2, 3, 4};
         auto const result = self.insert(self.cbegin() + 2, self.cbegin(), self.cbegin() + 3);
@@ -562,26 +507,6 @@ TEST_SUITE("container_deque") {
         test_rolling_queue(false);
     }
 
-    TEST_CASE("spare-blocks") {
-        test_spare_blocks();
-    }
-
-    TEST_CASE("spare-transfer-at-map-edge") {
-        test_spare_transfer_at_map_edge();
-    }
-
-    TEST_CASE("spare-blocks-follow-storage") {
-        test_spare_blocks_follow_storage();
-    }
-
-    TEST_CASE("iterator-storage") {
-        test_iterator_storage();
-    }
-
-    TEST_CASE("range-insertion") {
-        test_range_insertion();
-    }
-
     TEST_CASE("move-only-boundaries") {
         int const source[]{1, 2, 3};
 
@@ -594,6 +519,13 @@ TEST_SUITE("container_deque") {
         IntDeque assigned{9};
         assigned.assign(::pltxt2htm_test::MoveOnlyIntIterator{source}, source + 3);
         CHECK((assigned == IntDeque{1, 2, 3}));
+    }
+
+    constexpr auto next_random(::std::uint_least32_t & state) noexcept -> ::std::uint_least32_t {
+        state ^= state << 13;
+        state ^= state >> 17;
+        state ^= state << 5;
+        return state;
     }
 
     TEST_CASE("differential-against-std-deque") {
@@ -697,7 +629,7 @@ TEST_SUITE("container_deque") {
 
     TEST_CASE("tracked-value-lifetime") {
         {
-            ::pltxt2htm::container::Deque<TrackedValue> tracked{};
+            ::pltxt2htm::container::Deque<MoveCountingValue> tracked{};
             for (int value{}; value != 500; ++value) {
                 tracked.emplace_back(value);
             }
@@ -705,19 +637,18 @@ TEST_SUITE("container_deque") {
             tracked.resize(50);
             auto tracked_copy{tracked};
             tracked_copy = tracked;
-            CHECK(TrackedValue::alive == 100);
+            CHECK(MoveCountingValue::alive == 100);
             {
                 auto move_source{tracked};
-                ::pltxt2htm::container::Deque<TrackedValue> move_target{};
+                ::pltxt2htm::container::Deque<MoveCountingValue> move_target{};
                 move_target.emplace_back(500);
                 move_target = ::std::move(move_source);
                 CHECK(move_target == tracked);
             }
-            CHECK(TrackedValue::alive == 100);
+            CHECK(MoveCountingValue::alive == 100);
         }
-        CHECK(TrackedValue::alive == 0);
+        CHECK(MoveCountingValue::alive == 0);
     }
 }
 
-#pragma pop_macro("max")
-#pragma pop_macro("min")
+#include <pltxt2htm/details/macros/pop_macro_hygiene.hh>

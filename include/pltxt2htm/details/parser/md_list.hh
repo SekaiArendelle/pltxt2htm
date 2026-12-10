@@ -12,7 +12,7 @@
 #include "../../container/optional.hh"
 #include "list_ast.hh"
 #include "../utils.hh"
-#include "../push_macro.hh"
+#include "../macros/push_contracts.hh"
 
 namespace pltxt2htm::details {
 
@@ -503,4 +503,4 @@ constexpr auto optionally_to_md_list_ast(::pltxt2htm::container::U8StringView pl
 
 } // namespace pltxt2htm::details
 
-#include "../pop_macro.hh"
+#include "../macros/pop_contracts.hh"

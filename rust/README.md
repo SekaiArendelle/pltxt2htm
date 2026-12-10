@@ -4,7 +4,7 @@ Note that this is experimental.
 `libpltxt2htm-sys` now compiles the C bridge automatically at build time, so no manual static-library build/copy step is needed.
 
 The C bridge (`c/src/pltxt2htm.cc`) is compiled during Rust builds. Use the
-Pixi Rust environment from the repository root:
+Pixi Rust environment:
 
 ```sh
 pixi run -e rust build-rust

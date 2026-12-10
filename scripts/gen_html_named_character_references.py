@@ -55,8 +55,7 @@ def main() -> None:
     lines.extend(
         [
             "",
-            f"static constexpr auto compressed_entries = ::pltxt2htm::container::Array<CompressedEntry, {len(items)}>"
-            "{{",
+            "static constexpr auto compressed_entries = ::pltxt2htm::container::to_array<CompressedEntry>({",
         ]
     )
 
@@ -74,7 +73,7 @@ def main() -> None:
             "},"
         )
         offset += len(name)
-    lines.extend(["}};", "// clang-format on", ""])
+    lines.extend(["});", "// clang-format on", ""])
 
     OUTPUT.write_bytes("\n".join(lines).encode("utf-8"))
 

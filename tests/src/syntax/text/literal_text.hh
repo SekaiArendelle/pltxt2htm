@@ -1,6 +1,6 @@
 #pragma once
 
-#include "doctest_config.hh"
+#include <doctest_config.hh>
 
 TEST_SUITE("literal_text") {
     TEST_CASE("leading-zero-digits-kept") {

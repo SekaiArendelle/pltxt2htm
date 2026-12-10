@@ -9,14 +9,9 @@
 
 #include <pltxt2htm/container/non_zero.hh>
 
-#include "doctest_config.hh"
+#include <doctest_config.hh>
 
-// windows.h defines min and max as function-like macros, which would expand
-// inside std::numeric_limits<...>::max(). Keep them undefined in this file.
-#pragma push_macro("min")
-#pragma push_macro("max")
-#undef min
-#undef max
+#include <pltxt2htm/details/macros/push_macro_hygiene.hh>
 
 template<typename T>
 concept can_form_non_zero = requires { typename ::pltxt2htm::container::NonZero<T>; };
@@ -91,5 +86,4 @@ consteval auto test_constexpr_non_zero() noexcept -> bool {
 
 static_assert(test_constexpr_non_zero());
 
-#pragma pop_macro("max")
-#pragma pop_macro("min")
+#include <pltxt2htm/details/macros/pop_macro_hygiene.hh>

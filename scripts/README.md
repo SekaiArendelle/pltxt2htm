@@ -2,7 +2,7 @@
 
 Development tooling and code generators for `pltxt2htm`. The Pixi tasks are defined in [`pixi.toml`](../pixi.toml) under the `scripts` feature and run in the `scripts` environment, which supplies Python, Clang, and the LLVM tools.
 
-Run all commands below from the repository root.
+Named Pixi tasks can be run from any directory within the repository. Direct commands such as `pixi run -e scripts clang-format` resolve relative paths from the current working directory.
 
 ## Code formatting
 
@@ -48,10 +48,10 @@ pixi run -e scripts windows-symbols
 pixi run -e scripts windows-symbols-check
 ```
 
-For a quick check of one DLL, pass `--library kernel32` (or `ntdll` / `dbghelp`); the default checks every library:
+For a quick check of one DLL, pass `--library kernel32` (or `ntdll` / `dbghelp` / `user32` / `d2d1` / `dwrite`); the default checks every library:
 
 ```sh
-pixi run -e scripts python scripts/gen_windows_symbols.py --library kernel32 --check
+pixi run -e scripts windows-symbols-check --library kernel32
 ```
 
 The CI job uses a dedicated Docker image; see [`docker/windows-symbols/README.md`](./docker/windows-symbols/README.md) for the Docker commands and image details.

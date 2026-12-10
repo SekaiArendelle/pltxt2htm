@@ -62,6 +62,28 @@ constexpr void append_html_escaped_attribute_value(::pltxt2htm::container::U8Str
 }
 
 /**
+ * @brief Append a semantic value as HTML text with canonical space escaping.
+ * @details U+0020 and U+00A0 are emitted as &nbsp;. Character references are never decoded here.
+ */
+constexpr void append_html_escaped_text_value(::pltxt2htm::container::U8String& result,
+                                              ::pltxt2htm::container::U8StringView value) noexcept {
+    ::std::size_t const value_size{value.size()};
+    for (::std::size_t index{}; index < value_size; ++index) {
+        char8_t const character{value[index]};
+        if (character == u8' ') {
+            result.append(u8"&nbsp;");
+            continue;
+        }
+        if (character == char8_t{0xC2} && index + 1 < value_size && value[index + 1] == char8_t{0xA0}) {
+            result.append(u8"&nbsp;");
+            ++index;
+            continue;
+        }
+        ::pltxt2htm::details::append_html_escaped_character(result, character);
+    }
+}
+
+/**
  * @brief Append semantic plain text as a canonical HTML attribute value.
  */
 constexpr void append_plain_text_as_html_attribute(::pltxt2htm::container::U8String& result,

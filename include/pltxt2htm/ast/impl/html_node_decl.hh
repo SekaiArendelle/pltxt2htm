@@ -20,7 +20,7 @@
 #include "../font_size.hh"
 #include "../vertical_align_value.hh"
 #include "../node_kind.hh"
-#include "../../details/push_macro.hh"
+#include "../../details/macros/push_contracts.hh"
 
 namespace pltxt2htm {
 
@@ -58,11 +58,20 @@ public:
           alt(::std::move(alt_)) {
     }
 
+#if defined(PLTXT2HTM_INTERNAL_USE)
+    constexpr HtmlImg(::pltxt2htm::HtmlImg const&) noexcept = delete;
+#else
     constexpr HtmlImg(::pltxt2htm::HtmlImg const&) noexcept = default;
+#endif
     constexpr HtmlImg(::pltxt2htm::HtmlImg&&) noexcept = default;
     constexpr ~HtmlImg() noexcept = default;
+#if defined(PLTXT2HTM_INTERNAL_USE)
+    constexpr auto operator=(this HtmlImg& self, ::pltxt2htm::HtmlImg const&) noexcept
+        -> ::pltxt2htm::HtmlImg& = delete;
+#else
     constexpr auto operator=(this HtmlImg& self, ::pltxt2htm::HtmlImg const&) noexcept
         -> ::pltxt2htm::HtmlImg& = default;
+#endif
     constexpr auto operator=(this HtmlImg& self, ::pltxt2htm::HtmlImg&&) noexcept -> ::pltxt2htm::HtmlImg& = default;
 
     [[nodiscard]]
@@ -1068,4 +1077,4 @@ public:
 
 } // namespace pltxt2htm
 
-#include "../../details/pop_macro.hh"
+#include "../../details/macros/pop_contracts.hh"
