@@ -82,7 +82,7 @@ fuzzing-merge = { cmd = "../build-pixi-clang{{ '-' ~ sanitizer if sanitizer != '
 [feature.clang.tasks.configure-fuzzing-clang]
 cmd = "\"$PLTXT2HTM_CMAKE\" -S fuzzing -B fuzzing/build-pixi-clang{{ '-' ~ sanitizer if sanitizer != '' else '' }} -G Ninja -DCMAKE_MAKE_PROGRAM=\"$PLTXT2HTM_NINJA\" -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCMAKE_CXX_COMPILER=\"$PLTXT2HTM_CLANGXX\" -DPLTXT2HTM_SANITIZER={{ sanitizer }}"
 args = [
-  { arg = "sanitizer", default = "" },
+  { arg = "sanitizer" },
 ]
 depends-on = [
   { task = "prepare-tmp", environment = "clang" },
@@ -91,7 +91,7 @@ depends-on = [
 [feature.clang.tasks.build-fuzzing-clang]
 cmd = "\"$PLTXT2HTM_CMAKE\" --build fuzzing/build-pixi-clang{{ '-' ~ sanitizer if sanitizer != '' else '' }}"
 args = [
-  { arg = "sanitizer", default = "" },
+  { arg = "sanitizer" },
 ]
 depends-on = [
   { task = "configure-fuzzing-clang", environment = "clang", args = ["{{ sanitizer }}"] },
