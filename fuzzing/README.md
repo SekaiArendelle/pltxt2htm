@@ -29,8 +29,7 @@ Targets:
 ## Usage (pixi tasks)
 
 All orchestration lives in the `fuzzing` tasks of the `clang` environment in
-the root `pixi.toml`; builds are incremental. The `fuzzing-all` task also uses
-Python from the `scripts` environment to launch the background processes.
+the root `pixi.toml`; builds are incremental.
 
 ```sh
 pixi run -e clang fuzzing common_parser # run until Ctrl-C
@@ -47,10 +46,9 @@ verbatim to `-fsanitize=` - `address`, `undefined`, `memory` - and
 `fuzzer_args` is passed through to libFuzzer verbatim (shell-expanded, so
 values containing `*` or `?` are glob-expanded by the task shell).
 
-`fuzzing-all [sanitizer] [fuzzer_args]` defaults to `address` and starts one
-detached process per target, then returns immediately after launching them.
-It prints each process's PID and log path under `fuzzing/logs/all-<session>/`.
-Each target has its own scratch directory there for `-jobs`/`-workers` logs.
+`fuzzing-all [sanitizer] [fuzzer_args]` launches all targets in the background
+(default: `address`) and prints their PIDs and log paths.
+
 Stop a process using its printed PID (`kill <pid>` on Linux/macOS or
 `Stop-Process -Id <pid>` in PowerShell). When using `-jobs`/`-workers`, stop
 the whole process group on Linux/macOS with `kill -- -<pid>`, or the process
@@ -62,8 +60,6 @@ Notes:
   `memory` sanitizer additionally needs instrumented dependencies.
 - Windows works with the pixi clang (targeting MSVC) only with the `address`
   or `address,undefined` sanitizer argument.
-- Background runs keep their output in the printed log files; corpus updates
-  and crash artifacts use the same directories as single-target runs.
 
 New coverage units are written into the gitignored `fuzzing/corpus/<target>/`
 and never touch git; the checked-in `fuzzing/seeds/<target>/` is loaded as a

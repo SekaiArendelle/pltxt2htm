@@ -80,7 +80,7 @@ fuzzing = { cmd = "../build-pixi-clang{{ '-' ~ sanitizer if sanitizer != '' else
 fuzzing-merge = { cmd = "../build-pixi-clang{{ '-' ~ sanitizer if sanitizer != '' else '' }}/{{ target }} -merge=1 ../seeds/{{ target }} ../corpus/{{ target }}", args = ["target", { arg = "sanitizer", default = "" }], depends-on = [{ task = "build-fuzzing-clang", args = ["{{ sanitizer }}"] }, "fuzzing-dirs"], cwd = "fuzzing/logs" }
 
 [feature.clang.tasks.fuzzing-all]
-description = "Build and launch all fuzzers in the background; print PIDs and log paths"
+description = "Build and launch all fuzzers in the background (default: ASan); print PIDs and log paths"
 args = [
   { arg = "sanitizer", default = "address" },
   { arg = "fuzzer_args", default = "" },
@@ -88,6 +88,7 @@ args = [
 depends-on = [
   { task = "build-fuzzing-clang", args = ["{{ sanitizer }}"] },
   "fuzzing-dirs",
+  # Python for the background-process launcher comes from the scripts environment.
   { task = "_fuzzing-all-start", environment = "scripts", args = ["{{ sanitizer }}", "{{ fuzzer_args }}"] },
 ]
 
