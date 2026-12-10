@@ -4,12 +4,6 @@ include("${CMAKE_CURRENT_SOURCE_DIR}/../cmake/pltxt2htm_contract_mode.cmake")
 
 enable_testing()
 
-# Use the locally maintained doctest copy without network access.
-add_library(pltxt2htm_doctest INTERFACE)
-add_library(doctest::doctest ALIAS pltxt2htm_doctest)
-target_include_directories(pltxt2htm_doctest INTERFACE
-    "${CMAKE_CURRENT_SOURCE_DIR}/include")
-
 if(NOT DEFINED CMAKE_CXX_STANDARD)
     if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU" AND CMAKE_CXX_COMPILER_VERSION VERSION_GREATER_EQUAL 16)
         set(CMAKE_CXX_STANDARD 26)
@@ -159,6 +153,18 @@ if(CMAKE_CXX_STANDARD STREQUAL "26"
     target_compile_options(pltxt2htm_base INTERFACE -freflection)
 endif()
 
+# Compile the locally maintained doctest implementation once for all runners.
+add_library(pltxt2htm_doctest STATIC src/doctest_impl.cpp)
+add_library(doctest::doctest ALIAS pltxt2htm_doctest)
+target_include_directories(pltxt2htm_doctest PUBLIC
+    "${CMAKE_CURRENT_SOURCE_DIR}/include")
+# The tests stringify standard-library types, so expose doctest's full stream headers.
+target_compile_definitions(pltxt2htm_doctest PUBLIC DOCTEST_CONFIG_USE_STD_HEADERS)
+target_link_libraries(pltxt2htm_doctest PRIVATE pltxt2htm_base)
+if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+    target_compile_options(pltxt2htm_doctest PRIVATE -g)
+endif()
+
 add_library(precompile STATIC precompile.cpp)
 target_link_libraries(precompile PUBLIC pltxt2htm_base)
 if(WIN32)
@@ -215,12 +221,13 @@ set(PLTXT2HTM_DOCTEST_RUNNERS
 foreach(TEST_SOURCE ${TEST_SOURCES})
     get_filename_component(TEST_NAME ${TEST_SOURCE} NAME_WE)
     add_executable(${TEST_NAME} ${TEST_SOURCE})
-    target_link_libraries(${TEST_NAME} PRIVATE precompile doctest::doctest)
+    target_link_libraries(${TEST_NAME} PRIVATE precompile)
     if(WIN32 AND TEST_NAME MATCHES "^windows_symbols")
         target_link_libraries(${TEST_NAME} PRIVATE dbghelp user32 d2d1 dwrite)
     endif()
     # The doctest runners consume their generated include lists.
     if(TEST_NAME IN_LIST PLTXT2HTM_DOCTEST_RUNNERS)
+        target_link_libraries(${TEST_NAME} PRIVATE doctest::doctest)
         target_include_directories(${TEST_NAME} PRIVATE
             "${CMAKE_CURRENT_BINARY_DIR}/generated"
             "${CMAKE_CURRENT_SOURCE_DIR}/src")
