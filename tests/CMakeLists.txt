@@ -198,7 +198,8 @@ pltxt2htm_generate_cases(doctest_precompile_suites
 pltxt2htm_generate_cases(doctest_ast
     "${CMAKE_CURRENT_SOURCE_DIR}/src/ast/*.hh")
 pltxt2htm_generate_cases(doctest_external_use
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/ast/external/*.hh")
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/ast/external/*.hh"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/container/external/*.hh")
 pltxt2htm_generate_cases(doctest_container
     "${CMAKE_CURRENT_SOURCE_DIR}/src/container/*.hh")
 pltxt2htm_generate_cases(doctest_numeric
@@ -235,3 +236,13 @@ foreach(TEST_SOURCE ${TEST_SOURCES})
     endif()
     add_test(NAME ${TEST_NAME} COMMAND ${TEST_NAME})
 endforeach()
+
+add_test(NAME ordered_map_missing_key
+    COMMAND "${CMAKE_COMMAND}"
+        "-DPROGRAM=$<TARGET_FILE:ordered_contracts>"
+        -P "${CMAKE_CURRENT_SOURCE_DIR}/check_ordered_contracts.cmake")
+add_test(NAME ordered_iterator_contracts
+    COMMAND "${CMAKE_COMMAND}"
+        "-DPROGRAM=$<TARGET_FILE:ordered_contracts>"
+        -DCHECK_ITERATORS=ON
+        -P "${CMAKE_CURRENT_SOURCE_DIR}/check_ordered_contracts.cmake")
