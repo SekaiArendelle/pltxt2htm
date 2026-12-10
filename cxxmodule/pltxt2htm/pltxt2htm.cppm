@@ -50,6 +50,8 @@ using ::pltxt2htm::container::NonZeroU64;
 using ::pltxt2htm::container::NonZeroUsize;
 using ::pltxt2htm::container::Vector;
 using ::pltxt2htm::container::InplaceVector;
+using ::pltxt2htm::container::Map;
+using ::pltxt2htm::container::Set;
 using ::pltxt2htm::container::swap;
 
 } // namespace container
