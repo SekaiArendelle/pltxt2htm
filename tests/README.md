@@ -1,8 +1,8 @@
 ## Run tests
 
 ```sh
-pixi run -e clang test-clang
-pixi run -e gcc test-gcc
+pixi run -e clang run-tests
+pixi run -e gcc run-tests
 ```
 
 The `gcc` environment is available on Linux and Windows only; on macOS, use the `clang` environment.
@@ -33,8 +33,8 @@ case globs, such as under `src/ast/`.
 With pixi (pass the sanitizer name as a positional task argument):
 
 ```sh
-pixi run -e clang test-clang address
-pixi run -e gcc test-gcc address
+pixi run -e clang run-tests address
+pixi run -e gcc run-tests address
 ```
 
 `undefined` and `memory` are accepted where the compiler supports them.

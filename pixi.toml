@@ -123,23 +123,23 @@ cmd = "cmd/build-pixi-clang-{{ mode | lower }}/pltxt2htm {{ cli_args }}"
 args = [{ arg = "mode", default = "debug" }, { arg = "cli_args", default = "" }]
 depends-on = [{ task = "build-cmd", args = ["{{ mode }}"] }]
 
-[feature.clang.tasks.configure-tests-clang]
+[feature.clang.tasks.configure-tests]
 description = "Configure the Clang test suite with an optional sanitizer"
 cmd = "\"$PLTXT2HTM_CMAKE\" -S tests -B tests/build-pixi-clang{{ '-' ~ sanitizer if sanitizer != '' else '' }} -G Ninja -DCMAKE_MAKE_PROGRAM=\"$PLTXT2HTM_NINJA\" -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_COMPILER=\"$PLTXT2HTM_CLANGXX\" -DPLTXT2HTM_SANITIZER={{ sanitizer }}"
 args = [{ arg = "sanitizer", default = "" }]
 depends-on = ["prepare-tmp"]
 
-[feature.clang.tasks.build-tests-clang]
+[feature.clang.tasks.build-tests]
 description = "Build the Clang test suite with an optional sanitizer"
 cmd = "\"$PLTXT2HTM_CMAKE\" --build tests/build-pixi-clang{{ '-' ~ sanitizer if sanitizer != '' else '' }}"
 args = [{ arg = "sanitizer", default = "" }]
-depends-on = [{ task = "configure-tests-clang", args = ["{{ sanitizer }}"] }]
+depends-on = [{ task = "configure-tests", args = ["{{ sanitizer }}"] }]
 
-[feature.clang.tasks.test-clang]
+[feature.clang.tasks.run-tests]
 description = "Build and run the Clang test suite with an optional sanitizer"
 cmd = "\"$PLTXT2HTM_CTEST\" --test-dir tests/build-pixi-clang{{ '-' ~ sanitizer if sanitizer != '' else '' }} --interactive-debug-mode 0 --output-on-failure"
 args = [{ arg = "sanitizer", default = "" }]
-depends-on = [{ task = "build-tests-clang", args = ["{{ sanitizer }}"] }]
+depends-on = [{ task = "build-tests", args = ["{{ sanitizer }}"] }]
 
 [feature.clang.tasks.configure-c-static]
 description = "Configure the static C API library with Clang"
@@ -251,23 +251,23 @@ PLTXT2HTM_GXX = "$CONDA_PREFIX/bin/x86_64-conda-linux-gnu-g++"
 [feature.gcc.target.linux-aarch64.activation.env]
 PLTXT2HTM_GXX = "$CONDA_PREFIX/bin/aarch64-conda-linux-gnu-g++"
 
-[feature.gcc.tasks.configure-tests-gcc]
+[feature.gcc.tasks.configure-tests]
 description = "Configure the GCC test suite with an optional sanitizer"
 cmd = "\"$PLTXT2HTM_CMAKE\" -S tests -B tests/build-pixi-gcc{{ '-' ~ sanitizer if sanitizer != '' else '' }} -G Ninja -DCMAKE_MAKE_PROGRAM=\"$PLTXT2HTM_NINJA\" -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_COMPILER=\"$PLTXT2HTM_GXX\" -DPLTXT2HTM_SANITIZER={{ sanitizer }}"
 args = [{ arg = "sanitizer", default = "" }]
 depends-on = ["prepare-tmp"]
 
-[feature.gcc.tasks.build-tests-gcc]
+[feature.gcc.tasks.build-tests]
 description = "Build the GCC test suite with an optional sanitizer"
 cmd = "\"$PLTXT2HTM_CMAKE\" --build tests/build-pixi-gcc{{ '-' ~ sanitizer if sanitizer != '' else '' }}"
 args = [{ arg = "sanitizer", default = "" }]
-depends-on = [{ task = "configure-tests-gcc", args = ["{{ sanitizer }}"] }]
+depends-on = [{ task = "configure-tests", args = ["{{ sanitizer }}"] }]
 
-[feature.gcc.tasks.test-gcc]
+[feature.gcc.tasks.run-tests]
 description = "Build and run the GCC test suite with an optional sanitizer"
 cmd = "\"$PLTXT2HTM_CTEST\" --test-dir tests/build-pixi-gcc{{ '-' ~ sanitizer if sanitizer != '' else '' }} --interactive-debug-mode 0 --output-on-failure"
 args = [{ arg = "sanitizer", default = "" }]
-depends-on = [{ task = "build-tests-gcc", args = ["{{ sanitizer }}"] }]
+depends-on = [{ task = "build-tests", args = ["{{ sanitizer }}"] }]
 
 [feature.gcc.tasks.configure-cxxmodule-tests]
 description = "Configure the C++ module tests with GCC"
