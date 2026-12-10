@@ -33,11 +33,15 @@ cmake = "*"
 ninja = "*"
 git = "*"
 
-[tasks]
 # TEMP/TMP/TMPDIR are activated globally; tasks only need to make sure
 # prepare-tmp runs before they invoke a tool that may use the temp directory.
-prepare-tmp = "\"$PLTXT2HTM_CMAKE\" -E make_directory \"$PIXI_PROJECT_ROOT/.tmp\""
-clean-tmp = "\"$PLTXT2HTM_CMAKE\" -E rm -rf \"$PIXI_PROJECT_ROOT/.tmp\""
+[tasks.prepare-tmp]
+description = "Create the shared temporary directory for development tasks"
+cmd = "\"$PLTXT2HTM_CMAKE\" -E make_directory \"$PIXI_PROJECT_ROOT/.tmp\""
+
+[tasks.clean-tmp]
+description = "Remove the shared temporary directory"
+cmd = "\"$PLTXT2HTM_CMAKE\" -E rm -rf \"$PIXI_PROJECT_ROOT/.tmp\""
 
 [feature.clang.dependencies]
 clangxx = ">=23"
@@ -53,41 +57,162 @@ PLTXT2HTM_CLANGXX = "%CONDA_PREFIX%\\Library\\bin\\clang++.exe"
 [feature.clang.target.linux.activation.env]
 CXXFLAGS = "$CXXFLAGS --gcc-toolchain=$CONDA_PREFIX"
 
-[feature.clang.tasks]
-configure-examples = { cmd = "\"$PLTXT2HTM_CMAKE\" -S examples -B examples/build-pixi-clang -G Ninja -DCMAKE_MAKE_PROGRAM=\"$PLTXT2HTM_NINJA\" -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_COMPILER=\"$PLTXT2HTM_CLANGXX\"", depends-on = ["prepare-tmp"] }
-build-examples = { cmd = "\"$PLTXT2HTM_CMAKE\" --build examples/build-pixi-clang", depends-on = ["configure-examples"] }
-run-example = { cmd = "examples/build-pixi-clang/{{ example }}", args = ["example"], depends-on = ["build-examples"] }
-# Google Benchmark v1.9.5 triggers new Clang 23 warnings; keep them non-fatal.
-configure-benches = { cmd = "\"$PLTXT2HTM_CMAKE\" -S benches -B benches/build-pixi-clang -G Ninja -DCMAKE_MAKE_PROGRAM=\"$PLTXT2HTM_NINJA\" -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER=\"$PLTXT2HTM_CLANGXX\" -DBENCHMARK_ENABLE_WERROR=OFF", depends-on = ["prepare-tmp"] }
-build-benches = { cmd = "\"$PLTXT2HTM_CMAKE\" --build benches/build-pixi-clang", depends-on = ["configure-benches"] }
-run-bench = { cmd = "benches/build-pixi-clang/{{ target }} {{ benchmark_args }}", args = ["target", { arg = "benchmark_args", default = "" }], depends-on = ["build-benches"] }
-configure-cxxmodule-examples = { cmd = "\"$PLTXT2HTM_CMAKE\" -S cxxmodule/examples -B cxxmodule/examples/build-pixi-clang -G Ninja -DCMAKE_MAKE_PROGRAM=\"$PLTXT2HTM_NINJA\" -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_COMPILER=\"$PLTXT2HTM_CLANGXX\"", depends-on = ["prepare-tmp"] }
-build-cxxmodule-examples = { cmd = "\"$PLTXT2HTM_CMAKE\" --build cxxmodule/examples/build-pixi-clang", depends-on = ["configure-cxxmodule-examples"] }
-run-cxxmodule-example = { cmd = "cxxmodule/examples/build-pixi-clang/example", depends-on = ["build-cxxmodule-examples"] }
-configure-cmd = { cmd = "\"$PLTXT2HTM_CMAKE\" -S cmd -B cmd/build-pixi-clang-{{ mode | lower }} -G Ninja -DCMAKE_MAKE_PROGRAM=\"$PLTXT2HTM_NINJA\" -DCMAKE_BUILD_TYPE={{ mode | capitalize }} -DCMAKE_CXX_COMPILER=\"$PLTXT2HTM_CLANGXX\"", args = [{ arg = "mode", default = "debug" }], depends-on = ["prepare-tmp"] }
-build-cmd = { cmd = "\"$PLTXT2HTM_CMAKE\" --build cmd/build-pixi-clang-{{ mode | lower }}", args = [{ arg = "mode", default = "debug" }], depends-on = [{ task = "configure-cmd", args = ["{{ mode }}"] }] }
-run-cmd = { cmd = "cmd/build-pixi-clang-{{ mode | lower }}/pltxt2htm {{ cli_args }}", args = [{ arg = "mode", default = "debug" }, { arg = "cli_args", default = "" }], depends-on = [{ task = "build-cmd", args = ["{{ mode }}"] }] }
-configure-tests-clang = { cmd = "\"$PLTXT2HTM_CMAKE\" -S tests -B tests/build-pixi-clang{{ '-' ~ sanitizer if sanitizer != '' else '' }} -G Ninja -DCMAKE_MAKE_PROGRAM=\"$PLTXT2HTM_NINJA\" -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_COMPILER=\"$PLTXT2HTM_CLANGXX\" -DPLTXT2HTM_SANITIZER={{ sanitizer }}", args = [{ arg = "sanitizer", default = "" }], depends-on = ["prepare-tmp"] }
-build-tests-clang = { cmd = "\"$PLTXT2HTM_CMAKE\" --build tests/build-pixi-clang{{ '-' ~ sanitizer if sanitizer != '' else '' }}", args = [{ arg = "sanitizer", default = "" }], depends-on = [{ task = "configure-tests-clang", args = ["{{ sanitizer }}"] }] }
-test-clang = { cmd = "\"$PLTXT2HTM_CTEST\" --test-dir tests/build-pixi-clang{{ '-' ~ sanitizer if sanitizer != '' else '' }} --interactive-debug-mode 0 --output-on-failure", args = [{ arg = "sanitizer", default = "" }], depends-on = [{ task = "build-tests-clang", args = ["{{ sanitizer }}"] }] }
-configure-c-static = { cmd = "\"$PLTXT2HTM_CMAKE\" -S c -B c/build-pixi-clang-static -G Ninja -DCMAKE_MAKE_PROGRAM=\"$PLTXT2HTM_NINJA\" -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER=\"$PLTXT2HTM_CLANGXX\" -DBUILD_SHARED_LIBS=OFF", depends-on = ["prepare-tmp"] }
-build-c-static = { cmd = "\"$PLTXT2HTM_CMAKE\" --build c/build-pixi-clang-static", depends-on = ["configure-c-static"] }
-configure-c-shared = { cmd = "\"$PLTXT2HTM_CMAKE\" -S c -B c/build-pixi-clang-shared -G Ninja -DCMAKE_MAKE_PROGRAM=\"$PLTXT2HTM_NINJA\" -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER=\"$PLTXT2HTM_CLANGXX\" -DBUILD_SHARED_LIBS=ON", depends-on = ["prepare-tmp"] }
-build-c-shared = { cmd = "\"$PLTXT2HTM_CMAKE\" --build c/build-pixi-clang-shared", depends-on = ["configure-c-shared"] }
-configure-c-examples-static = { cmd = "\"$PLTXT2HTM_CMAKE\" -S c/examples -B c/examples/build-pixi-clang-static -G Ninja -DCMAKE_MAKE_PROGRAM=\"$PLTXT2HTM_NINJA\" -DCMAKE_BUILD_TYPE=Debug -DCMAKE_C_COMPILER=\"$PLTXT2HTM_CLANG\" -DCMAKE_CXX_COMPILER=\"$PLTXT2HTM_CLANGXX\" -DBUILD_SHARED_LIBS=OFF", depends-on = ["prepare-tmp"] }
-build-c-examples-static = { cmd = "\"$PLTXT2HTM_CMAKE\" --build c/examples/build-pixi-clang-static", depends-on = ["configure-c-examples-static"] }
-run-c-example-static = { cmd = "c/examples/build-pixi-clang-static/example", depends-on = ["build-c-examples-static"] }
-configure-c-examples-shared = { cmd = "\"$PLTXT2HTM_CMAKE\" -S c/examples -B c/examples/build-pixi-clang-shared -G Ninja -DCMAKE_MAKE_PROGRAM=\"$PLTXT2HTM_NINJA\" -DCMAKE_BUILD_TYPE=Debug -DCMAKE_C_COMPILER=\"$PLTXT2HTM_CLANG\" -DCMAKE_CXX_COMPILER=\"$PLTXT2HTM_CLANGXX\" -DBUILD_SHARED_LIBS=ON", depends-on = ["prepare-tmp"] }
-build-c-examples-shared = { cmd = "\"$PLTXT2HTM_CMAKE\" --build c/examples/build-pixi-clang-shared", depends-on = ["configure-c-examples-shared"] }
-run-c-example-shared = { cmd = "c/examples/build-pixi-clang-shared/example", depends-on = ["build-c-examples-shared"] }
+[feature.clang.tasks.configure-examples]
+description = "Configure the C++ examples with Clang"
+cmd = "\"$PLTXT2HTM_CMAKE\" -S examples -B examples/build-pixi-clang -G Ninja -DCMAKE_MAKE_PROGRAM=\"$PLTXT2HTM_NINJA\" -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_COMPILER=\"$PLTXT2HTM_CLANGXX\""
+depends-on = ["prepare-tmp"]
 
-fuzzing-dirs = "\"$PLTXT2HTM_CMAKE\" -E make_directory fuzzing/corpus/common_parser fuzzing/corpus/fixedadv_parser fuzzing/corpus/plrichtext_parser fuzzing/corpus/fixedadv_roundtrip fuzzing/artifacts fuzzing/logs"
-fuzzing = { cmd = "../build-pixi-clang{{ '-' ~ sanitizer if sanitizer != '' else '' }}/{{ target }} ../corpus/{{ target }} ../seeds/{{ target }} -dict=../dictionaries/pltxt.dict -artifact_prefix=../artifacts/{{ target }}- {{ fuzzer_args }}", args = ["target", { arg = "sanitizer", default = "" }, { arg = "fuzzer_args", default = "" }], depends-on = [{ task = "build-fuzzing-clang", args = ["{{ sanitizer }}"] }, "fuzzing-dirs"], cwd = "fuzzing/logs" }
-fuzzing-merge = { cmd = "../build-pixi-clang{{ '-' ~ sanitizer if sanitizer != '' else '' }}/{{ target }} -merge=1 ../seeds/{{ target }} ../corpus/{{ target }}", args = ["target", { arg = "sanitizer", default = "" }], depends-on = [{ task = "build-fuzzing-clang", args = ["{{ sanitizer }}"] }, "fuzzing-dirs"], cwd = "fuzzing/logs" }
+[feature.clang.tasks.build-examples]
+description = "Build the C++ examples with Clang"
+cmd = "\"$PLTXT2HTM_CMAKE\" --build examples/build-pixi-clang"
+depends-on = ["configure-examples"]
+
+[feature.clang.tasks.run-example]
+description = "Build and run the selected C++ example with Clang"
+cmd = "examples/build-pixi-clang/{{ example }}"
+args = ["example"]
+depends-on = ["build-examples"]
+
+# Google Benchmark v1.9.5 triggers new Clang 23 warnings; keep them non-fatal.
+[feature.clang.tasks.configure-benches]
+description = "Configure the benchmarks with Clang in Release mode"
+cmd = "\"$PLTXT2HTM_CMAKE\" -S benches -B benches/build-pixi-clang -G Ninja -DCMAKE_MAKE_PROGRAM=\"$PLTXT2HTM_NINJA\" -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER=\"$PLTXT2HTM_CLANGXX\" -DBENCHMARK_ENABLE_WERROR=OFF"
+depends-on = ["prepare-tmp"]
+
+[feature.clang.tasks.build-benches]
+description = "Build the benchmarks with Clang"
+cmd = "\"$PLTXT2HTM_CMAKE\" --build benches/build-pixi-clang"
+depends-on = ["configure-benches"]
+
+[feature.clang.tasks.run-bench]
+description = "Build and run the selected benchmark with optional arguments"
+cmd = "benches/build-pixi-clang/{{ target }} {{ benchmark_args }}"
+args = ["target", { arg = "benchmark_args", default = "" }]
+depends-on = ["build-benches"]
+
+[feature.clang.tasks.configure-cxxmodule-examples]
+description = "Configure the C++ module example with Clang"
+cmd = "\"$PLTXT2HTM_CMAKE\" -S cxxmodule/examples -B cxxmodule/examples/build-pixi-clang -G Ninja -DCMAKE_MAKE_PROGRAM=\"$PLTXT2HTM_NINJA\" -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_COMPILER=\"$PLTXT2HTM_CLANGXX\""
+depends-on = ["prepare-tmp"]
+
+[feature.clang.tasks.build-cxxmodule-examples]
+description = "Build the C++ module example with Clang"
+cmd = "\"$PLTXT2HTM_CMAKE\" --build cxxmodule/examples/build-pixi-clang"
+depends-on = ["configure-cxxmodule-examples"]
+
+[feature.clang.tasks.run-cxxmodule-example]
+description = "Build and run the C++ module example with Clang"
+cmd = "cxxmodule/examples/build-pixi-clang/example"
+depends-on = ["build-cxxmodule-examples"]
+
+[feature.clang.tasks.configure-cmd]
+description = "Configure the CLI with Clang in the selected build mode"
+cmd = "\"$PLTXT2HTM_CMAKE\" -S cmd -B cmd/build-pixi-clang-{{ mode | lower }} -G Ninja -DCMAKE_MAKE_PROGRAM=\"$PLTXT2HTM_NINJA\" -DCMAKE_BUILD_TYPE={{ mode | capitalize }} -DCMAKE_CXX_COMPILER=\"$PLTXT2HTM_CLANGXX\""
+args = [{ arg = "mode", default = "debug" }]
+depends-on = ["prepare-tmp"]
+
+[feature.clang.tasks.build-cmd]
+description = "Build the CLI with Clang in the selected build mode"
+cmd = "\"$PLTXT2HTM_CMAKE\" --build cmd/build-pixi-clang-{{ mode | lower }}"
+args = [{ arg = "mode", default = "debug" }]
+depends-on = [{ task = "configure-cmd", args = ["{{ mode }}"] }]
+
+[feature.clang.tasks.run-cmd]
+description = "Build and run the CLI with optional arguments"
+cmd = "cmd/build-pixi-clang-{{ mode | lower }}/pltxt2htm {{ cli_args }}"
+args = [{ arg = "mode", default = "debug" }, { arg = "cli_args", default = "" }]
+depends-on = [{ task = "build-cmd", args = ["{{ mode }}"] }]
+
+[feature.clang.tasks.configure-tests-clang]
+description = "Configure the Clang test suite with an optional sanitizer"
+cmd = "\"$PLTXT2HTM_CMAKE\" -S tests -B tests/build-pixi-clang{{ '-' ~ sanitizer if sanitizer != '' else '' }} -G Ninja -DCMAKE_MAKE_PROGRAM=\"$PLTXT2HTM_NINJA\" -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_COMPILER=\"$PLTXT2HTM_CLANGXX\" -DPLTXT2HTM_SANITIZER={{ sanitizer }}"
+args = [{ arg = "sanitizer", default = "" }]
+depends-on = ["prepare-tmp"]
+
+[feature.clang.tasks.build-tests-clang]
+description = "Build the Clang test suite with an optional sanitizer"
+cmd = "\"$PLTXT2HTM_CMAKE\" --build tests/build-pixi-clang{{ '-' ~ sanitizer if sanitizer != '' else '' }}"
+args = [{ arg = "sanitizer", default = "" }]
+depends-on = [{ task = "configure-tests-clang", args = ["{{ sanitizer }}"] }]
+
+[feature.clang.tasks.test-clang]
+description = "Build and run the Clang test suite with an optional sanitizer"
+cmd = "\"$PLTXT2HTM_CTEST\" --test-dir tests/build-pixi-clang{{ '-' ~ sanitizer if sanitizer != '' else '' }} --interactive-debug-mode 0 --output-on-failure"
+args = [{ arg = "sanitizer", default = "" }]
+depends-on = [{ task = "build-tests-clang", args = ["{{ sanitizer }}"] }]
+
+[feature.clang.tasks.configure-c-static]
+description = "Configure the static C API library with Clang"
+cmd = "\"$PLTXT2HTM_CMAKE\" -S c -B c/build-pixi-clang-static -G Ninja -DCMAKE_MAKE_PROGRAM=\"$PLTXT2HTM_NINJA\" -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER=\"$PLTXT2HTM_CLANGXX\" -DBUILD_SHARED_LIBS=OFF"
+depends-on = ["prepare-tmp"]
+
+[feature.clang.tasks.build-c-static]
+description = "Build the static C API library with Clang"
+cmd = "\"$PLTXT2HTM_CMAKE\" --build c/build-pixi-clang-static"
+depends-on = ["configure-c-static"]
+
+[feature.clang.tasks.configure-c-shared]
+description = "Configure the shared C API library with Clang"
+cmd = "\"$PLTXT2HTM_CMAKE\" -S c -B c/build-pixi-clang-shared -G Ninja -DCMAKE_MAKE_PROGRAM=\"$PLTXT2HTM_NINJA\" -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER=\"$PLTXT2HTM_CLANGXX\" -DBUILD_SHARED_LIBS=ON"
+depends-on = ["prepare-tmp"]
+
+[feature.clang.tasks.build-c-shared]
+description = "Build the shared C API library with Clang"
+cmd = "\"$PLTXT2HTM_CMAKE\" --build c/build-pixi-clang-shared"
+depends-on = ["configure-c-shared"]
+
+[feature.clang.tasks.configure-c-examples-static]
+description = "Configure the C API example with the static library"
+cmd = "\"$PLTXT2HTM_CMAKE\" -S c/examples -B c/examples/build-pixi-clang-static -G Ninja -DCMAKE_MAKE_PROGRAM=\"$PLTXT2HTM_NINJA\" -DCMAKE_BUILD_TYPE=Debug -DCMAKE_C_COMPILER=\"$PLTXT2HTM_CLANG\" -DCMAKE_CXX_COMPILER=\"$PLTXT2HTM_CLANGXX\" -DBUILD_SHARED_LIBS=OFF"
+depends-on = ["prepare-tmp"]
+
+[feature.clang.tasks.build-c-examples-static]
+description = "Build the C API example with the static library"
+cmd = "\"$PLTXT2HTM_CMAKE\" --build c/examples/build-pixi-clang-static"
+depends-on = ["configure-c-examples-static"]
+
+[feature.clang.tasks.run-c-example-static]
+description = "Build and run the C API example with the static library"
+cmd = "c/examples/build-pixi-clang-static/example"
+depends-on = ["build-c-examples-static"]
+
+[feature.clang.tasks.configure-c-examples-shared]
+description = "Configure the C API example with the shared library"
+cmd = "\"$PLTXT2HTM_CMAKE\" -S c/examples -B c/examples/build-pixi-clang-shared -G Ninja -DCMAKE_MAKE_PROGRAM=\"$PLTXT2HTM_NINJA\" -DCMAKE_BUILD_TYPE=Debug -DCMAKE_C_COMPILER=\"$PLTXT2HTM_CLANG\" -DCMAKE_CXX_COMPILER=\"$PLTXT2HTM_CLANGXX\" -DBUILD_SHARED_LIBS=ON"
+depends-on = ["prepare-tmp"]
+
+[feature.clang.tasks.build-c-examples-shared]
+description = "Build the C API example with the shared library"
+cmd = "\"$PLTXT2HTM_CMAKE\" --build c/examples/build-pixi-clang-shared"
+depends-on = ["configure-c-examples-shared"]
+
+[feature.clang.tasks.run-c-example-shared]
+description = "Build and run the C API example with the shared library"
+cmd = "c/examples/build-pixi-clang-shared/example"
+depends-on = ["build-c-examples-shared"]
+
+[feature.clang.tasks.fuzzing-dirs]
+description = "Create the fuzzing corpus, artifact, and log directories"
+cmd = "\"$PLTXT2HTM_CMAKE\" -E make_directory fuzzing/corpus/common_parser fuzzing/corpus/fixedadv_parser fuzzing/corpus/plrichtext_parser fuzzing/corpus/fixedadv_roundtrip fuzzing/artifacts fuzzing/logs"
+
+[feature.clang.tasks.fuzzing]
+description = "Build and run the selected fuzzer with optional sanitizer and arguments"
+cmd = "../build-pixi-clang{{ '-' ~ sanitizer if sanitizer != '' else '' }}/{{ target }} ../corpus/{{ target }} ../seeds/{{ target }} -dict=../dictionaries/pltxt.dict -artifact_prefix=../artifacts/{{ target }}- {{ fuzzer_args }}"
+args = ["target", { arg = "sanitizer", default = "" }, { arg = "fuzzer_args", default = "" }]
+depends-on = [{ task = "build-fuzzing-clang", args = ["{{ sanitizer }}"] }, "fuzzing-dirs"]
+cwd = "fuzzing/logs"
+
+[feature.clang.tasks.fuzzing-merge]
+description = "Merge the selected fuzzer's corpus into its seed directory"
+cmd = "../build-pixi-clang{{ '-' ~ sanitizer if sanitizer != '' else '' }}/{{ target }} -merge=1 ../seeds/{{ target }} ../corpus/{{ target }}"
+args = ["target", { arg = "sanitizer", default = "" }]
+depends-on = [{ task = "build-fuzzing-clang", args = ["{{ sanitizer }}"] }, "fuzzing-dirs"]
+cwd = "fuzzing/logs"
 
 # Pin each dependency to clang: Pixi does not propagate the environment of a
 # cross-environment dependency to its own dependencies.
 [feature.clang.tasks.configure-fuzzing-clang]
+description = "Configure the Clang fuzzers with the selected sanitizer"
 cmd = "\"$PLTXT2HTM_CMAKE\" -S fuzzing -B fuzzing/build-pixi-clang{{ '-' ~ sanitizer if sanitizer != '' else '' }} -G Ninja -DCMAKE_MAKE_PROGRAM=\"$PLTXT2HTM_NINJA\" -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCMAKE_CXX_COMPILER=\"$PLTXT2HTM_CLANGXX\" -DPLTXT2HTM_SANITIZER={{ sanitizer }}"
 args = [
   { arg = "sanitizer" },
@@ -97,6 +222,7 @@ depends-on = [
 ]
 
 [feature.clang.tasks.build-fuzzing-clang]
+description = "Build the Clang fuzzers with the selected sanitizer"
 cmd = "\"$PLTXT2HTM_CMAKE\" --build fuzzing/build-pixi-clang{{ '-' ~ sanitizer if sanitizer != '' else '' }}"
 args = [
   { arg = "sanitizer" },
@@ -125,13 +251,38 @@ PLTXT2HTM_GXX = "$CONDA_PREFIX/bin/x86_64-conda-linux-gnu-g++"
 [feature.gcc.target.linux-aarch64.activation.env]
 PLTXT2HTM_GXX = "$CONDA_PREFIX/bin/aarch64-conda-linux-gnu-g++"
 
-[feature.gcc.tasks]
-configure-tests-gcc = { cmd = "\"$PLTXT2HTM_CMAKE\" -S tests -B tests/build-pixi-gcc{{ '-' ~ sanitizer if sanitizer != '' else '' }} -G Ninja -DCMAKE_MAKE_PROGRAM=\"$PLTXT2HTM_NINJA\" -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_COMPILER=\"$PLTXT2HTM_GXX\" -DPLTXT2HTM_SANITIZER={{ sanitizer }}", args = [{ arg = "sanitizer", default = "" }], depends-on = ["prepare-tmp"] }
-build-tests-gcc = { cmd = "\"$PLTXT2HTM_CMAKE\" --build tests/build-pixi-gcc{{ '-' ~ sanitizer if sanitizer != '' else '' }}", args = [{ arg = "sanitizer", default = "" }], depends-on = [{ task = "configure-tests-gcc", args = ["{{ sanitizer }}"] }] }
-test-gcc = { cmd = "\"$PLTXT2HTM_CTEST\" --test-dir tests/build-pixi-gcc{{ '-' ~ sanitizer if sanitizer != '' else '' }} --interactive-debug-mode 0 --output-on-failure", args = [{ arg = "sanitizer", default = "" }], depends-on = [{ task = "build-tests-gcc", args = ["{{ sanitizer }}"] }] }
-configure-cxxmodule-tests = { cmd = "\"$PLTXT2HTM_CMAKE\" -S cxxmodule/tests -B cxxmodule/tests/build-pixi-gcc -G Ninja -DCMAKE_MAKE_PROGRAM=\"$PLTXT2HTM_NINJA\" -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_COMPILER=\"$PLTXT2HTM_GXX\"", depends-on = ["prepare-tmp"] }
-build-cxxmodule-tests = { cmd = "\"$PLTXT2HTM_CMAKE\" --build cxxmodule/tests/build-pixi-gcc", depends-on = ["configure-cxxmodule-tests"] }
-test-cxxmodule = { cmd = "cxxmodule/tests/build-pixi-gcc/check_public_symbols", depends-on = ["build-cxxmodule-tests"] }
+[feature.gcc.tasks.configure-tests-gcc]
+description = "Configure the GCC test suite with an optional sanitizer"
+cmd = "\"$PLTXT2HTM_CMAKE\" -S tests -B tests/build-pixi-gcc{{ '-' ~ sanitizer if sanitizer != '' else '' }} -G Ninja -DCMAKE_MAKE_PROGRAM=\"$PLTXT2HTM_NINJA\" -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_COMPILER=\"$PLTXT2HTM_GXX\" -DPLTXT2HTM_SANITIZER={{ sanitizer }}"
+args = [{ arg = "sanitizer", default = "" }]
+depends-on = ["prepare-tmp"]
+
+[feature.gcc.tasks.build-tests-gcc]
+description = "Build the GCC test suite with an optional sanitizer"
+cmd = "\"$PLTXT2HTM_CMAKE\" --build tests/build-pixi-gcc{{ '-' ~ sanitizer if sanitizer != '' else '' }}"
+args = [{ arg = "sanitizer", default = "" }]
+depends-on = [{ task = "configure-tests-gcc", args = ["{{ sanitizer }}"] }]
+
+[feature.gcc.tasks.test-gcc]
+description = "Build and run the GCC test suite with an optional sanitizer"
+cmd = "\"$PLTXT2HTM_CTEST\" --test-dir tests/build-pixi-gcc{{ '-' ~ sanitizer if sanitizer != '' else '' }} --interactive-debug-mode 0 --output-on-failure"
+args = [{ arg = "sanitizer", default = "" }]
+depends-on = [{ task = "build-tests-gcc", args = ["{{ sanitizer }}"] }]
+
+[feature.gcc.tasks.configure-cxxmodule-tests]
+description = "Configure the C++ module tests with GCC"
+cmd = "\"$PLTXT2HTM_CMAKE\" -S cxxmodule/tests -B cxxmodule/tests/build-pixi-gcc -G Ninja -DCMAKE_MAKE_PROGRAM=\"$PLTXT2HTM_NINJA\" -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_COMPILER=\"$PLTXT2HTM_GXX\""
+depends-on = ["prepare-tmp"]
+
+[feature.gcc.tasks.build-cxxmodule-tests]
+description = "Build the C++ module tests with GCC"
+cmd = "\"$PLTXT2HTM_CMAKE\" --build cxxmodule/tests/build-pixi-gcc"
+depends-on = ["configure-cxxmodule-tests"]
+
+[feature.gcc.tasks.test-cxxmodule]
+description = "Build and check the C++ module public symbols with GCC"
+cmd = "cxxmodule/tests/build-pixi-gcc/check_public_symbols"
+depends-on = ["build-cxxmodule-tests"]
 
 [feature.rust.dependencies]
 rust = "*"
@@ -145,10 +296,21 @@ CXX = "$CONDA_PREFIX/bin/clang++"
 PLTXT2HTM_CARGO = "%CONDA_PREFIX%\\Library\\bin\\cargo.exe"
 CXX = "%CONDA_PREFIX%\\Library\\bin\\clang++.exe"
 
-[feature.rust.tasks]
-build-rust = { cmd = "\"$PLTXT2HTM_CARGO\" build --manifest-path rust/Cargo.toml --workspace", depends-on = ["prepare-tmp"] }
-test-rust = { cmd = "\"$PLTXT2HTM_CARGO\" test --manifest-path rust/Cargo.toml --workspace", depends-on = ["prepare-tmp"] }
-run-rust-example = { cmd = "\"$PLTXT2HTM_CARGO\" run --manifest-path rust/Cargo.toml -p {{ package }} --example {{ example }}", args = [{ arg = "package", default = "pltxt2htm" }, { arg = "example", default = "recommend" }], depends-on = ["prepare-tmp"] }
+[feature.rust.tasks.build-rust]
+description = "Build the Rust workspace"
+cmd = "\"$PLTXT2HTM_CARGO\" build --manifest-path rust/Cargo.toml --workspace"
+depends-on = ["prepare-tmp"]
+
+[feature.rust.tasks.test-rust]
+description = "Run the Rust workspace tests"
+cmd = "\"$PLTXT2HTM_CARGO\" test --manifest-path rust/Cargo.toml --workspace"
+depends-on = ["prepare-tmp"]
+
+[feature.rust.tasks.run-rust-example]
+description = "Build and run the selected Rust package example"
+cmd = "\"$PLTXT2HTM_CARGO\" run --manifest-path rust/Cargo.toml -p {{ package }} --example {{ example }}"
+args = [{ arg = "package", default = "pltxt2htm" }, { arg = "example", default = "recommend" }]
+depends-on = ["prepare-tmp"]
 
 [feature.wasm.dependencies]
 emscripten = ">=4,<5"
@@ -163,11 +325,24 @@ EM_NODE_JS = "%CONDA_PREFIX%\\node.exe"
 PLTXT2HTM_EMCMAKE = "%CONDA_PREFIX%\\Library\\bin\\emcmake.bat"
 PLTXT2HTM_NODE = "%CONDA_PREFIX%\\node.exe"
 
-[feature.wasm.tasks]
 # Emscripten 4.0.9 on conda-forge needs Binaryen 117, which cannot run its -O2+ wasm-opt flags.
-configure-wasm = { cmd = "\"$PLTXT2HTM_EMCMAKE\" \"$PLTXT2HTM_CMAKE\" -S wasm -B wasm/build-pixi-{{ mode | lower }} -G Ninja -DCMAKE_MAKE_PROGRAM=\"$PLTXT2HTM_NINJA\" -DCMAKE_BUILD_TYPE={{ mode | capitalize }} -DCMAKE_EXE_LINKER_FLAGS_RELEASE=-O1", args = [{ arg = "mode", default = "debug" }], depends-on = ["prepare-tmp"] }
-build-wasm = { cmd = "\"$PLTXT2HTM_CMAKE\" --build wasm/build-pixi-{{ mode | lower }}", args = [{ arg = "mode", default = "debug" }], depends-on = [{ task = "configure-wasm", args = ["{{ mode }}"] }] }
-test-wasm = { cmd = "\"$PLTXT2HTM_NODE\" wasm/examples/basic.mjs wasm/build-pixi-{{ mode | lower }}/pltxt2htm.js", args = [{ arg = "mode", default = "debug" }], depends-on = [{ task = "build-wasm", args = ["{{ mode }}"] }] }
+[feature.wasm.tasks.configure-wasm]
+description = "Configure the WebAssembly binding in the selected build mode"
+cmd = "\"$PLTXT2HTM_EMCMAKE\" \"$PLTXT2HTM_CMAKE\" -S wasm -B wasm/build-pixi-{{ mode | lower }} -G Ninja -DCMAKE_MAKE_PROGRAM=\"$PLTXT2HTM_NINJA\" -DCMAKE_BUILD_TYPE={{ mode | capitalize }} -DCMAKE_EXE_LINKER_FLAGS_RELEASE=-O1"
+args = [{ arg = "mode", default = "debug" }]
+depends-on = ["prepare-tmp"]
+
+[feature.wasm.tasks.build-wasm]
+description = "Build the WebAssembly binding in the selected build mode"
+cmd = "\"$PLTXT2HTM_CMAKE\" --build wasm/build-pixi-{{ mode | lower }}"
+args = [{ arg = "mode", default = "debug" }]
+depends-on = [{ task = "configure-wasm", args = ["{{ mode }}"] }]
+
+[feature.wasm.tasks.test-wasm]
+description = "Build and run the WebAssembly example with Node.js"
+cmd = "\"$PLTXT2HTM_NODE\" wasm/examples/basic.mjs wasm/build-pixi-{{ mode | lower }}/pltxt2htm.js"
+args = [{ arg = "mode", default = "debug" }]
+depends-on = [{ task = "build-wasm", args = ["{{ mode }}"] }]
 
 [feature.csharp.dependencies]
 dotnet-sdk = ">=9,<10"
@@ -182,12 +357,22 @@ PLTXT2HTM_DOTNET = "%CONDA_PREFIX%\\dotnet\\dotnet.exe"
 DOTNET_CLI_HOME = "%PIXI_PROJECT_ROOT%\\.pixi"
 NUGET_SCRATCH = "%PIXI_PROJECT_ROOT%\\.pixi\\nuget-scratch"
 
-[feature.csharp.tasks]
-build-csharp = { cmd = "\"$PLTXT2HTM_DOTNET\" build csharp/csharp.csproj --configuration Debug", depends-on = ["build-c-shared"] }
-run-csharp = { cmd = "\"$PLTXT2HTM_DOTNET\" run --project csharp/csharp.csproj --configuration Debug --no-build", depends-on = ["build-csharp"], env = { LD_LIBRARY_PATH = "$PIXI_PROJECT_ROOT/c/build-pixi-clang-shared:$LD_LIBRARY_PATH", DYLD_LIBRARY_PATH = "$PIXI_PROJECT_ROOT/c/build-pixi-clang-shared:$DYLD_LIBRARY_PATH" } }
+[feature.csharp.tasks.build-csharp]
+description = "Build the C# project and its native shared library"
+cmd = "\"$PLTXT2HTM_DOTNET\" build csharp/csharp.csproj --configuration Debug"
+depends-on = ["build-c-shared"]
 
-[feature.csharp.target.win-64.tasks]
-run-csharp = { cmd = "\"$PLTXT2HTM_DOTNET\" run --project csharp/csharp.csproj --configuration Debug --no-build", depends-on = ["build-csharp"], env = { PATH = "$PIXI_PROJECT_ROOT/c/build-pixi-clang-shared;$PATH" } }
+[feature.csharp.tasks.run-csharp]
+description = "Build and run the C# project with the native library search path"
+cmd = "\"$PLTXT2HTM_DOTNET\" run --project csharp/csharp.csproj --configuration Debug --no-build"
+depends-on = ["build-csharp"]
+env = { LD_LIBRARY_PATH = "$PIXI_PROJECT_ROOT/c/build-pixi-clang-shared:$LD_LIBRARY_PATH", DYLD_LIBRARY_PATH = "$PIXI_PROJECT_ROOT/c/build-pixi-clang-shared:$DYLD_LIBRARY_PATH" }
+
+[feature.csharp.target.win-64.tasks.run-csharp]
+description = "Build and run the C# project with the native library search path"
+cmd = "\"$PLTXT2HTM_DOTNET\" run --project csharp/csharp.csproj --configuration Debug --no-build"
+depends-on = ["build-csharp"]
+env = { PATH = "$PIXI_PROJECT_ROOT/c/build-pixi-clang-shared;$PATH" }
 
 [feature.py.activation.env]
 PLTXT2HTM_PYTHON = "$CONDA_PREFIX/bin/python"
@@ -195,10 +380,23 @@ PLTXT2HTM_PYTHON = "$CONDA_PREFIX/bin/python"
 [feature.py.target.win-64.activation.env]
 PLTXT2HTM_PYTHON = "%CONDA_PREFIX%\\python.exe"
 
-[feature.py.tasks]
-configure-py = { cmd = "\"$PLTXT2HTM_CMAKE\" -S py -B py/build-pixi-{{ pixi.environment.name }} -G Ninja -DCMAKE_MAKE_PROGRAM=\"$PLTXT2HTM_NINJA\" -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER=\"$PLTXT2HTM_CLANGXX\"", args = [], depends-on = ["prepare-tmp"] }
-build-py = { cmd = "\"$PLTXT2HTM_CMAKE\" --build py/build-pixi-{{ pixi.environment.name }}", args = [], depends-on = ["configure-py"] }
-run-py-example = { cmd = "\"$PLTXT2HTM_PYTHON\" py/examples/example.py", depends-on = ["build-py"], env = { PYTHONPATH = "$PIXI_PROJECT_ROOT/py/build-pixi-{{ pixi.environment.name }}" } }
+[feature.py.tasks.configure-py]
+description = "Configure the Python binding for the active environment"
+cmd = "\"$PLTXT2HTM_CMAKE\" -S py -B py/build-pixi-{{ pixi.environment.name }} -G Ninja -DCMAKE_MAKE_PROGRAM=\"$PLTXT2HTM_NINJA\" -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER=\"$PLTXT2HTM_CLANGXX\""
+args = []
+depends-on = ["prepare-tmp"]
+
+[feature.py.tasks.build-py]
+description = "Build the Python binding for the active environment"
+cmd = "\"$PLTXT2HTM_CMAKE\" --build py/build-pixi-{{ pixi.environment.name }}"
+args = []
+depends-on = ["configure-py"]
+
+[feature.py.tasks.run-py-example]
+description = "Build the Python binding and run its example"
+cmd = "\"$PLTXT2HTM_PYTHON\" py/examples/example.py"
+depends-on = ["build-py"]
+env = { PYTHONPATH = "$PIXI_PROJECT_ROOT/py/build-pixi-{{ pixi.environment.name }}" }
 
 [feature.py37.dependencies]
 python = ">=3.7,<3.8"
@@ -249,17 +447,43 @@ PLTXT2HTM_GIT_CLANG_FORMAT = "%CONDA_PREFIX%\\Library\\bin\\git-clang-format"
 PLTXT2HTM_LLVM_NM = "%CONDA_PREFIX%\\Library\\bin\\llvm-nm.exe"
 PLTXT2HTM_PYTHON = "%CONDA_PREFIX%\\python.exe"
 
-[feature.scripts.tasks]
 # One task per Python script in scripts/.
-gen-compile-commands = { cmd = "\"$PLTXT2HTM_PYTHON\" scripts/gen_compile_commands.py --compiler \"$PLTXT2HTM_CLANGXX\"", depends-on = ["prepare-tmp"] }
-gen-dockerignore = "\"$PLTXT2HTM_PYTHON\" scripts/gen_dockerignore.py"
-gen-html-named-character-references = "\"$PLTXT2HTM_PYTHON\" scripts/gen_html_named_character_references.py"
-gen-version = "\"$PLTXT2HTM_PYTHON\" scripts/gen_version.py"
-run-clang-tidy = "\"$PLTXT2HTM_PYTHON\" scripts/run_clang_tidy.py --cmake \"$PLTXT2HTM_CMAKE\" --ninja \"$PLTXT2HTM_NINJA\" --clang-tidy \"$PLTXT2HTM_CLANG_TIDY\" --clangxx \"$PLTXT2HTM_CLANGXX\""
-windows-symbols = "\"$PLTXT2HTM_PYTHON\" scripts/gen_windows_symbols.py --clang \"$PLTXT2HTM_CLANGXX\" --llvm-nm \"$PLTXT2HTM_LLVM_NM\""
-windows-symbols-check = "\"$PLTXT2HTM_PYTHON\" scripts/gen_windows_symbols.py --clang \"$PLTXT2HTM_CLANGXX\" --llvm-nm \"$PLTXT2HTM_LLVM_NM\" --check"
-git-clang-format-diff = "\"$PLTXT2HTM_PYTHON\" \"$PLTXT2HTM_GIT_CLANG_FORMAT\" --binary \"$PLTXT2HTM_CLANG_FORMAT\" --diff main"
-git-clang-format = "\"$PLTXT2HTM_PYTHON\" \"$PLTXT2HTM_GIT_CLANG_FORMAT\" --binary \"$PLTXT2HTM_CLANG_FORMAT\" --force main"
+[feature.scripts.tasks.gen-compile-commands]
+description = "Generate a merged compile_commands.json for language servers"
+cmd = "\"$PLTXT2HTM_PYTHON\" scripts/gen_compile_commands.py --compiler \"$PLTXT2HTM_CLANGXX\""
+depends-on = ["prepare-tmp"]
+
+[feature.scripts.tasks.gen-dockerignore]
+description = "Generate .dockerignore from .gitignore"
+cmd = "\"$PLTXT2HTM_PYTHON\" scripts/gen_dockerignore.py"
+
+[feature.scripts.tasks.gen-html-named-character-references]
+description = "Generate the HTML named character-reference table"
+cmd = "\"$PLTXT2HTM_PYTHON\" scripts/gen_html_named_character_references.py"
+
+[feature.scripts.tasks.gen-version]
+description = "Regenerate version files from the project version"
+cmd = "\"$PLTXT2HTM_PYTHON\" scripts/gen_version.py"
+
+[feature.scripts.tasks.run-clang-tidy]
+description = "Run clang-tidy on the C++ subprojects"
+cmd = "\"$PLTXT2HTM_PYTHON\" scripts/run_clang_tidy.py --cmake \"$PLTXT2HTM_CMAKE\" --ninja \"$PLTXT2HTM_NINJA\" --clang-tidy \"$PLTXT2HTM_CLANG_TIDY\" --clangxx \"$PLTXT2HTM_CLANGXX\""
+
+[feature.scripts.tasks.windows-symbols]
+description = "Generate Windows API declarations and import-symbol aliases"
+cmd = "\"$PLTXT2HTM_PYTHON\" scripts/gen_windows_symbols.py --clang \"$PLTXT2HTM_CLANGXX\" --llvm-nm \"$PLTXT2HTM_LLVM_NM\""
+
+[feature.scripts.tasks.windows-symbols-check]
+description = "Check that generated Windows symbol files are up to date"
+cmd = "\"$PLTXT2HTM_PYTHON\" scripts/gen_windows_symbols.py --clang \"$PLTXT2HTM_CLANGXX\" --llvm-nm \"$PLTXT2HTM_LLVM_NM\" --check"
+
+[feature.scripts.tasks.git-clang-format-diff]
+description = "Preview formatting changes relative to main"
+cmd = "\"$PLTXT2HTM_PYTHON\" \"$PLTXT2HTM_GIT_CLANG_FORMAT\" --binary \"$PLTXT2HTM_CLANG_FORMAT\" --diff main"
+
+[feature.scripts.tasks.git-clang-format]
+description = "Apply formatting to changed lines relative to main"
+cmd = "\"$PLTXT2HTM_PYTHON\" \"$PLTXT2HTM_GIT_CLANG_FORMAT\" --binary \"$PLTXT2HTM_CLANG_FORMAT\" --force main"
 
 [feature.scripts.tasks.fuzzing-all]
 description = "Build and launch all fuzzers in the background (default: ASan); print PIDs and log paths"
