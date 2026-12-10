@@ -28,16 +28,15 @@ Targets:
 
 ## Usage (pixi tasks)
 
-All orchestration lives in the `fuzzing` tasks of the `clang` environment in
-the root `pixi.toml`; builds are incremental.
+Tasks are defined in the root `pixi.toml`; builds are incremental.
 
 ```sh
 pixi run -e clang fuzzing common_parser # run until Ctrl-C
 pixi run -e clang fuzzing common_parser "" "-max_total_time=600" # 10 minutes, no sanitizer
 pixi run -e clang fuzzing common_parser address "-jobs=8 -workers=8" # 8 parallel workers
 pixi run -e clang fuzzing common_parser address,undefined # multi-sanitizer build
-pixi run -e clang fuzzing-all # launch all four targets in the background with ASan
-pixi run -e clang fuzzing-all address,undefined "-max_total_time=600" # stop after 10 minutes
+pixi run -e scripts fuzzing-all # launch all four targets in the background with ASan
+pixi run -e scripts fuzzing-all address,undefined "-max_total_time=600" # stop after 10 minutes
 ```
 
 Arguments are positional: `fuzzing <target> [sanitizer] [fuzzer_args]`, where
