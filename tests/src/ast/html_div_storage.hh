@@ -1,6 +1,6 @@
 #pragma once
 
-#include "doctest_config.hh"
+#include <doctest_config.hh>
 
 #include <pltxt2htm/ast/ast.hh>
 #include <pltxt2htm/container/array.hh>
@@ -22,11 +22,11 @@ TEST_SUITE("html_div_storage") {
     }
 
     TEST_CASE("stored margins") {
-        static constexpr auto margins = ::pltxt2htm::container::Array{
-            ::pltxt2htm::ValueWithUnit<::std::size_t>{0, ::pltxt2htm::Unit::px},
-            ::pltxt2htm::ValueWithUnit<::std::size_t>{20, ::pltxt2htm::Unit::percent},
-            ::pltxt2htm::ValueWithUnit<::std::size_t>{10, ::pltxt2htm::Unit::em},
-        };
+        static constexpr auto margins = ::pltxt2htm::container::to_array<::pltxt2htm::ValueWithUnit<::std::size_t>>({
+            {0, ::pltxt2htm::Unit::px},
+            {20, ::pltxt2htm::Unit::percent},
+            {10, ::pltxt2htm::Unit::em},
+        });
         for (auto const margin : margins) {
             auto const div = make_html_div(Margin{margin}, Margin{margin});
             CHECK(div.get_left().value() == margin);

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "doctest_config.hh"
+#include <doctest_config.hh>
 
 TEST_SUITE("unity_size_tag") {
     TEST_CASE("size-ten-becomes-5px") {
@@ -39,6 +39,21 @@ TEST_SUITE("unity_size_tag") {
         auto reparsed_html =
             ::pltxt2htm_test::pltxt4htmlunittest(::pltxt2htm::container::U8StringView{html.data(), html.size()});
         CHECK(reparsed_html == html);
+    }
+
+    TEST_CASE("roundtrip-at-domain-max") {
+        auto html = ::pltxt2htm_test::pltxt2roundtrip_htmld(u8"<size=1000000>hello</size>");
+        auto const& answer = u8"<span style=\"font-size:500000px;\">hello</span>";
+        CHECK(html == answer);
+        auto reparsed_html =
+            ::pltxt2htm_test::pltxt4htmlunittest(::pltxt2htm::container::U8StringView{html.data(), html.size()});
+        CHECK(reparsed_html == html);
+    }
+
+    TEST_CASE("above-domain-max-rejected") {
+        auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(u8"<size=1000001>hello</size>");
+        auto const& answer = u8"&lt;size=1000001&gt;hello&lt;/size&gt;";
+        CHECK(html == answer);
     }
 
     TEST_CASE("size-eleven-becomes-6px") {

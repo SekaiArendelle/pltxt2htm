@@ -10,7 +10,7 @@
 #include <pltxt2htm/container/vector.hh>
 #include <pltxt2htm/memory/allocator.hh>
 
-#include "precompile.hh"
+#include <precompile.hh>
 
 using allocator_type = ::pltxt2htm::memory::NativeGlobalAllocator;
 using int_allocator = ::pltxt2htm::memory::TypedGenericAllocatorAdapter<allocator_type, int>;

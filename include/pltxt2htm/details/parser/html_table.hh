@@ -21,13 +21,12 @@
 #include "../../container/string_view.hh"
 #include "../../container/optional.hh"
 #include "../utils.hh"
-#include "../contracts.hh"
 #include "../../ast/ast.hh"
 #include "../../ast/node_kind.hh"
 
 #include "try_parse.hh"
 #include "table_ast.hh"
-#include "../push_macro.hh"
+#include "../macros/push_contracts.hh"
 
 namespace pltxt2htm::details {
 
@@ -305,4 +304,4 @@ constexpr auto optionally_to_html_table_ast(::pltxt2htm::container::U8StringView
 
 } // namespace pltxt2htm::details
 
-#include "../pop_macro.hh"
+#include "../macros/pop_contracts.hh"

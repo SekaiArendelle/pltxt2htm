@@ -1,6 +1,6 @@
 #include <pltxt2htm/details/literal_string.hh>
 #include <pltxt2htm/details/utils.hh>
-#include "precompile.hh"
+#include <precompile.hh>
 
 template<pltxt2htm::details::U8LiteralString test>
 struct X {};

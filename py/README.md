@@ -13,19 +13,14 @@ The same task supports `py37` through `py315` environments. Python 3.7 is unavai
 Each environment uses its own build directory: `py/build-pixi-pyXY/`.
 
 ## Usage
-```py
-import pltxt2htm
 
-html = pltxt2htm.fixedadv_parser('''
-# Hello Quantum PhysicsLab
-With markdown supports
-''',
-    host="localhost",
-    project="project",
-    visitor="visitor",
-    author="author",
-    coauthors="coauthors"
-)
+See [examples/example.py](examples/example.py) for a runnable example.
 
-print(html)
+From the repository root:
+
+```sh
+pixi run -e py312 run-py-example
 ```
+
+The task builds the extension and runs the example with the selected environment's Python.
+It supports the same Python environments as `build-py`.

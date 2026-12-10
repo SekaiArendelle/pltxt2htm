@@ -1,6 +1,6 @@
 #pragma once
 
-#include "doctest_config.hh"
+#include <doctest_config.hh>
 
 TEST_SUITE("auto_link") {
     TEST_CASE("basic-https") {
@@ -95,6 +95,13 @@ TEST_SUITE("auto_link") {
             u8"<external=https://example.com/>https://example.com/</external>\u4E2D\u6587";
         CHECK(plunity_richtext == plunity_richtext_answer);
     }
+    TEST_CASE("cjk-prefix-only-linked") {
+        // non-ASCII is not auto-linked: only the ASCII prefix becomes a link
+        auto const& pltext = u8"x https://x.com/中文 y";
+        auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(pltext);
+        auto const& answer = u8"x&nbsp;<a href=\"https://x.com/\">https://x.com/</a>中文&nbsp;y";
+        CHECK(html == answer);
+    }
     TEST_CASE("space-ends-link") {
         // Space in the URL is treated as end of the auto-link
         auto const& pltext = u8"https://example.com/a b";
@@ -134,6 +141,29 @@ TEST_SUITE("auto_link") {
         auto const& pltext = u8"https://www.example.wtf";
         auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(pltext);
         auto const& answer = u8"https://www.example.wtf";
+        CHECK(html == answer);
+    }
+    TEST_CASE("wg21-link") {
+        auto const& pltext = u8"https://wg21.link/p3655";
+        auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(pltext);
+        auto const& answer = u8"<a href=\"https://wg21.link/p3655\">https://wg21.link/p3655</a>";
+        CHECK(html == answer);
+    }
+    TEST_CASE("newer-gtlds") {
+        auto const& pltext = u8"https://vitejs.dev/guide https://bit.ly/3abc https://foo.page/docs";
+        auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(pltext);
+        auto const& answer =
+            u8"<a href=\"https://vitejs.dev/guide\">https://vitejs.dev/guide</a>&nbsp;<a href=\"https://bit.ly/"
+            u8"3abc\">https://bit.ly/3abc</a>&nbsp;<a href=\"https://foo.page/docs\">https://foo.page/docs</a>";
+        CHECK(html == answer);
+    }
+    TEST_CASE("common-cctlds") {
+        auto const& pltext = u8"https://www.debian.org https://kernel.org https://example.de https://podcast.fm";
+        auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(pltext);
+        auto const& answer =
+            u8"<a href=\"https://www.debian.org\">https://www.debian.org</a>&nbsp;<a href=\"https://kernel.org\">"
+            u8"https://kernel.org</a>&nbsp;<a href=\"https://example.de\">https://example.de</a>&nbsp;<a "
+            u8"href=\"https://podcast.fm\">https://podcast.fm</a>";
         CHECK(html == answer);
     }
     TEST_CASE("javascript-not-linked") {
@@ -205,13 +235,6 @@ TEST_SUITE("auto_link") {
         auto const& pltext = u8"https://example-.com/a/path";
         auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(pltext);
         auto const& answer = u8"https://example-.com/a/path";
-        CHECK(html == answer);
-    }
-    TEST_CASE("cjk-prefix-only-linked") {
-        // non-ASCII is not auto-linked: only the ASCII prefix becomes a link
-        auto const& pltext = u8"x https://x.com/中文 y";
-        auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(pltext);
-        auto const& answer = u8"x&nbsp;<a href=\"https://x.com/\">https://x.com/</a>中文&nbsp;y";
         CHECK(html == answer);
     }
 }

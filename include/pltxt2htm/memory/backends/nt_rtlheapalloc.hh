@@ -72,19 +72,16 @@ inline auto nt_get_current_peb() noexcept -> ::pltxt2htm::sys_nt::Peb* {
     #endif
 }
 
-    #if __has_cpp_attribute(__gnu__::__returns_nonnull__)
-[[__gnu__::__returns_nonnull__]]
-    #endif
 [[nodiscard]]
-inline auto nt_get_process_heap() noexcept -> void* {
-    return nt_get_current_peb()->process_heap;
+inline auto nt_get_process_heap() noexcept -> ::pltxt2htm::sys_nt::Handle {
+    return {reinterpret_cast<::std::intptr_t>(nt_get_current_peb()->process_heap)};
 }
 
     #if __has_cpp_attribute(__gnu__::__returns_nonnull__)
 [[__gnu__::__returns_nonnull__]]
     #endif
-inline auto nt_rtlallocate_heap_handle_common_impl(void* heaphandle, ::std::size_t n,
-                                                    ::std::uint_least32_t flag) noexcept -> void* {
+inline auto nt_rtlallocate_heap_handle_common_impl(::pltxt2htm::sys_nt::Handle heaphandle, ::std::size_t n,
+                                                   ::std::uint_least32_t flag) noexcept -> void* {
     if (n == 0) {
         n = 1;
     }
@@ -98,8 +95,8 @@ inline auto nt_rtlallocate_heap_handle_common_impl(void* heaphandle, ::std::size
     #if __has_cpp_attribute(__gnu__::__returns_nonnull__)
 [[__gnu__::__returns_nonnull__]]
     #endif
-inline auto nt_rtlreallocate_heap_handle_common_impl(void* heaphandle, void* addr, ::std::size_t n,
-                                                      ::std::uint_least32_t flag) noexcept -> void* {
+inline auto nt_rtlreallocate_heap_handle_common_impl(::pltxt2htm::sys_nt::Handle heaphandle, void* addr,
+                                                     ::std::size_t n, ::std::uint_least32_t flag) noexcept -> void* {
     if (n == 0) {
         n = 1;
     }

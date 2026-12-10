@@ -25,8 +25,16 @@
     #error "Test fail: pltxt2htm_assume is defined"
 #endif
 
+#if defined(pltxt2htm_unreachable)
+    #error "Test fail: pltxt2htm_unreachable is defined"
+#endif
+
 #if defined(pltxt2htm_assert_context_branch)
     #error "Test fail: pltxt2htm_assert_context_branch is defined"
+#endif
+
+#if defined(PLTXT2HTM_HAS_BUILTIN)
+    #error "Test fail: PLTXT2HTM_HAS_BUILTIN is defined"
 #endif
 
 // Tests are built with ENFORCE, so verify the macro-to-enum mapping.

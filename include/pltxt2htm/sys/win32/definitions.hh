@@ -3,25 +3,40 @@
 #include <cstddef>
 #include <cstdint>
 
+#include "../details/handle.hh"
 #include "../push_macro.hh"
 
 namespace pltxt2htm::sys_win32 {
 using Bool = int;
 using Boolean = unsigned char;
-using Char = char;
+using Word = unsigned short;
 using Dword = unsigned long;
 using Dword64 = unsigned long long;
-using Handle = void*;
+using ::pltxt2htm::sys::details::Handle;
 using IntPtr = ::std::intptr_t;
 using Long = long;
+using Hresult = Long;
 using Long64 = long long;
 // Keep module handles opaque instead of importing the SDK's global HINSTANCE__ tag.
 using ModuleHandle = Handle;
 using Ulong = unsigned long;
 using Ulong64 = unsigned long long;
 using Uint = unsigned int;
-using WideChar = wchar_t;
-using Word = unsigned short;
+
+// Keep GUID's default Windows packing independent of the including file.
+#pragma pack(push, 8)
+
+struct Guid {
+    Dword data1;
+    Word data2;
+    Word data3;
+    unsigned char data4[8];
+};
+
+#pragma pack(pop)
+
+// Opaque IUnknown identity for hand-written COM vtable wrappers.
+struct Unknown;
 
 // CONTEXT has a different layout for each Windows architecture.
 struct Context;
@@ -56,8 +71,8 @@ struct SmallRect {
 
 struct CharInfo {
     union {
-        Char ascii_char;
-        WideChar unicode_char;
+        char ascii_char;
+        wchar_t unicode_char;
     } character;
 
     Word attributes;
@@ -149,9 +164,9 @@ struct ProcessInformation {
 
 struct StartupInfoA {
     Dword size;
-    Char* reserved;
-    Char* desktop;
-    Char* title;
+    char* reserved;
+    char* desktop;
+    char* title;
     Dword x;
     Dword y;
     Dword x_size;
@@ -170,9 +185,9 @@ struct StartupInfoA {
 
 struct StartupInfoW {
     Dword size;
-    WideChar* reserved;
-    WideChar* desktop;
-    WideChar* title;
+    wchar_t* reserved;
+    wchar_t* desktop;
+    wchar_t* title;
     Dword x;
     Dword y;
     Dword x_size;
@@ -202,10 +217,10 @@ struct SystemTime {
 
 struct TimeZoneInformation {
     Long bias;
-    WideChar standard_name[32];
+    wchar_t standard_name[32];
     SystemTime standard_date;
     Long standard_bias;
-    WideChar daylight_name[32];
+    wchar_t daylight_name[32];
     SystemTime daylight_date;
     Long daylight_bias;
 };
@@ -240,8 +255,8 @@ struct Win32FindDataA {
     Dword file_size_low;
     Dword reserved0;
     Dword reserved1;
-    Char file_name[260];
-    Char alternate_file_name[14];
+    char file_name[260];
+    char alternate_file_name[14];
 };
 
 struct Win32FindDataW {
@@ -253,8 +268,8 @@ struct Win32FindDataW {
     Dword file_size_low;
     Dword reserved0;
     Dword reserved1;
-    WideChar file_name[260];
-    WideChar alternate_file_name[14];
+    wchar_t file_name[260];
+    wchar_t alternate_file_name[14];
 };
 
 struct MemoryRangeEntry {

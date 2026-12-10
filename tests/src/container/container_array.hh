@@ -5,15 +5,31 @@
 #include <cstddef>
 #include <string_view>
 #include <type_traits>
+#include <utility>
 #include <pltxt2htm/container/array.hh>
 
-#include "doctest_config.hh"
+#include <doctest_config.hh>
 #include "details/concepts.hh"
+#include "details/structs.hh"
 
 template<::std::size_t extent>
 concept can_form_array = requires { typename ::pltxt2htm::container::Array<int, extent>; };
 
 using IntArray = ::pltxt2htm::container::Array<int, 3>;
+
+static_assert(::pltxt2htm::container::is_array<IntArray>);
+static_assert(::pltxt2htm::container::is_array<IntArray const>);
+static_assert(::pltxt2htm::container::is_array<IntArray&>);
+static_assert(::pltxt2htm::container::is_array<IntArray const&>);
+static_assert(::pltxt2htm::container::is_array<IntArray&&>);
+static_assert(::pltxt2htm::container::is_array<IntArray const&&>);
+static_assert(::pltxt2htm::container::is_array<::pltxt2htm::container::Array<int const, 1>>);
+static_assert(!::pltxt2htm::container::is_array<int>);
+static_assert(!::pltxt2htm::container::is_array<void>);
+static_assert(!::pltxt2htm::container::is_array<IntArray*>);
+static_assert(!::pltxt2htm::container::is_array<int[3]>);
+static_assert(!::pltxt2htm::container::is_array<int (&)[3]>);
+static_assert(!::pltxt2htm::container::is_array<::std::string_view>);
 
 static_assert(can_form_array<1>);
 static_assert(!can_form_array<0>);
@@ -27,6 +43,48 @@ static_assert(requires(IntArray& values, IntArray const& const_values, ::std::si
     values[position] = 1;
     const_values[position];
 });
+
+template<typename T>
+concept can_compare_array_with = requires(::pltxt2htm::container::Array<T, 1> const& left,
+                                          ::pltxt2htm::container::Array<T, 2> const& right) { left == right; };
+
+template<typename T>
+concept can_three_way_compare_array_with =
+    requires(::pltxt2htm::container::Array<T, 1> const& left, ::pltxt2htm::container::Array<T, 2> const& right) {
+        left <=> right;
+    };
+
+template<typename T>
+concept nothrow_comparable_array_element = noexcept(::std::declval<::pltxt2htm::container::Array<T, 1> const&>() ==
+                                                    ::std::declval<::pltxt2htm::container::Array<T, 2> const&>());
+
+template<typename T>
+concept nothrow_three_way_comparable_array_element =
+    noexcept(::std::declval<::pltxt2htm::container::Array<T, 1> const&>() <=>
+             ::std::declval<::pltxt2htm::container::Array<T, 2> const&>());
+
+static_assert(!can_compare_array_with<::pltxt2htm_test::WithoutEquality>);
+static_assert(!can_three_way_compare_array_with<::pltxt2htm_test::WithoutEquality>);
+static_assert(can_compare_array_with<int>);
+static_assert(can_three_way_compare_array_with<int>);
+static_assert(nothrow_comparable_array_element<int>);
+static_assert(nothrow_three_way_comparable_array_element<int>);
+static_assert(can_compare_array_with<::pltxt2htm_test::ThrowingEquality>);
+static_assert(!nothrow_comparable_array_element<::pltxt2htm_test::ThrowingEquality>);
+static_assert(can_compare_array_with<::pltxt2htm_test::ImplicitThrowingBooleanEquality>);
+static_assert(!nothrow_comparable_array_element<::pltxt2htm_test::ImplicitThrowingBooleanEquality>);
+static_assert(can_compare_array_with<::pltxt2htm_test::ThrowingNegationEquality>);
+static_assert(!nothrow_comparable_array_element<::pltxt2htm_test::ThrowingNegationEquality>);
+static_assert(can_compare_array_with<::pltxt2htm_test::NothrowEqualityThrowingThreeWay>);
+static_assert(nothrow_comparable_array_element<::pltxt2htm_test::NothrowEqualityThrowingThreeWay>);
+static_assert(can_three_way_compare_array_with<::pltxt2htm_test::NothrowEqualityThrowingThreeWay>);
+static_assert(!nothrow_three_way_comparable_array_element<::pltxt2htm_test::NothrowEqualityThrowingThreeWay>);
+static_assert(can_compare_array_with<::pltxt2htm_test::ThrowingEqualityNothrowThreeWay>);
+static_assert(!nothrow_comparable_array_element<::pltxt2htm_test::ThrowingEqualityNothrowThreeWay>);
+static_assert(can_three_way_compare_array_with<::pltxt2htm_test::ThrowingEqualityNothrowThreeWay>);
+static_assert(nothrow_three_way_comparable_array_element<::pltxt2htm_test::ThrowingEqualityNothrowThreeWay>);
+static_assert(noexcept(::std::declval<IntArray const&>() == ::std::declval<IntArray const&>()));
+static_assert(noexcept(::std::declval<IntArray const&>() <=> ::std::declval<IntArray const&>()));
 
 TEST_SUITE("container_array") {
     consteval auto test_constexpr_array() noexcept -> bool {

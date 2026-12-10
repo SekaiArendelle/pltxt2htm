@@ -23,8 +23,8 @@ namespace pltxt2htm::memory::details {
     #if __has_cpp_attribute(__gnu__::__returns_nonnull__)
 [[__gnu__::__returns_nonnull__]]
     #endif
-inline auto win32_heapalloc_handle_common_impl(void* heaphandle, ::std::size_t n,
-                                                ::std::uint_least32_t flag) noexcept -> void* {
+inline auto win32_heapalloc_handle_common_impl(::pltxt2htm::sys_win32::Handle heaphandle, ::std::size_t n,
+                                               ::std::uint_least32_t flag) noexcept -> void* {
     if (n == 0) {
         n = 1;
     }
@@ -38,8 +38,8 @@ inline auto win32_heapalloc_handle_common_impl(void* heaphandle, ::std::size_t n
     #if __has_cpp_attribute(__gnu__::__returns_nonnull__)
 [[__gnu__::__returns_nonnull__]]
     #endif
-inline auto win32_heaprealloc_handle_common_impl(void* heaphandle, void* addr, ::std::size_t n,
-                                                  ::std::uint_least32_t flag) noexcept -> void* {
+inline auto win32_heaprealloc_handle_common_impl(::pltxt2htm::sys_win32::Handle heaphandle, void* addr, ::std::size_t n,
+                                                 ::std::uint_least32_t flag) noexcept -> void* {
     if (n == 0) {
         n = 1;
     }
@@ -65,7 +65,7 @@ inline auto win32_heaprealloc_handle_common_impl(void* heaphandle, void* addr, :
 [[__gnu__::__const__]]
     #endif
 [[nodiscard]]
-inline auto win32_get_process_heap() noexcept -> void* {
+inline auto win32_get_process_heap() noexcept -> ::pltxt2htm::sys_win32::Handle {
     constexpr bool intrinsicssupported{
     #if (defined(__GNUC__) || defined(__clang__) || defined(_MSC_VER)) && \
         (defined(__i386__) || defined(__x86_64__) || defined(_M_IX86) || defined(_M_AMD64) || defined(__aarch64__) || \

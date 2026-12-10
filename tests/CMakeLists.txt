@@ -4,11 +4,11 @@ include("${CMAKE_CURRENT_SOURCE_DIR}/../cmake/pltxt2htm_contract_mode.cmake")
 
 enable_testing()
 
-# Use the vendored doctest without network access. Mark it SYSTEM to suppress third-party warnings.
+# Use the locally maintained doctest copy without network access.
 add_library(pltxt2htm_doctest INTERFACE)
 add_library(doctest::doctest ALIAS pltxt2htm_doctest)
-target_include_directories(pltxt2htm_doctest SYSTEM INTERFACE
-    "${CMAKE_CURRENT_SOURCE_DIR}/vendor")
+target_include_directories(pltxt2htm_doctest INTERFACE
+    "${CMAKE_CURRENT_SOURCE_DIR}/include")
 
 if(NOT DEFINED CMAKE_CXX_STANDARD)
     if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU" AND CMAKE_CXX_COMPILER_VERSION VERSION_GREATER_EQUAL 16)
@@ -90,10 +90,10 @@ endif()
 set(CMAKE_REQUIRED_LIBRARIES "${_pltxt2htm_saved_required_libs}")
 
 add_library(pltxt2htm_base INTERFACE)
-# Include tests/ so nested tests can use "precompile.hh" directly.
+# Shared test support headers use the same include root as the local doctest copy.
 target_include_directories(pltxt2htm_base INTERFACE
     "${CMAKE_CURRENT_SOURCE_DIR}/../include"
-    "${CMAKE_CURRENT_SOURCE_DIR}")
+    "${CMAKE_CURRENT_SOURCE_DIR}/include")
 pltxt2htm_apply_contract_mode(pltxt2htm_base INTERFACE ENFORCE)
 
 if(PLTXT2HTM_USE_STACKTRACE)
@@ -106,8 +106,8 @@ endif()
 target_compile_definitions(pltxt2htm_base INTERFACE PLTXT2HTM_ENABLE_CONTEXT_BRANCH_CHECK)
 
 if(PLTXT2HTM_SANITIZER)
-    if(NOT PLTXT2HTM_SANITIZER MATCHES "^(address|undefined|memory)$")
-        message(FATAL_ERROR "PLTXT2HTM_SANITIZER must be one of: address, undefined, memory (got: ${PLTXT2HTM_SANITIZER})")
+    if(NOT PLTXT2HTM_SANITIZER MATCHES "^(address|undefined|memory)(,(address|undefined|memory))*$")
+        message(FATAL_ERROR "PLTXT2HTM_SANITIZER must be a comma-separated list of: address, undefined, memory (got: ${PLTXT2HTM_SANITIZER})")
     endif()
     if(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
         message(FATAL_ERROR "PLTXT2HTM_SANITIZER is not supported on MSVC (use clang or gcc instead)")
@@ -133,8 +133,8 @@ if(PLTXT2HTM_SANITIZER)
         message(STATUS
             "PLTXT2HTM_SANITIZER: MSVC runtime library ${CMAKE_MSVC_RUNTIME_LIBRARY} (the debug CRT is incompatible with sanitizers)")
     endif()
-    target_compile_options(pltxt2htm_base INTERFACE -fsanitize=${PLTXT2HTM_SANITIZER})
-    target_link_options(pltxt2htm_base INTERFACE -fsanitize=${PLTXT2HTM_SANITIZER})
+    target_compile_options(pltxt2htm_base INTERFACE "-fsanitize=${PLTXT2HTM_SANITIZER}")
+    target_link_options(pltxt2htm_base INTERFACE "-fsanitize=${PLTXT2HTM_SANITIZER}")
 endif()
 
 if(PLTXT2HTM_ENABLE_COVERAGE)
@@ -150,7 +150,7 @@ if(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
 elseif(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
     target_compile_options(pltxt2htm_base INTERFACE
         -finput-charset=utf-8 -fexec-charset=utf-8 -fexceptions
-        -Wall -Wextra -Wshadow -Werror=pedantic
+        -Wall -Wextra -Wshadow -Wpedantic
         -Werror=return-type -Werror=switch -Werror=implicit-fallthrough
     )
 endif()
@@ -172,9 +172,9 @@ endif()
 file(GLOB_RECURSE TEST_SOURCES CONFIGURE_DEPENDS LIST_DIRECTORIES FALSE
      "${CMAKE_CURRENT_SOURCE_DIR}/src/*.cc")
 
-# Generate one include list per doctest runner; rewrite only when its cases change.
+# Generate one include list per suite; multiple runners may share the same cases.
 # Keep helper headers outside these globs (for example, under syntax/details/ or ast/details/).
-function(pltxt2htm_generate_cases runner)
+function(pltxt2htm_generate_cases suite)
     file(GLOB _pltxt2htm_case_headers CONFIGURE_DEPENDS RELATIVE "${CMAKE_CURRENT_SOURCE_DIR}/src"
          ${ARGN})
     list(SORT _pltxt2htm_case_headers)
@@ -182,7 +182,7 @@ function(pltxt2htm_generate_cases runner)
     foreach(_pltxt2htm_case IN LISTS _pltxt2htm_case_headers)
         string(APPEND _pltxt2htm_cases "#include \"${_pltxt2htm_case}\"\n")
     endforeach()
-    set(_pltxt2htm_cases_inc "${CMAKE_CURRENT_BINARY_DIR}/generated/${runner}_cases.inc")
+    set(_pltxt2htm_cases_inc "${CMAKE_CURRENT_BINARY_DIR}/generated/${suite}_cases.inc")
     set(_pltxt2htm_cases_previous "")
     if(EXISTS "${_pltxt2htm_cases_inc}")
         file(READ "${_pltxt2htm_cases_inc}" _pltxt2htm_cases_previous)
@@ -201,17 +201,26 @@ pltxt2htm_generate_cases(doctest_external_use
     "${CMAKE_CURRENT_SOURCE_DIR}/src/ast/external/*.hh")
 pltxt2htm_generate_cases(doctest_container
     "${CMAKE_CURRENT_SOURCE_DIR}/src/container/*.hh")
+pltxt2htm_generate_cases(doctest_numeric
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/numeric/*.hh")
+
+set(PLTXT2HTM_DOCTEST_RUNNERS
+    doctest_precompile_suites
+    doctest_ast
+    doctest_external_use
+    doctest_container
+    doctest_numeric_default
+    doctest_numeric_portable)
 
 foreach(TEST_SOURCE ${TEST_SOURCES})
     get_filename_component(TEST_NAME ${TEST_SOURCE} NAME_WE)
     add_executable(${TEST_NAME} ${TEST_SOURCE})
     target_link_libraries(${TEST_NAME} PRIVATE precompile doctest::doctest)
     if(WIN32 AND TEST_NAME MATCHES "^windows_symbols")
-        target_link_libraries(${TEST_NAME} PRIVATE dbghelp)
+        target_link_libraries(${TEST_NAME} PRIVATE dbghelp user32 d2d1 dwrite)
     endif()
     # The doctest runners consume their generated include lists.
-    if(TEST_NAME STREQUAL "doctest_precompile_suites" OR TEST_NAME STREQUAL "doctest_ast"
-       OR TEST_NAME STREQUAL "doctest_external_use" OR TEST_NAME STREQUAL "doctest_container")
+    if(TEST_NAME IN_LIST PLTXT2HTM_DOCTEST_RUNNERS)
         target_include_directories(${TEST_NAME} PRIVATE
             "${CMAKE_CURRENT_BINARY_DIR}/generated"
             "${CMAKE_CURRENT_SOURCE_DIR}/src")
