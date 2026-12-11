@@ -166,13 +166,13 @@ jobs:
       - name: Build docker image (clang-tidy runs during build)
         run: |
           docker build -f tests/docker/x86_64-linux-gnu-clang-tidy/Dockerfile -t x86_64-linux-gnu-clang-tidy .
-  x86_64-windows-msvc-cmd:
+  x86_64-windows-msvc-cli:
     strategy:
       fail-fast: false
       matrix:
         build-mode: [release]
 
-    name: x86_64-windows-msvc (cmd/, ${{ matrix.build-mode }} mode)
+    name: x86_64-windows-msvc (cli/, ${{ matrix.build-mode }} mode)
     runs-on: ubuntu-latest
 
     steps:
@@ -181,7 +181,7 @@ jobs:
 
       - name: Build docker image
         run: |
-          docker build -f cmd/docker/x86_64-windows-msvc/Dockerfile \
+          docker build -f cli/docker/x86_64-windows-msvc/Dockerfile \
             --build-arg mode=${{ matrix.build-mode }} \
             -t x86_64-windows-msvc-pltxt2htm-cmd-${{ matrix.build-mode }} .
 
@@ -189,15 +189,15 @@ jobs:
         run: |
           docker run --rm \
             x86_64-windows-msvc-pltxt2htm-cmd-${{ matrix.build-mode }} \
-            ls -la /pltxt2htm/cmd/x86_64-windows-msvc-pltxt2htm-cmd-${{ matrix.build-mode }}.zip
+            ls -la /pltxt2htm/cli/x86_64-windows-msvc-pltxt2htm-cmd-${{ matrix.build-mode }}.zip
 
-  aarch64-apple-darwin24-cmd:
+  aarch64-apple-darwin24-cli:
     strategy:
       fail-fast: false
       matrix:
         build-mode: [debug]
 
-    name: aarch64-apple-darwin24 (cmd/, ${{ matrix.build-mode }} mode)
+    name: aarch64-apple-darwin24 (cli/, ${{ matrix.build-mode }} mode)
     runs-on: ubuntu-latest
 
     steps:
@@ -206,7 +206,7 @@ jobs:
 
       - name: Build docker image
         run: |
-          docker build -f cmd/docker/aarch64-apple-darwin24/Dockerfile \
+          docker build -f cli/docker/aarch64-apple-darwin24/Dockerfile \
             --build-arg mode=${{ matrix.build-mode }} \
             -t aarch64-apple-darwin24-pltxt2htm-cmd-${{ matrix.build-mode }} .
 
@@ -214,7 +214,7 @@ jobs:
         run: |
           docker run --rm \
             aarch64-apple-darwin24-pltxt2htm-cmd-${{ matrix.build-mode }} \
-            ls -la /pltxt2htm/cmd/aarch64-apple-darwin24-pltxt2htm-cmd-${{ matrix.build-mode }}.tar.xz
+            ls -la /pltxt2htm/cli/aarch64-apple-darwin24-pltxt2htm-cmd-${{ matrix.build-mode }}.tar.xz
 
   aarch64-apple-darwin24-examples:
     strategy:

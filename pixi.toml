@@ -105,23 +105,23 @@ description = "Build and run the C++ module example with Clang"
 cmd = "cxxmodule/examples/build-pixi-clang/example"
 depends-on = ["build-cxxmodule-examples"]
 
-[feature.clang.tasks.configure-cmd]
+[feature.clang.tasks.configure-cli]
 description = "Configure the CLI with Clang in the selected build mode"
-cmd = "\"$PLTXT2HTM_CMAKE\" -S cmd -B cmd/build-pixi-clang-{{ mode | lower }} -G Ninja -DCMAKE_MAKE_PROGRAM=\"$PLTXT2HTM_NINJA\" -DCMAKE_BUILD_TYPE={{ mode | capitalize }} -DCMAKE_CXX_COMPILER=\"$PLTXT2HTM_CLANGXX\""
+cmd = "\"$PLTXT2HTM_CMAKE\" -S cli -B cli/build-pixi-clang-{{ mode | lower }} -G Ninja -DCMAKE_MAKE_PROGRAM=\"$PLTXT2HTM_NINJA\" -DCMAKE_BUILD_TYPE={{ mode | capitalize }} -DCMAKE_CXX_COMPILER=\"$PLTXT2HTM_CLANGXX\""
 args = [{ arg = "mode", default = "debug" }]
 depends-on = ["prepare-tmp"]
 
-[feature.clang.tasks.build-cmd]
+[feature.clang.tasks.build-cli]
 description = "Build the CLI with Clang in the selected build mode"
-cmd = "\"$PLTXT2HTM_CMAKE\" --build cmd/build-pixi-clang-{{ mode | lower }}"
+cmd = "\"$PLTXT2HTM_CMAKE\" --build cli/build-pixi-clang-{{ mode | lower }}"
 args = [{ arg = "mode", default = "debug" }]
-depends-on = [{ task = "configure-cmd", args = ["{{ mode }}"] }]
+depends-on = [{ task = "configure-cli", args = ["{{ mode }}"] }]
 
-[feature.clang.tasks.run-cmd]
+[feature.clang.tasks.run-cli]
 description = "Build and run the CLI with optional arguments"
-cmd = "cmd/build-pixi-clang-{{ mode | lower }}/pltxt2htm {{ cli_args }}"
+cmd = "cli/build-pixi-clang-{{ mode | lower }}/pltxt2htm {{ cli_args }}"
 args = [{ arg = "mode", default = "debug" }, { arg = "cli_args", default = "" }]
-depends-on = [{ task = "build-cmd", args = ["{{ mode }}"] }]
+depends-on = [{ task = "build-cli", args = ["{{ mode }}"] }]
 
 [feature.clang.tasks.configure-tests]
 description = "Configure the Clang test suite with an optional sanitizer"

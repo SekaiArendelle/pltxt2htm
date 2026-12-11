@@ -22,6 +22,6 @@ COPY include/ /pltxt2htm/include/
 COPY cmake/ /pltxt2htm/cmake/
 COPY scripts/ /pltxt2htm/scripts/
 COPY examples/ /pltxt2htm/examples/
-COPY cmd/ /pltxt2htm/cmd/
+COPY cli/ /pltxt2htm/cli/
 COPY c/ /pltxt2htm/c/
-RUN python3 scripts/run_clang_tidy.py examples cmd c
+RUN python3 scripts/run_clang_tidy.py examples cli c
