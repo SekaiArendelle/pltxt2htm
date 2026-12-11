@@ -6,6 +6,21 @@ import pltxt2htm;
 
 #include "excluded_namespaces.hh"
 
+template<::pltxt2htm::container::ConstantOptional<int> limit>
+struct ConstantOptionalPolicy {
+    static constexpr auto value = limit.value_or(1024);
+};
+
+static_assert(ConstantOptionalPolicy<::pltxt2htm::container::nullopt>::value == 1024);
+static_assert(ConstantOptionalPolicy<42>::value == 42);
+static_assert(::pltxt2htm::container::ConstantOptional<int>{42}.value() == 42);
+static_assert(::pltxt2htm::container::is_constant_optional<::pltxt2htm::container::ConstantOptional<int>>);
+static_assert(::pltxt2htm::container::is_optional<::pltxt2htm::container::ConstantOptional<int>>);
+static_assert(::pltxt2htm::container::ConstantOptional<int>{::pltxt2htm::container::nullopt} ==
+              ::pltxt2htm::container::Optional<int>{::pltxt2htm::container::nullopt});
+static_assert(::pltxt2htm::container::Optional<int>{::pltxt2htm::container::nullopt} ==
+              ::pltxt2htm::container::ConstantOptional<int>{::pltxt2htm::container::nullopt});
+
 template<::std::meta::info ns>
 consteval auto collect_module_info() -> ::std::vector<::std::meta::info> {
     ::std::vector<::std::meta::info> symbols{};

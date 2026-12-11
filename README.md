@@ -19,6 +19,46 @@ You can also use `pltxt2htm` in console (cli/README.md), browser (wasm/README.md
 
 C++20 module example is in [cxxmodule/examples/example.cc](cxxmodule/examples/example.cc)
 
+For optional values used as constant template parameters, include
+`<pltxt2htm/container/constant_optional.hh>`:
+
+```cpp
+#include <pltxt2htm/container/constant_optional.hh>
+
+using pltxt2htm::container::ConstantOptional;
+using pltxt2htm::container::nullopt;
+
+template<ConstantOptional<int> Limit>
+struct ParserPolicy {
+    static constexpr int limit = Limit.value_or(1024);
+};
+
+using DefaultLimit = ParserPolicy<nullopt>;
+using CustomLimit = ParserPolicy<42>;
+static_assert(DefaultLimit::limit == 1024);
+static_assert(CustomLimit::limit == 42);
+```
+
+`ConstantOptional<T>` has a public, const representation so it can be structural
+without exposing writable state. It provides `has_value()`, read-only `value()`,
+`value_or()`, and equality comparisons; it has no assignment, reset, or swap.
+It also compares with `Optional<T>`, treating two empty values as equal.
+`is_optional` recognizes both containers; `is_constant_optional` identifies the
+immutable container specifically.
+Empty values are constructed with `nullopt`, and do not default-construct `T`.
+Template arguments require structural `T` and constant evaluation, including the
+usual restrictions on pointer values. References and arrays are not supported
+as element types, and `NonZero` does not currently satisfy the structural rules.
+Const access follows the element type's const semantics; it does not freeze
+objects reached through pointers or other handles.
+
+The existing `Optional<T>` remains the mutable container. Convert explicitly with
+`ConstantOptional<T>{optional}`, then use `.to_optional()` to copy back into an
+independent, mutable `Optional<T>`. An rvalue `Optional<T>` can move its value
+into the constant representation. Copying or moving the immutable wrapper itself,
+`value_or()`, and `to_optional()` require a copyable element. A runtime conversion
+does not make a runtime value usable as a template argument.
+
 ## Documentation
 See [docsgen](./docsgen/README.md).
 
