@@ -22,7 +22,7 @@
 #include <type_traits>
 #include <utility>
 
-#include "../optional.hh"
+#include "optional_decl.hh"
 #include "../../details/concepts.hh"
 
 #include "../../details/macros/push_macro_hygiene.hh"
