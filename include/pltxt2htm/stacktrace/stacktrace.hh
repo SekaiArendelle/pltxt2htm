@@ -11,12 +11,11 @@
  *          assert machinery and with it the panic definition, which names
  *          `Stacktrace`; it must follow the class definition (any later position
  *          is fine).
- * @details Every capture backend is a policy bundle in
- *          `impl/<backend>/backend.hh`, pairing an entry type with its capture
- *          backend. Backend headers are includable everywhere, but declare
- *          their bundles only when platform and standard-library feature
- *          checks permit them. `details::is_stacktrace_backend` describes the
- *          bundle shape. `details::BasicStacktrace` is the shared front-end
+ * @details Backend policy bundles pair an entry type with a capture backend;
+ *          shared facilities may live in platform directories such as
+ *          `impl/nt/`, while resolver policies live with the resolver they
+ *          implement. `details::is_stacktrace_backend` describes the bundle
+ *          shape. `details::BasicStacktrace` is the shared front-end
  *          parameterized over a bundle, and the public names alias the
  *          platform-selected default.
  */
@@ -45,11 +44,11 @@ namespace pltxt2htm::stacktrace {
 namespace details {
 
 /**
- * @brief The backend the public front-end selects: the Windows NT backend when
+ * @brief The backend the public front-end selects: the DbgHelp backend when
  *        available, otherwise the no-resolver backend.
  */
 #if defined(_WIN32)
-using DefaultBackend = NtBackend;
+using DefaultBackend = DbgHelpBackend;
 #else
 using DefaultBackend = NoneBackend;
 #endif

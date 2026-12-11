@@ -28,7 +28,7 @@ struct StdCaptureBackend {
      *          and report the whole stack instead; since a skip over any real
      *          stack always reports no frames anyway, wider than the signed
      *          32-bit range is treated as unrepresentable and reports no
-     *          frames, as for the NT backend.
+     *          frames, as for the DbgHelp backend.
      */
     template<typename Allocator>
 #if __has_cpp_attribute(__gnu__::__noinline__)

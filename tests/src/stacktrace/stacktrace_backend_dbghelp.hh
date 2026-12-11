@@ -10,16 +10,16 @@
 #include "details/helpers.hh"
 
 #if defined(_WIN32)
-TEST_SUITE("stacktrace_backend_nt") {
+TEST_SUITE("stacktrace_backend_dbghelp") {
     TEST_CASE("capture-contract") {
-        ::test_backend_capture_contract<::pltxt2htm::stacktrace::details::NtBackend>();
+        ::test_backend_capture_contract<::pltxt2htm::stacktrace::details::DbgHelpBackend>();
     }
 
     namespace win32 = ::pltxt2htm::sys_win32;
     namespace details = ::pltxt2htm::stacktrace::details;
-    using Entry = details::NtBackend::entry;
+    using Entry = details::DbgHelpBackend::entry;
     using NativeHandle = Entry::native_handle_type;
-    using BackendTrace = details::BasicStacktrace<details::NtBackend>;
+    using BackendTrace = details::BasicStacktrace<details::DbgHelpBackend>;
 
     // Declare this before local lock guards so cleanup can acquire the gate,
     // including when REQUIRE aborts a test case.
@@ -90,7 +90,7 @@ TEST_SUITE("stacktrace_backend_nt") {
         SessionCleanup const cleanup{session};
         REQUIRE(session.try_shutdown());
         ::TraceFrames<Entry> frames{};
-        details::NtBackend::capture::template capture<::fast_io::native_global_allocator>(frames, 0);
+        details::DbgHelpBackend::capture::template capture<::fast_io::native_global_allocator>(frames, 0);
         REQUIRE(!frames.is_empty());
         auto const sample_handle = frames[0].native_handle();
         // Resolve a frame here so this test initializes its own symbol session.
@@ -99,6 +99,7 @@ TEST_SUITE("stacktrace_backend_nt") {
         // Symbol session is ready with line information enabled.
         REQUIRE(session.is_ready());
         CHECK((win32::SymGetOptions() & 0x00000010) != 0);
+
         // A module loaded after DbgHelp initialized its module list resolves.
         struct ModuleCleanup {
             win32::ModuleHandle module;
@@ -124,7 +125,7 @@ TEST_SUITE("stacktrace_backend_nt") {
         SessionCleanup const cleanup{session};
         REQUIRE(session.try_shutdown());
         ::TraceFrames<Entry> frames{};
-        details::NtBackend::capture::template capture<::fast_io::native_global_allocator>(frames, 0);
+        details::DbgHelpBackend::capture::template capture<::fast_io::native_global_allocator>(frames, 0);
         REQUIRE(!frames.is_empty());
         auto const sample_handle = frames[0].native_handle();
         auto const sample_frame = frames[0].resolved();
@@ -149,7 +150,7 @@ TEST_SUITE("stacktrace_backend_nt") {
         SessionCleanup const cleanup{session};
         REQUIRE(session.try_shutdown());
         ::TraceFrames<Entry> frames{};
-        details::NtBackend::capture::template capture<::fast_io::native_global_allocator>(frames, 0);
+        details::DbgHelpBackend::capture::template capture<::fast_io::native_global_allocator>(frames, 0);
         REQUIRE(!frames.is_empty());
         auto const sample_handle = frames[0].native_handle();
         auto const sample_frame = frames[0].resolved();
@@ -176,7 +177,7 @@ TEST_SUITE("stacktrace_backend_nt") {
         SessionCleanup const cleanup{session};
         REQUIRE(session.try_shutdown());
         ::TraceFrames<Entry> frames{};
-        details::NtBackend::capture::template capture<::fast_io::native_global_allocator>(frames, 0);
+        details::DbgHelpBackend::capture::template capture<::fast_io::native_global_allocator>(frames, 0);
         REQUIRE(!frames.is_empty());
         auto const sample_handle = frames[0].native_handle();
         auto const sample_frame = frames[0].resolved();
@@ -201,7 +202,7 @@ TEST_SUITE("stacktrace_backend_nt") {
         SessionCleanup const cleanup{session};
         REQUIRE(session.try_shutdown());
         ::TraceFrames<Entry> frames{};
-        details::NtBackend::capture::template capture<::fast_io::native_global_allocator>(frames, 0);
+        details::DbgHelpBackend::capture::template capture<::fast_io::native_global_allocator>(frames, 0);
         REQUIRE(!frames.is_empty());
         auto const sample_handle = frames[0].native_handle();
         // A recorded initialization failure is not retried by later lookups.

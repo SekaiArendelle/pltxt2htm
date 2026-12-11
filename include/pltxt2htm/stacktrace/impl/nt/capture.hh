@@ -1,6 +1,6 @@
 /**
  * @file capture.hh
- * @brief Windows capture backend using RtlCaptureStackBackTrace.
+ * @brief NT capture backend using RtlCaptureStackBackTrace.
  */
 
 #pragma once
@@ -26,21 +26,23 @@ struct NtCaptureBackend {
      *          fewer entries than the buffer holds or the backend limit is
      *          reached.
      */
-    template<typename Allocator>
+    template<typename Allocator, typename Resolver>
 #if __has_cpp_attribute(__gnu__::__noinline__)
     [[__gnu__::__noinline__]]
 #elif defined(_MSC_VER)
     __declspec(noinline)
 #endif
-    static void capture(
-        ::pltxt2htm::container::Vector<NtStacktraceEntry, ::fast_io::generic_allocator_adapter<Allocator>>& frames,
-        ::std::size_t skip) noexcept {
-        // NtStacktraceEntry is a standard-layout wrapper around exactly one native
-        // handle, and this backend may address that handle directly, so the trace
-        // storage itself can be handed to the unwinder.
-        static_assert(::std::is_standard_layout_v<NtStacktraceEntry>);
-        static_assert(sizeof(NtStacktraceEntry) == sizeof(NtStacktraceEntry::native_handle_type));
-        static_assert(alignof(NtStacktraceEntry) == alignof(NtStacktraceEntry::native_handle_type));
+    static void capture(::pltxt2htm::container::Vector<NtStacktraceEntry<Resolver>,
+                                                       ::fast_io::generic_allocator_adapter<Allocator>>& frames,
+                        ::std::size_t skip) noexcept {
+        // The NT entry stores exactly one native handle, and this backend may
+        // address that handle directly, so the trace storage itself can be
+        // handed to the unwinder.
+        static_assert(::std::is_standard_layout_v<NtStacktraceEntry<Resolver>>);
+        static_assert(sizeof(NtStacktraceEntry<Resolver>) ==
+                      sizeof(typename NtStacktraceEntry<Resolver>::native_handle_type));
+        static_assert(alignof(NtStacktraceEntry<Resolver>) ==
+                      alignof(typename NtStacktraceEntry<Resolver>::native_handle_type));
         // A skip wider than ULONG is unrepresentable, so report no frames
         // instead of letting the cast wrap into a different offset.
         constexpr auto max_skip = ::std::numeric_limits<::pltxt2htm::sys_nt::Ulong>::max();

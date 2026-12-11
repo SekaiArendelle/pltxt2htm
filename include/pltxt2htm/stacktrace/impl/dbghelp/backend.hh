@@ -1,21 +1,24 @@
 /**
  * @file backend.hh
- * @brief NtBackend: policy bundle of the Windows NT capture backend.
- * @details This header is includable everywhere; the bundle is declared only
- *          on Windows.
+ * @brief DbgHelp backend policy bundle.
+ * @details The resolver is DbgHelp-specific; the entry storage and capture
+ *          implementation are reusable NT facilities.
  */
 
 #pragma once
 
 #if defined(_WIN32)
-    #include "stacktrace_entry.hh"
-    #include "capture.hh"
+    #include "../nt/capture.hh"
+    #include "../nt/stacktrace_entry.hh"
+    #include "resolver.hh"
 
 namespace pltxt2htm::stacktrace::details {
 
-/// Pairing of NtStacktraceEntry with the RtlCaptureStackBackTrace backend.
-struct NtBackend {
-    using entry = NtStacktraceEntry;
+using DbgHelpStacktraceEntry = NtStacktraceEntry<DbgHelpResolver>;
+
+/// NT frame capture paired with DbgHelp symbol resolution.
+struct DbgHelpBackend {
+    using entry = DbgHelpStacktraceEntry;
     using capture = NtCaptureBackend;
 };
 

@@ -1,6 +1,6 @@
 /**
- * @file stacktrace_entry.hh
- * @brief Windows NtStacktraceEntry and DbgHelp symbol resolution.
+ * @file resolver.hh
+ * @brief DbgHelp symbol resolution for saved native addresses.
  * @details The resolver is process-wide and lazily initialized; every linked
  *          image embedding this header reaches DbgHelp through one shared
  *          named semaphore, and hosts using DbgHelp directly must still
@@ -309,7 +309,7 @@ public:
 /**
  * @brief Access the lazily initialized DbgHelp session of this linked image.
  * @return The session singleton; each image embedding this header has its own,
- *         while DbgHelp entry stays serialized across images via DbgHelpLock.
+ *         while DbgHelp calls stay serialized across images via DbgHelpLock.
  * @details Trivial destruction retains the resolver until explicit shutdown or
  *          process exit, so panics during static destruction remain usable.
  */
@@ -320,87 +320,15 @@ inline auto get_symbol_session() noexcept -> DbgHelpSession& {
 }
 
 /**
- * @brief A saved native address.
- * @details resolved() looks the saved address up without recapturing; each call
- *          performs a full lookup, so resolve once and reuse the frame. The
- *          text fields are independently owned `container::String` values.
- * @note The class is a standard-layout wrapper around a single native handle;
- *       the capture backend relies on that to fill trace storage directly.
- * @note This is the Windows implementation; NtBackend in impl/dbghelp/backend.hh
- *       pairs it with the capture backend, and the public front-end aliases it
- *       when that bundle is selected.
+ * @brief Resolve a saved native address through DbgHelp.
+ * @details Null addresses yield an empty frame; lookup failures retain the
+ *          address. Matching PDBs improve resolution. Calls may allocate, load
+ *          libraries, and perform file I/O, so they are unsuitable for signal
+ *          or loader callbacks and reliable diagnostics after heap corruption.
  */
-class NtStacktraceEntry {
-public:
-    using native_handle_type = void*;
-
-private:
-    friend struct NtCaptureBackend;
-
-    native_handle_type address{};
-
-public:
-    constexpr NtStacktraceEntry() noexcept = default;
-    constexpr NtStacktraceEntry(NtStacktraceEntry const&) noexcept = default;
-
-    constexpr auto operator=(this NtStacktraceEntry& self, NtStacktraceEntry const& other) noexcept
-        -> NtStacktraceEntry& {
-        self.address = other.address;
-        return self;
-    }
-
-#if defined(PLTXT2HTM_INTERNAL_USE)
-
-private:
-    constexpr NtStacktraceEntry(native_handle_type address_) noexcept
-        : address{address_} {
-    }
-
-public:
-    /**
-     * @brief Build an entry from a native handle for tests.
-     * @param handle Native frame handle to wrap.
-     */
+struct DbgHelpResolver {
     [[nodiscard]]
-    static constexpr auto from_native_handle(native_handle_type handle) noexcept -> NtStacktraceEntry {
-        return NtStacktraceEntry{handle};
-    }
-#endif
-
-    [[nodiscard]]
-    constexpr auto native_handle(this NtStacktraceEntry const& self) noexcept -> native_handle_type {
-        return self.address;
-    }
-
-    [[nodiscard]]
-    constexpr explicit operator bool(this NtStacktraceEntry const& self) noexcept {
-        return self.address != nullptr;
-    }
-
-    /**
-     * @brief Resolve the saved address into owned text and source location.
-     * @return The resolved frame; the address is retained on lookup failure.
-     * @details Null addresses resolve to an empty frame without touching the
-     *          backend. DbgHelp resolution benefits from matching PDBs and may
-     *          allocate, load libraries, and perform file I/O, so it is not
-     *          suitable for signal/loader callbacks or reliable diagnostics
-     *          after heap corruption.
-     */
-    [[nodiscard]]
-    auto resolved(this NtStacktraceEntry const& self) noexcept -> ResolvedFrame;
-
-    [[nodiscard]]
-    constexpr auto operator==(this NtStacktraceEntry const& self, NtStacktraceEntry const& other) noexcept -> bool {
-        return self.address == other.address;
-    }
-
-    [[nodiscard]]
-    constexpr auto operator<=>(this NtStacktraceEntry const& self, NtStacktraceEntry const& other) noexcept
-        -> ::std::strong_ordering {
-        // Compare the addresses as integers: ordering pointers to unrelated
-        // objects is unspecified.
-        return reinterpret_cast<::std::uintptr_t>(self.address) <=> reinterpret_cast<::std::uintptr_t>(other.address);
-    }
+    static auto resolve(void* address) noexcept -> ResolvedFrame;
 };
 
 inline void resolve_description(ResolvedFrame& result, DbgHelpSession const& session,
@@ -451,18 +379,18 @@ inline void resolve_description(ResolvedFrame& result, DbgHelpSession const& ses
     }
 }
 
-inline auto NtStacktraceEntry::resolved(this NtStacktraceEntry const& self) noexcept -> ResolvedFrame {
-    if (self.address == nullptr) {
+inline auto DbgHelpResolver::resolve(void* address) noexcept -> ResolvedFrame {
+    if (address == nullptr) {
         return {};
     }
-    ResolvedFrame result{.address = reinterpret_cast<::std::uintptr_t>(self.address)};
+    ResolvedFrame result{.address = reinterpret_cast<::std::uintptr_t>(address)};
     auto& session = ::pltxt2htm::stacktrace::details::get_symbol_session();
     auto const held = DbgHelpLock::try_acquire();
     if (!held) {
         return result;
     }
     if (session.try_initialize()) {
-        auto const native_address = reinterpret_cast<::std::uintptr_t>(self.address);
+        auto const native_address = reinterpret_cast<::std::uintptr_t>(address);
         ::pltxt2htm::stacktrace::details::resolve_description(result, session, native_address);
         // File/line lookup is independent of function-name lookup.
         ::pltxt2htm::sys_win32::ImageHlpLine64 line{};

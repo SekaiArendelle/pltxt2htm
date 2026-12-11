@@ -21,6 +21,26 @@ TEST_SUITE("stacktrace_front") {
         using capture = int;
     };
 
+#if defined(_WIN32)
+    /// A resolver used to exercise the NT facilities independently of DbgHelp.
+    struct TestNativeAddressResolver {
+        inline static ::std::size_t calls{};
+        inline static void* last_address{};
+
+        [[nodiscard]]
+        static auto resolve(void* address) noexcept -> ::pltxt2htm::stacktrace::ResolvedFrame {
+            ++calls;
+            last_address = address;
+            return {.address = reinterpret_cast<::std::uintptr_t>(address)};
+        }
+    };
+
+    struct TestNtBackend {
+        using entry = ::pltxt2htm::stacktrace::details::NtStacktraceEntry<TestNativeAddressResolver>;
+        using capture = ::pltxt2htm::stacktrace::details::NtCaptureBackend;
+    };
+#endif
+
     /// An otherwise conforming entry whose copy constructor throws, isolating the
     /// no-throw trait half of the entry concept's negative case.
     struct TestThrowingCopyEntry {
@@ -208,12 +228,35 @@ TEST_SUITE("stacktrace_front") {
         CHECK(TrackingAllocator::outstanding == 0);
     }
 
+#if defined(_WIN32)
+    TEST_CASE("front-end-nt-capture-with-alternate-resolver") {
+        TestNativeAddressResolver::calls = 0;
+        TestNativeAddressResolver::last_address = nullptr;
+        ::check_empty_resolved_frame(TestNtBackend::entry{}.resolved());
+        CHECK(TestNativeAddressResolver::calls == 0);
+        ::test_backend_capture_contract<TestNtBackend>();
+        using BackendTrace = ::pltxt2htm::stacktrace::details::BasicStacktrace<TestNtBackend>;
+        auto const snapshot = BackendTrace::current();
+        REQUIRE(!snapshot.is_empty());
+        CHECK(TestNativeAddressResolver::calls == 0);
+        auto const handle = snapshot[0].native_handle();
+        auto const frame = snapshot[0].resolved();
+        CHECK(frame.address == reinterpret_cast<::std::uintptr_t>(handle));
+        CHECK(TestNativeAddressResolver::last_address == handle);
+        CHECK(TestNativeAddressResolver::calls == 1);
+        CHECK(frame.description.is_empty());
+        CHECK(snapshot[0].resolved().address == frame.address);
+        CHECK(TestNativeAddressResolver::calls == 2);
+        CHECK(snapshot[0].native_handle() == handle);
+    }
+#endif
+
     TEST_CASE("concept-describes-the-bundles") {
         namespace details = ::pltxt2htm::stacktrace::details;
         static_assert(details::is_stacktrace_backend<details::NoneBackend>);
 #if defined(_WIN32)
-        static_assert(details::is_stacktrace_backend<details::NtBackend>);
-        static_assert(::std::same_as<details::DefaultBackend, details::NtBackend>);
+        static_assert(details::is_stacktrace_backend<details::DbgHelpBackend>);
+        static_assert(::std::same_as<details::DefaultBackend, details::DbgHelpBackend>);
 #else
         static_assert(::std::same_as<details::DefaultBackend, details::NoneBackend>);
 #endif
@@ -238,8 +281,13 @@ TEST_SUITE("stacktrace_front") {
         static_assert(!details::is_stacktrace_capture_backend<details::NoneCaptureBackend, int>);
         static_assert(!details::is_stacktrace_capture_backend<TestThrowingCapture, details::NoneStacktraceEntry>);
 #if defined(_WIN32)
-        static_assert(details::is_stacktrace_entry<details::NtStacktraceEntry>);
-        static_assert(details::is_stacktrace_capture_backend<details::NtCaptureBackend, details::NtStacktraceEntry>);
+        static_assert(details::is_stacktrace_backend<TestNtBackend>);
+        using TestNtEntry = details::NtStacktraceEntry<TestNativeAddressResolver>;
+        static_assert(details::is_stacktrace_entry<TestNtEntry>);
+        static_assert(details::is_stacktrace_capture_backend<details::NtCaptureBackend, TestNtEntry>);
+        static_assert(details::is_stacktrace_entry<details::DbgHelpStacktraceEntry>);
+        static_assert(
+            details::is_stacktrace_capture_backend<details::NtCaptureBackend, details::DbgHelpStacktraceEntry>);
         static_assert(!details::is_stacktrace_capture_backend<details::NtCaptureBackend, details::NoneStacktraceEntry>);
 #endif
 #if !defined(__GLIBCXX__) && __has_include(<stacktrace>) && defined(__cpp_lib_stacktrace) \

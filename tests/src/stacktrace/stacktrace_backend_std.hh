@@ -29,7 +29,7 @@ TEST_SUITE("stacktrace_backend_std") {
     TEST_CASE("caller-and-skip") {
         // std::stacktrace semantics: entry zero of current(0) is the caller of
         // current(), and skip shifts the trace by exactly one entry; the
-        // host-defined naming is asserted on the NT path only.
+        // host-defined naming is asserted on the Windows path only.
         using BackendTrace = ::pltxt2htm::stacktrace::details::BasicStacktrace<Backend>;
         auto const from_here = ::trace_from_named_frame<BackendTrace>(0);
         auto const one_skipped = ::trace_from_named_frame<BackendTrace>(1);

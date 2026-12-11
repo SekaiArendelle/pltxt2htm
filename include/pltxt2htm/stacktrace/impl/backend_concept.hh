@@ -1,9 +1,11 @@
 /**
  * @file backend_concept.hh
  * @brief Concepts for the stacktrace entries, capture backends, and policy
- *        bundles defined in `impl/<backend>/`.
- * @details A backend bundle pairs a native entry type with the capture backend
- *          that fills `container::Vector`s of it. The bundle concept checks
+ *        bundles defined across `impl/`.
+ * @details A backend bundle pairs an entry type with the capture backend that
+ *          fills its `container::Vector`. Shared facilities such as the NT
+ *          entry and capture implementation may be paired with different
+ *          resolver policies by backend bundles. The bundle concept checks
  *          the pair with the shared front-end in view by composing the
  *          standalone entry and capture concepts, so a new platform backend
  *          can also verify each half on its own. Only declarations are needed.
