@@ -39,6 +39,8 @@ using ::pltxt2htm::container::scan_context_define;
 using ::pltxt2htm::container::scan_context_eof_define;
 using ::pltxt2htm::container::scan_context_type;
 using ::pltxt2htm::container::Optional;
+using ::pltxt2htm::container::ConstantOptional;
+using ::pltxt2htm::container::is_constant_optional;
 using ::pltxt2htm::container::NulloptType;
 using ::pltxt2htm::container::nullopt;
 using ::pltxt2htm::container::is_optional;

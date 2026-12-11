@@ -23,6 +23,7 @@
 #include "container/string_view.hh"
 #include "container/cstring_view.hh"
 #include "container/optional.hh"
+#include "container/constant_optional.hh"
 #include "container/vector.hh"
 #include "numeric/uint128.hh"
 #include "numeric/uint192.hh"
