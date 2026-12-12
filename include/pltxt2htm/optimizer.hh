@@ -23,6 +23,58 @@ namespace pltxt2htm {
 namespace details {
 
 /**
+ * @brief Whether a relative font-size declaration has an identity scale factor.
+ */
+[[nodiscard]]
+constexpr auto is_identity_relative_font_size(::pltxt2htm::FontSize const& font_size) noexcept -> bool {
+    auto const value = font_size.get_value();
+    if (font_size.get_unit() == ::pltxt2htm::Unit::percent) {
+        return value == 100.0;
+    }
+    return font_size.get_unit() == ::pltxt2htm::Unit::em && value == 1.0;
+}
+
+/**
+ * @brief Whether repeating a font-size declaration has no additional effect.
+ * @details Absolute px sizes and relative sizes with a factor of one are idempotent; other em/%
+ *          sizes compound when nested.
+ */
+[[nodiscard]]
+constexpr auto is_idempotent_font_size(::pltxt2htm::FontSize const& font_size) noexcept -> bool {
+    return font_size.get_unit() == ::pltxt2htm::Unit::px ||
+           ::pltxt2htm::details::is_identity_relative_font_size(font_size);
+}
+
+/**
+ * @brief Whether nested font-size declarations can be represented by one declaration.
+ * @details An inner px value overrides the outer size. A relative factor of one is an identity;
+ *          other nested relative sizes compound and must remain nested.
+ */
+[[nodiscard]]
+constexpr auto can_merge_font_sizes(::pltxt2htm::container::Optional<::pltxt2htm::FontSize> const& outer,
+                                    ::pltxt2htm::container::Optional<::pltxt2htm::FontSize> const& inner) noexcept
+    -> bool {
+    if (outer.has_value() == false || inner.has_value() == false) {
+        return true;
+    }
+    auto const& outer_value = outer.value();
+    auto const& inner_value = inner.value();
+    return inner_value.get_unit() == ::pltxt2htm::Unit::px ||
+           ::pltxt2htm::details::is_identity_relative_font_size(outer_value) ||
+           ::pltxt2htm::details::is_identity_relative_font_size(inner_value);
+}
+
+/**
+ * @brief Whether flattening repeated background paints preserves their compositing.
+ * @details Fully transparent and fully opaque paints are idempotent; translucent paints are not.
+ */
+[[nodiscard]]
+constexpr auto is_idempotent_background_color(::pltxt2htm::Color const& color) noexcept -> bool {
+    auto const alpha = color.get_rgba() & 0xFFU;
+    return alpha == 0U || alpha == 0xFFU;
+}
+
+/**
  * @brief Empty context for optimizer tags that carry no extra data.
  */
 class OptimizerContextWithoutInfo {};
@@ -32,7 +84,18 @@ class OptimizerContextWithoutInfo {};
  */
 class OptimizerContextWithEqualSignTagInfo {
 public:
-    ::pltxt2htm::container::U8StringView id; ///< The value part of the attribute (e.g., "red" in color=red)
+    union {
+        ::pltxt2htm::container::U8StringView id;
+        ::pltxt2htm::Color color;
+    };
+
+    constexpr OptimizerContextWithEqualSignTagInfo(::pltxt2htm::container::U8StringView id_) noexcept
+        : id(id_) {
+    }
+
+    constexpr OptimizerContextWithEqualSignTagInfo(::pltxt2htm::Color color_) noexcept
+        : color(color_) {
+    }
 };
 
 /**
@@ -56,7 +119,7 @@ public:
  */
 class OptimizerContextWithHtmlSpanInfo {
 public:
-    ::pltxt2htm::container::U8StringView color{};
+    ::pltxt2htm::container::Optional<::pltxt2htm::Color> color{::pltxt2htm::container::nullopt};
     ::pltxt2htm::container::Optional<::pltxt2htm::FontSize> font_size{::pltxt2htm::container::nullopt};
     ::pltxt2htm::container::Optional<::pltxt2htm::VerticalAlignValue> vertical_align{::pltxt2htm::container::nullopt};
 };
@@ -67,7 +130,7 @@ public:
  */
 class OptimizerContextWithBackgroundColorInfo {
 public:
-    ::pltxt2htm::container::U8StringView background_color{};
+    ::pltxt2htm::Color background_color;
 };
 
 /**
@@ -449,6 +512,13 @@ public:
     }
 
     [[nodiscard]]
+    constexpr auto get_equal_sign_tag_color(this OptimizerFrame<Iter> const& self) noexcept -> ::pltxt2htm::Color {
+        auto&& context_data_ref = self.context_data;
+        pltxt2htm_assert(context_data_ref.kind == ::pltxt2htm::NodeKind::unity_color, u8"context kind mismatch");
+        return context_data_ref.equal_sign_tag.color;
+    }
+
+    [[nodiscard]]
     constexpr auto get_unity_size_tag_value(this auto const& self) noexcept -> ::pltxt2htm::FontSize {
         auto&& context_data_ref = self.context_data;
         pltxt2htm_assert(context_data_ref.kind == ::pltxt2htm::NodeKind::unity_size, u8"context kind mismatch");
@@ -464,7 +534,8 @@ public:
     }
 
     [[nodiscard]]
-    constexpr auto get_html_span_color(this auto const& self) noexcept -> ::pltxt2htm::container::U8StringView {
+    constexpr auto get_html_span_color(this auto const& self) noexcept
+        -> ::pltxt2htm::container::Optional<::pltxt2htm::Color> {
         auto&& context_data_ref = self.context_data;
         pltxt2htm_assert(context_data_ref.kind == ::pltxt2htm::NodeKind::html_span, u8"context kind mismatch");
         return context_data_ref.html_span_info.color;
@@ -487,7 +558,7 @@ public:
     }
 
     [[nodiscard]]
-    constexpr auto get_background_color(this auto const& self) noexcept -> ::pltxt2htm::container::U8StringView {
+    constexpr auto get_background_color(this auto const& self) noexcept -> ::pltxt2htm::Color {
         auto&& context_data_ref = self.context_data;
         pltxt2htm_assert(context_data_ref.kind == ::pltxt2htm::NodeKind::html_mark ||
                              context_data_ref.kind == ::pltxt2htm::NodeKind::unity_mark,
@@ -611,18 +682,18 @@ entry:
                     }
                 }
 
-                ::pltxt2htm::NodeKind const nested_tag_type{
-                    call_stack.current_frame().get_nested_tag_type()};
+                ::pltxt2htm::NodeKind const nested_tag_type{call_stack.current_frame().get_nested_tag_type()};
                 // Optimization: If this color matches the parent color, flatten the nesting
                 // <color=red>text<color=red>text</color>test</color> -> <color=red>texttexttext</color>
                 auto const is_different_tag = bool{[nested_tag_type, &call_stack, &active_node] constexpr noexcept {
                     if (nested_tag_type == ::pltxt2htm::NodeKind::unity_color) {
-                        return active_node.get_color() !=
-                               call_stack.current_frame().get_equal_sign_tag_id();
+                        return active_node.get_color() != call_stack.current_frame().get_equal_sign_tag_color();
                     }
                     if (nested_tag_type == ::pltxt2htm::NodeKind::pl_a) {
                         static constexpr auto anchor_color_literal = ::pltxt2htm::PlA::get_color_literal();
-                        static constexpr auto anchor_color = ::pltxt2htm::container::U8StringView{anchor_color_literal};
+                        static constexpr auto anchor_color =
+                            ::pltxt2htm::Color::try_init(::pltxt2htm::container::U8StringView{anchor_color_literal})
+                                .value();
                         return active_node.get_color() != anchor_color;
                     }
                     return true; // Different tag types, so not the same
@@ -632,11 +703,9 @@ entry:
                         ast.erase(current_iter);
                         continue;
                     }
-                    auto const& equal_sign_tag_id = active_node.get_color();
                     call_stack.push_frame(::pltxt2htm::details::OptimizerFrame<typename ::pltxt2htm::Ast::iterator>(
                         ::std::addressof(subast), ::pltxt2htm::NodeKind::unity_color, subast.begin(),
-                        ::pltxt2htm::details::OptimizerContextWithEqualSignTagInfo{
-                            ::pltxt2htm::container::U8StringView{equal_sign_tag_id}}));
+                        ::pltxt2htm::details::OptimizerContextWithEqualSignTagInfo{active_node.get_color()}));
 #if __cpp_break_label >= 202611L
                     continue entry;
 #else
@@ -666,31 +735,40 @@ entry:
                         auto const& inner_color = active_subnode.get_color();
                         auto const inner_fs = active_subnode.get_font_size();
                         auto const inner_va = active_subnode.get_vertical_align();
-                        auto merged_color =
-                            ::pltxt2htm::container::U8String{inner_color.is_empty() ? outer_color : inner_color};
-                        ::pltxt2htm::container::Optional<::pltxt2htm::FontSize> merged_fs{
-                            ::pltxt2htm::container::nullopt};
-                        if (inner_fs.has_value()) {
-                            merged_fs = inner_fs.value();
+                        // Merge only when nested relative sizes and vertical offsets retain their semantics.
+                        if (::pltxt2htm::details::can_merge_font_sizes(outer_fs, inner_fs) &&
+                            !(outer_va.has_value() && inner_va.has_value())) {
+                            auto merged_color = inner_color.has_value() ? inner_color : outer_color;
+                            ::pltxt2htm::container::Optional<::pltxt2htm::FontSize> merged_fs{
+                                ::pltxt2htm::container::nullopt};
+                            if (inner_fs.has_value()) {
+                                if (outer_fs.has_value() &&
+                                    ::pltxt2htm::details::is_identity_relative_font_size(inner_fs.value())) {
+                                    merged_fs = outer_fs.value();
+                                }
+                                else {
+                                    merged_fs = inner_fs.value();
+                                }
+                            }
+                            else if (outer_fs.has_value()) {
+                                merged_fs = outer_fs.value();
+                            }
+                            ::pltxt2htm::container::Optional<::pltxt2htm::VerticalAlignValue> merged_va{
+                                ::pltxt2htm::container::nullopt};
+                            if (inner_va.has_value()) {
+                                merged_va = inner_va.value();
+                            }
+                            else if (outer_va.has_value()) {
+                                merged_va = outer_va.value();
+                            }
+                            // SAFETY: Move inner's subast to a temporary first to break aliasing.
+                            // `subnode` is a reference into `node.get_subast()`.
+                            auto inner_subast = ::std::move(active_subnode.get_subast());
+                            node = ::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::HtmlSpan>(
+                                ::std::move(inner_subast), ::std::move(merged_color), ::std::move(merged_fs),
+                                ::std::move(merged_va));
+                            continue;
                         }
-                        else if (outer_fs.has_value()) {
-                            merged_fs = outer_fs.value();
-                        }
-                        ::pltxt2htm::container::Optional<::pltxt2htm::VerticalAlignValue> merged_va{
-                            ::pltxt2htm::container::nullopt};
-                        if (inner_va.has_value()) {
-                            merged_va = inner_va.value();
-                        }
-                        else if (outer_va.has_value()) {
-                            merged_va = outer_va.value();
-                        }
-                        // SAFETY: Move inner's subast to a temporary first to break aliasing.
-                        // `subnode` is a reference into `node.get_subast()`.
-                        auto inner_subast = ::std::move(active_subnode.get_subast());
-                        node = ::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::HtmlSpan>(
-                            ::std::move(inner_subast), ::std::move(merged_color), ::std::move(merged_fs),
-                            ::std::move(merged_va));
-                        continue;
                     }
                     if (subnode.get_node_kind() == ::pltxt2htm::NodeKind::unity_color) {
                         auto const outer_fs = active_node.get_font_size();
@@ -703,8 +781,9 @@ entry:
                         auto inner_subast = ::std::move(subnode.as_unity_color().get_subast());
                         auto const& inner_color = subnode.as_unity_color().get_color();
                         node = ::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::HtmlSpan>(
-                            ::std::move(inner_subast), ::pltxt2htm::container::U8String{inner_color},
-                            ::std::move(merged_fs), ::std::move(outer_va));
+                            ::std::move(inner_subast),
+                            ::pltxt2htm::container::Optional<::pltxt2htm::Color>{inner_color}, ::std::move(merged_fs),
+                            ::std::move(outer_va));
                         continue;
                     }
                     if (subnode.get_node_kind() == ::pltxt2htm::NodeKind::pl_a) {
@@ -718,23 +797,24 @@ entry:
                     continue;
                 }
 
-                // Optimization: If the same attrs as parent html_span or color tag, flatten.
+                // Optimization: If matching styles have no cumulative effects, flatten the nested span.
                 // <span style="color:red">a<span style="color:red">b</span>c</span>
                 // -> <span style="color:red">abc</span>
                 // <color=red>a<span style="color:red">b</span>c</color>
                 // -> <span style="color:red">abc</span>
-                ::pltxt2htm::NodeKind const nested_tag_type{
-                    call_stack.current_frame().get_nested_tag_type()};
+                ::pltxt2htm::NodeKind const nested_tag_type{call_stack.current_frame().get_nested_tag_type()};
                 if (nested_tag_type == ::pltxt2htm::NodeKind::html_span) {
                     auto const& parent_frame = call_stack.current_frame();
                     auto const& node_color = active_node.get_color();
-                    ::pltxt2htm::container::U8StringView const node_color_view{node_color};
                     auto const& node_fs = active_node.get_font_size();
                     auto const& node_va = active_node.get_vertical_align();
                     bool const same_font_size = node_fs == parent_frame.get_html_span_font_size();
                     bool const same_vertical_align = node_va == parent_frame.get_html_span_vertical_align();
-                    if (node_color_view == parent_frame.get_html_span_color() && same_font_size &&
-                        same_vertical_align) {
+                    bool const safe_font_size =
+                        node_fs.has_value() == false || ::pltxt2htm::details::is_idempotent_font_size(node_fs.value());
+                    bool const safe_vertical_align = node_va.has_value() == false;
+                    if (node_color == parent_frame.get_html_span_color() && same_font_size && same_vertical_align &&
+                        safe_font_size && safe_vertical_align) {
                         node = ::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::Group>(
                             ::std::move(active_node.get_subast()));
                         ++current_iter;
@@ -742,12 +822,12 @@ entry:
                     }
                 }
                 if (nested_tag_type == ::pltxt2htm::NodeKind::unity_color) {
-                    auto const& parent_color_id = call_stack.current_frame().get_equal_sign_tag_id();
+                    auto const parent_color = call_stack.current_frame().get_equal_sign_tag_color();
                     auto const& node_color = active_node.get_color();
-                    ::pltxt2htm::container::U8StringView const node_color_view{node_color};
                     auto const& node_fs = active_node.get_font_size();
                     auto const& node_va = active_node.get_vertical_align();
-                    if (node_color_view == parent_color_id && !node_fs.has_value() && !node_va.has_value()) {
+                    if (node_color.has_value() && node_color.value() == parent_color && !node_fs.has_value() &&
+                        !node_va.has_value()) {
                         node = ::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::Group>(
                             ::std::move(active_node.get_subast()));
                         ++current_iter;
@@ -756,12 +836,14 @@ entry:
                 }
                 if (nested_tag_type == ::pltxt2htm::NodeKind::pl_a) {
                     static constexpr auto anchor_color_literal = ::pltxt2htm::PlA::get_color_literal();
-                    static constexpr auto anchor_color = ::pltxt2htm::container::U8StringView{anchor_color_literal};
+                    static constexpr auto anchor_color =
+                        ::pltxt2htm::Color::try_init(::pltxt2htm::container::U8StringView{anchor_color_literal})
+                            .value();
                     auto const& node_color = active_node.get_color();
-                    ::pltxt2htm::container::U8StringView const node_color_view{node_color};
                     auto const& node_fs = active_node.get_font_size();
                     auto const& node_va = active_node.get_vertical_align();
-                    if (node_color_view == anchor_color && !node_fs.has_value() && !node_va.has_value()) {
+                    if (node_color.has_value() && node_color.value() == anchor_color && !node_fs.has_value() &&
+                        !node_va.has_value()) {
                         node = ::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::Group>(
                             ::std::move(active_node.get_subast()));
                         ++current_iter;
@@ -775,9 +857,7 @@ entry:
                 call_stack.push_frame(::pltxt2htm::details::OptimizerFrame<typename ::pltxt2htm::Ast::iterator>(
                     ::std::addressof(subast), subast.begin(),
                     ::pltxt2htm::details::OptimizerContextWithHtmlSpanInfo{
-                        .color = ::pltxt2htm::container::U8StringView{span_color},
-                        .font_size = span_font_size,
-                        .vertical_align = span_vertical_align}));
+                        .color = span_color, .font_size = span_font_size, .vertical_align = span_vertical_align}));
 #if __cpp_break_label >= 202611L
                 continue entry;
 #else
@@ -819,21 +899,26 @@ entry:
                     }
                 }
 
-                ::pltxt2htm::NodeKind const nested_tag_type{
-                    call_stack.current_frame().get_nested_tag_type()};
+                ::pltxt2htm::NodeKind const nested_tag_type{call_stack.current_frame().get_nested_tag_type()};
                 // Optimization: If this color matches the parent color, flatten the nesting
                 // <a>text<a>text</a>text</a> -> <a>texttexttext</a>
                 auto const is_different_tag = bool{[nested_tag_type, &call_stack] constexpr noexcept {
                     static constexpr auto anchor_color_literal = ::pltxt2htm::PlA::get_color_literal();
-                    static constexpr auto anchor_color = ::pltxt2htm::container::U8StringView{anchor_color_literal};
+                    static constexpr auto anchor_color =
+                        ::pltxt2htm::Color::try_init(::pltxt2htm::container::U8StringView{anchor_color_literal})
+                            .value();
                     if (nested_tag_type == ::pltxt2htm::NodeKind::pl_a) {
                         return false;
                     }
                     if (nested_tag_type == ::pltxt2htm::NodeKind::unity_color) {
-                        return anchor_color != call_stack.current_frame().get_equal_sign_tag_id();
+                        static constexpr auto unity_anchor_color =
+                            ::pltxt2htm::Color::try_init(::pltxt2htm::container::U8StringView{anchor_color_literal})
+                                .value();
+                        return unity_anchor_color != call_stack.current_frame().get_equal_sign_tag_color();
                     }
                     if (nested_tag_type == ::pltxt2htm::NodeKind::html_span) {
-                        return anchor_color != call_stack.current_frame().get_html_span_color();
+                        auto const parent_color = call_stack.current_frame().get_html_span_color();
+                        return !parent_color.has_value() || parent_color.value() != anchor_color;
                     }
                     return true; // Different tag types, so not the same
                 }()};
@@ -950,9 +1035,8 @@ entry:
                 auto&& nested_tag_type = call_stack.current_frame().get_nested_tag_type();
                 // Optimization: If the user is the same as the parent node, then ignore the nested tag.
                 ::pltxt2htm::container::U8StringView const equal_sign_tag_id{active_node.get_id().as_string()};
-                bool const is_different_tag =
-                    nested_tag_type != ::pltxt2htm::NodeKind::pl_user ||
-                    equal_sign_tag_id != call_stack.current_frame().get_equal_sign_tag_id();
+                bool const is_different_tag = nested_tag_type != ::pltxt2htm::NodeKind::pl_user ||
+                                              equal_sign_tag_id != call_stack.current_frame().get_equal_sign_tag_id();
                 if (is_different_tag) {
                     call_stack.push_frame(::pltxt2htm::details::OptimizerFrame<typename ::pltxt2htm::Ast::iterator>(
                         ::std::addressof(subast), ::pltxt2htm::NodeKind::pl_user, subast.begin(),
@@ -1424,7 +1508,6 @@ entry:
                 auto&& nested_tag_type = call_stack.current_frame().get_nested_tag_type();
                 auto&& subast = active_node.get_subast();
                 auto const& node_background_color = active_node.get_background_color();
-                ::pltxt2htm::container::U8StringView const node_background_color_view{node_background_color};
                 if (nested_tag_type != ::pltxt2htm::NodeKind::html_mark) {
                     if (subast.is_empty()) {
                         ast.erase(current_iter);
@@ -1432,17 +1515,15 @@ entry:
                     }
                     call_stack.push_frame(::pltxt2htm::details::OptimizerFrame<typename ::pltxt2htm::Ast::iterator>(
                         ::std::addressof(subast), subast.begin(), ::pltxt2htm::NodeKind::html_mark,
-                        ::pltxt2htm::details::OptimizerContextWithBackgroundColorInfo{node_background_color_view}));
+                        ::pltxt2htm::details::OptimizerContextWithBackgroundColorInfo{node_background_color}));
 #if __cpp_break_label >= 202611L
                     continue entry;
 #else
                     goto entry;
 #endif
                 }
-                // Optimization: same-tag mark with an identical background-color is flattened.
-                // <mark style="background-color:yellow">a<mark style="background-color:yellow">b</mark>c</mark>
-                // -> <mark style="background-color:yellow">abc</mark>
-                if (node_background_color_view == call_stack.current_frame().get_background_color()) {
+                if (node_background_color == call_stack.current_frame().get_background_color() &&
+                    ::pltxt2htm::details::is_idempotent_background_color(node_background_color)) {
                     node = ::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::Group>(::std::move(subast));
                     ++current_iter;
                     continue;
@@ -1454,7 +1535,7 @@ entry:
                 }
                 call_stack.push_frame(::pltxt2htm::details::OptimizerFrame<typename ::pltxt2htm::Ast::iterator>(
                     ::std::addressof(subast), subast.begin(), ::pltxt2htm::NodeKind::html_mark,
-                    ::pltxt2htm::details::OptimizerContextWithBackgroundColorInfo{node_background_color_view}));
+                    ::pltxt2htm::details::OptimizerContextWithBackgroundColorInfo{node_background_color}));
 #if __cpp_break_label >= 202611L
                 continue entry;
 #else
@@ -1466,7 +1547,6 @@ entry:
                 auto&& nested_tag_type = call_stack.current_frame().get_nested_tag_type();
                 auto&& subast = active_node.get_subast();
                 auto const& node_background_color = active_node.get_background_color();
-                ::pltxt2htm::container::U8StringView const node_background_color_view{node_background_color};
                 if (nested_tag_type != ::pltxt2htm::NodeKind::unity_mark) {
                     if (subast.is_empty()) {
                         ast.erase(current_iter);
@@ -1474,17 +1554,15 @@ entry:
                     }
                     call_stack.push_frame(::pltxt2htm::details::OptimizerFrame<typename ::pltxt2htm::Ast::iterator>(
                         ::std::addressof(subast), subast.begin(), ::pltxt2htm::NodeKind::unity_mark,
-                        ::pltxt2htm::details::OptimizerContextWithBackgroundColorInfo{node_background_color_view}));
+                        ::pltxt2htm::details::OptimizerContextWithBackgroundColorInfo{node_background_color}));
 #if __cpp_break_label >= 202611L
                     continue entry;
 #else
                     goto entry;
 #endif
                 }
-                // Optimization: same-tag unity_mark with an identical background color is flattened.
-                // <mark=yellow>a<mark=yellow>b</mark>c</mark>
-                // -> <mark=yellow>abc</mark>
-                if (node_background_color_view == call_stack.current_frame().get_background_color()) {
+                if (node_background_color == call_stack.current_frame().get_background_color() &&
+                    ::pltxt2htm::details::is_idempotent_background_color(node_background_color)) {
                     node = ::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::Group>(::std::move(subast));
                     ++current_iter;
                     continue;
@@ -1496,7 +1574,7 @@ entry:
                 }
                 call_stack.push_frame(::pltxt2htm::details::OptimizerFrame<typename ::pltxt2htm::Ast::iterator>(
                     ::std::addressof(subast), subast.begin(), ::pltxt2htm::NodeKind::unity_mark,
-                    ::pltxt2htm::details::OptimizerContextWithBackgroundColorInfo{node_background_color_view}));
+                    ::pltxt2htm::details::OptimizerContextWithBackgroundColorInfo{node_background_color}));
 #if __cpp_break_label >= 202611L
                 continue entry;
 #else

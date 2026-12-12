@@ -20,13 +20,13 @@ TEST_SUITE("html_code_tag") {
     // content is parsed as inline markup (nested tags are processed normally)
     TEST_CASE("nested-color-inside") {
         auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(u8"<code><color=red>text</color></code>");
-        auto const& answer = u8"<code><span style=\"color:red;\">text</span></code>";
+        auto const& answer = u8"<code><span style=\"color:#FF0000;\">text</span></code>";
         CHECK(html == answer);
     }
 
     TEST_CASE("close-order-mismatch") {
         auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(u8"<code><color=red>text</code></color>");
-        auto const& answer = u8"<code><span style=\"color:red;\">text&lt;/code&gt;</span></code>";
+        auto const& answer = u8"<code><span style=\"color:#FF0000;\">text&lt;/code&gt;</span></code>";
         CHECK(html == answer);
     }
 

@@ -16,6 +16,7 @@
 #include "../plain_text.hh"
 #include "ast_decl.hh"
 #include "url_node_decl.hh"
+#include "../color.hh"
 #include "../value_unit.hh"
 #include "../font_size.hh"
 #include "../vertical_align_value.hh"
@@ -569,20 +570,19 @@ public:
 
 /**
  * @brief HTML &lt;mark&gt; marked/highlighted text node
- * @details Represents &lt;mark&gt;...&lt;/mark&gt;. `background_color` stores the CSS
- *          background-color value. Defaults to the standard highlight color "#FFFF00";
- *          an explicitly provided style value (e.g. "red" or "#FF0000") overrides it.
+ * @details Represents &lt;mark&gt;...&lt;/mark&gt;. The background color defaults to the standard
+ *          opaque yellow highlight; the parser may replace it with any supported CSS color.
  */
 class HtmlMark {
     ::pltxt2htm::Ast subast;
-    ::pltxt2htm::container::U8String background_color;
+    ::pltxt2htm::Color background_color;
 
 public:
-    static constexpr auto default_background_color = ::pltxt2htm::container::U8StringView{u8"#FFFF00"};
+    static constexpr auto default_background_color =
+        ::pltxt2htm::Color::try_init(::pltxt2htm::container::U8StringView{u8"#FFFF00"}).value();
 
     constexpr explicit HtmlMark(::pltxt2htm::Ast&& subast_,
-                                ::pltxt2htm::container::U8String&& background_color_ = ::pltxt2htm::container::U8String{
-                                    default_background_color}) noexcept;
+                                ::pltxt2htm::Color background_color_ = default_background_color) noexcept;
 #if defined(PLTXT2HTM_INTERNAL_USE)
     constexpr HtmlMark(HtmlMark const&) noexcept = delete;
 #else
@@ -646,9 +646,8 @@ public:
 /**
  * @brief HTML &lt;span style="color:...;font-size:...;vertical-align:..."&gt; node
  * @details Represents an HTML span element with color/font-size/vertical-align style attributes.
- *          color stores the CSS color value (e.g. "red" or "#FF0000").
- *          font_size stores the font-size value+unit if present (e.g. {20.5, px} for 20.5px).
- *          vertical_align stores the vertical-align value+unit if present (e.g. {super} or {5, px}).
+ *          color is an optional parsed CSS color. font_size stores the font-size value+unit if present
+ *          (e.g. {20.5, px}); vertical_align stores the vertical-align value+unit if present.
  */
 class HtmlSpan {
     /**
@@ -846,11 +845,11 @@ class HtmlSpan {
     };
 
     ::pltxt2htm::Ast subast;
-    ::pltxt2htm::container::U8String color;
+    ::pltxt2htm::container::Optional<::pltxt2htm::Color> color;
     StyleStorage style;
 
 public:
-    constexpr HtmlSpan(::pltxt2htm::Ast&& subast_, ::pltxt2htm::container::U8String&& color_,
+    constexpr HtmlSpan(::pltxt2htm::Ast&& subast_, ::pltxt2htm::container::Optional<::pltxt2htm::Color> color_,
                        ::pltxt2htm::container::Optional<::pltxt2htm::FontSize> font_size_,
                        ::pltxt2htm::container::Optional<::pltxt2htm::VerticalAlignValue> vertical_align_) noexcept;
 #if defined(PLTXT2HTM_INTERNAL_USE)

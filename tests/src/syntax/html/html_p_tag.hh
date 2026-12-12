@@ -26,20 +26,21 @@ TEST_SUITE("html_p_tag") {
     TEST_CASE("nested-color-span") {
         auto const& pltext = u8"<p><color=red>text</color></p>";
         auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(pltext);
-        auto const& answer = u8"<p style=\"text-align:left\"><span style=\"color:red;\">text</span></p>";
+        auto const& answer = u8"<p style=\"text-align:left\"><span style=\"color:#FF0000;\">text</span></p>";
         CHECK(html == answer);
         auto plunity_richtext = ::pltxt2htm_test::pltxt2plunity_introduction(pltext);
-        auto const& plunity_richtext_answer = u8"<color=red>text</color>";
+        auto const& plunity_richtext_answer = u8"<color=#FF0000>text</color>";
         CHECK(plunity_richtext == plunity_richtext_answer);
     }
 
     TEST_CASE("mismatched-close-order") {
         auto const& pltext = u8"<p><color=red>text</p></color>";
         auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(pltext);
-        auto const& answer = u8"<p style=\"text-align:left\"><span style=\"color:red;\">text&lt;/p&gt;</span></p>";
+        auto const& answer = u8"<p style=\"text-align:left\"><span style=\"color:#FF0000;\">text&lt;/p&gt;</span></p>";
         CHECK(html == answer);
         auto plunity_richtext = ::pltxt2htm_test::pltxt2plunity_introduction(pltext);
-        auto const& plunity_richtext_answer = u8"<color=red>text<size=20>\uFF1C</size>/p<size=20>\uFF1E</size></color>";
+        auto const& plunity_richtext_answer =
+            u8"<color=#FF0000>text<size=20>\uFF1C</size>/p<size=20>\uFF1E</size></color>";
         CHECK(plunity_richtext == plunity_richtext_answer);
     }
 

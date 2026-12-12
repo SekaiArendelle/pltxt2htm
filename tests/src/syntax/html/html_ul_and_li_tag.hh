@@ -17,13 +17,13 @@ TEST_SUITE("html_ul_and_li_tag") {
 
     TEST_CASE("color-inside-item") {
         auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(u8"<ul><li><color=red>item1</color></li><li>item2</li></ul>");
-        auto const& answer = u8"<ul><li><span style=\"color:red;\">item1</span></li><li>item2</li></ul>";
+        auto const& answer = u8"<ul><li><span style=\"color:#FF0000;\">item1</span></li><li>item2</li></ul>";
         CHECK(html == answer);
     }
 
     TEST_CASE("color-close-after-list") {
         auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(u8"<ul><li><color=red>item1</li></ul></color>");
-        auto const& answer = u8"<ul><li><span style=\"color:red;\">item1</span></li></ul>&lt;/color&gt;";
+        auto const& answer = u8"<ul><li><span style=\"color:#FF0000;\">item1</span></li></ul>&lt;/color&gt;";
         CHECK(html == answer);
     }
 

@@ -105,7 +105,7 @@ entry:
                 auto const& active_node = node.as_unity_color();
                 call_stack.push_frame(BackendFrame(active_node.get_subast(), ::pltxt2htm::NodeKind::unity_color));
                 result.append(u8"<color=");
-                result.append(active_node.get_color());
+                result.append(active_node.get_color().to_hex_string());
                 result.push_back(u8'>');
 #if __cpp_break_label >= 202611L
                 continue entry;
@@ -458,7 +458,9 @@ entry:
             }
             case ::pltxt2htm::NodeKind::html_span: {
                 auto const& active_node = node.as_html_span();
-                auto const& span_color = active_node.get_color();
+                auto const& span_color_optional = active_node.get_color();
+                auto const span_color = span_color_optional.has_value() ? span_color_optional.value().to_hex_string()
+                                                                        : ::pltxt2htm::container::U8String{};
                 auto const& span_font_size = active_node.get_font_size();
                 auto const& span_vertical_align = active_node.get_vertical_align();
                 bool const has_color = !span_color.is_empty();
@@ -587,7 +589,7 @@ entry:
             case ::pltxt2htm::NodeKind::html_mark: {
                 auto const& active_node = node.as_html_mark();
                 call_stack.push_frame(BackendFrame(active_node.get_subast(), ::pltxt2htm::NodeKind::html_mark));
-                auto const& mark_background_color = active_node.get_background_color();
+                auto const mark_background_color = active_node.get_background_color().to_hex_string();
                 result.append(u8"<mark=");
                 if constexpr (::pltxt2htm::details::contract_mode != ::pltxt2htm::details::Contracts::ignore) {
                     ::pltxt2htm::container::U8String purified_color{};
@@ -608,7 +610,7 @@ entry:
             case ::pltxt2htm::NodeKind::unity_mark: {
                 auto const& active_node = node.as_unity_mark();
                 call_stack.push_frame(BackendFrame(active_node.get_subast(), ::pltxt2htm::NodeKind::unity_mark));
-                auto const& mark_background_color = active_node.get_background_color();
+                auto const mark_background_color = active_node.get_background_color().to_hex_string();
                 result.append(u8"<mark=");
                 if constexpr (::pltxt2htm::details::contract_mode != ::pltxt2htm::details::Contracts::ignore) {
                     ::pltxt2htm::container::U8String purified_color{};

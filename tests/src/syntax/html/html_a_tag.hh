@@ -28,7 +28,7 @@ TEST_SUITE("html_a_tag") {
     TEST_CASE("nested-color-inside") {
         auto html =
             ::pltxt2htm_test::pltxt2fixedadv_htmld(u8"<a href=\"https://www.example.com\"><color=red>text</color></a>");
-        auto const& answer = u8"<a href=\"https://www.example.com\"><span style=\"color:red;\">text</span></a>";
+        auto const& answer = u8"<a href=\"https://www.example.com\"><span style=\"color:#FF0000;\">text</span></a>";
         CHECK(html == answer);
     }
 

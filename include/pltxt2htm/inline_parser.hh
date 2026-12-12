@@ -492,8 +492,8 @@ entry:
                         // parsing start tag <color> successed
                         call_stack.push_frame(ParserFrame(
                             FrontendContextVariant{
-                                ParserFrameContextWithEqualSignTagInfo{.pltext = pltext.subview(current_index),
-                                                                       .id = ::pltxt2htm::container::U8String{color}},
+                                ParserFrameContextWithColorInfo{.pltext = pltext.subview(current_index),
+                                                                .color = ::std::move(color)},
                                 ::pltxt2htm::NodeKind::unity_color},
                             ::pltxt2htm::Ast{}));
 #if __cpp_break_label >= 202611L
@@ -750,12 +750,12 @@ entry:
                         auto&& [tag_len, background_color] = opt_mark_tag.value();
                         // parsing Unity <mark=Xxx> tag (TMP rich text)
                         current_index += tag_len + 2;
-                        call_stack.push_frame(
-                            ParserFrame(FrontendContextVariant{ParserFrameContextWithBackgroundColorInfo{
-                                                                   .pltext = pltext.subview(current_index),
-                                                                   .background_color = ::std::move(background_color)},
-                                                               ::pltxt2htm::NodeKind::unity_mark},
-                                        ::pltxt2htm::Ast{}));
+                        call_stack.push_frame(ParserFrame(
+                            FrontendContextVariant{
+                                ParserFrameContextWithColorInfo{.pltext = pltext.subview(current_index),
+                                                                .color = ::std::move(background_color)},
+                                ::pltxt2htm::NodeKind::unity_mark},
+                            ::pltxt2htm::Ast{}));
 #if __cpp_break_label >= 202611L
                         continue entry;
 #else
@@ -767,12 +767,12 @@ entry:
                         auto&& [tag_len, background_color] = opt_mark_tag.value();
                         // parsing html <mark> tag (bare or with style="background-color:...")
                         current_index += tag_len + 2;
-                        call_stack.push_frame(
-                            ParserFrame(FrontendContextVariant{ParserFrameContextWithBackgroundColorInfo{
-                                                                   .pltext = pltext.subview(current_index),
-                                                                   .background_color = ::std::move(background_color)},
-                                                               ::pltxt2htm::NodeKind::html_mark},
-                                        ::pltxt2htm::Ast{}));
+                        call_stack.push_frame(ParserFrame(
+                            FrontendContextVariant{
+                                ParserFrameContextWithColorInfo{.pltext = pltext.subview(current_index),
+                                                                .color = ::std::move(background_color)},
+                                ::pltxt2htm::NodeKind::html_mark},
+                            ::pltxt2htm::Ast{}));
 #if __cpp_break_label >= 202611L
                         continue entry;
 #else
@@ -1018,7 +1018,7 @@ entry:
                     auto&& frame = call_stack.current_frame();
                     switch (frame.get_nested_tag_type()) /* -Werror=switch */ {
                     case ::pltxt2htm::NodeKind::unity_color: {
-                        auto&& active_frame_data = frame.as_equal_sign_tag();
+                        auto&& active_frame_data = frame.as_color_info();
                         // parsing </color> or </a>
                         ::pltxt2htm::container::Optional<::std::size_t> opt_tag_len{
                             ::pltxt2htm::details::try_parse_bare_tag<u8"color">(pltext.subview(current_index + 2))};
@@ -1029,7 +1029,8 @@ entry:
                         if (opt_tag_len.has_value()) {
                             // parsing end tag </color> successed
                             ::std::size_t const staged_index{current_index};
-                            ::pltxt2htm::UnityColor staged_node(::std::move(result), ::std::move(active_frame_data.id));
+                            ::pltxt2htm::UnityColor staged_node(::std::move(result),
+                                                                ::std::move(active_frame_data.color));
                             call_stack.discard_current_frame();
                             auto& parent_frame = call_stack.current_frame();
                             parent_frame.subast.push_back(
@@ -1133,9 +1134,8 @@ entry:
                             opt_tag_len.has_value()) {
                             // Whether or not extern_index is out of range, extern for loop will handle it correctly.
                             ::std::size_t const staged_index{current_index};
-                            ::pltxt2htm::PlExperiment staged_node(
-                                ::std::move(result),
-                                ::std::move(active_frame_data.id));
+                            ::pltxt2htm::PlExperiment staged_node(::std::move(result),
+                                                                  ::std::move(active_frame_data.id));
                             call_stack.discard_current_frame();
                             auto& parent_frame = call_stack.current_frame();
                             parent_frame.subast.push_back(
@@ -1186,9 +1186,8 @@ entry:
                             opt_tag_len.has_value()) {
                             // Whether or not extern_index is out of range, extern for loop will handle it correctly.
                             ::std::size_t const staged_index{current_index};
-                            ::pltxt2htm::PlDiscussion staged_node(
-                                ::std::move(result),
-                                ::std::move(active_frame_data.id));
+                            ::pltxt2htm::PlDiscussion staged_node(::std::move(result),
+                                                                  ::std::move(active_frame_data.id));
                             call_stack.discard_current_frame();
                             auto& parent_frame = call_stack.current_frame();
                             parent_frame.subast.push_back(
@@ -1336,9 +1335,7 @@ entry:
                                 ::pltxt2htm::details::try_parse_bare_tag<u8"user">(pltext.subview(current_index + 2));
                             opt_tag_len.has_value()) {
                             ::std::size_t const staged_index{current_index};
-                            ::pltxt2htm::PlUser staged_node(
-                                ::std::move(result),
-                                ::std::move(active_frame_data.id));
+                            ::pltxt2htm::PlUser staged_node(::std::move(result), ::std::move(active_frame_data.id));
                             call_stack.discard_current_frame();
                             auto& parent_frame = call_stack.current_frame();
                             parent_frame.subast.push_back(
@@ -1404,14 +1401,14 @@ entry:
                         continue;
                     }
                     case ::pltxt2htm::NodeKind::unity_mark: {
-                        auto&& active_frame_data = frame.as_background_color_info();
+                        auto&& active_frame_data = frame.as_color_info();
                         // parsing </mark>
                         if (auto opt_tag_len =
                                 ::pltxt2htm::details::try_parse_bare_tag<u8"mark">(pltext.subview(current_index + 2));
                             opt_tag_len.has_value()) {
                             ::std::size_t const staged_index{current_index};
                             ::pltxt2htm::UnityMark staged_node(::std::move(result),
-                                                               ::std::move(active_frame_data.background_color));
+                                                               ::std::move(active_frame_data.color));
                             call_stack.discard_current_frame();
                             auto& parent_frame = call_stack.current_frame();
                             parent_frame.subast.push_back(
@@ -1567,14 +1564,14 @@ entry:
                         continue;
                     }
                     case ::pltxt2htm::NodeKind::html_mark: {
-                        auto&& active_frame_data = frame.as_background_color_info();
+                        auto&& active_frame_data = frame.as_color_info();
                         if (auto opt_tag_len =
                                 ::pltxt2htm::details::try_parse_bare_tag<u8"mark">(pltext.subview(current_index + 2));
                             opt_tag_len.has_value()) {
                             // parsing end tag </mark> successed
                             ::std::size_t const staged_index{current_index};
                             ::pltxt2htm::HtmlMark staged_node(::std::move(result),
-                                                              ::std::move(active_frame_data.background_color));
+                                                              ::std::move(active_frame_data.color));
                             call_stack.discard_current_frame();
                             auto& parent_frame = call_stack.current_frame();
                             parent_frame.subast.push_back(
@@ -1867,10 +1864,9 @@ entry:
             auto&& parent_index = parent_frame.current_index;
             switch (frame.get_nested_tag_type()) /* -Werror=switch */ {
             case ::pltxt2htm::NodeKind::unity_color: {
-                auto&& active_frame_data = frame.as_equal_sign_tag();
-                auto&& id = active_frame_data.id;
+                auto&& active_frame_data = frame.as_color_info();
                 parent_ast.push_back(::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::UnityColor>(
-                    ::std::move(subast), ::std::move(id)));
+                    ::std::move(subast), ::std::move(active_frame_data.color)));
                 parent_index += staged_index;
 #if __cpp_break_label >= 202611L
                 continue entry;
@@ -2015,9 +2011,9 @@ entry:
 #endif
             }
             case ::pltxt2htm::NodeKind::unity_mark: {
-                auto&& active_frame_data = frame.as_background_color_info();
+                auto&& active_frame_data = frame.as_color_info();
                 parent_ast.push_back(::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::UnityMark>(
-                    ::std::move(subast), ::std::move(active_frame_data.background_color)));
+                    ::std::move(subast), ::std::move(active_frame_data.color)));
                 parent_index += staged_index;
 #if __cpp_break_label >= 202611L
                 continue entry;
@@ -2147,9 +2143,9 @@ entry:
 #endif
             }
             case ::pltxt2htm::NodeKind::html_mark: {
-                auto&& active_frame_data = frame.as_background_color_info();
+                auto&& active_frame_data = frame.as_color_info();
                 parent_ast.push_back(::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::HtmlMark>(
-                    ::std::move(subast), ::std::move(active_frame_data.background_color)));
+                    ::std::move(subast), ::std::move(active_frame_data.color)));
                 parent_index += staged_index;
 #if __cpp_break_label >= 202611L
                 continue entry;

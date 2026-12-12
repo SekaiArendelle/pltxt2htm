@@ -89,15 +89,15 @@ TEST_SUITE("node_kind") {
         ::pltxt2htm::container::Vector<::pltxt2htm::PlTxtNode> arr{};
         arr.emplace_back(TestNode::template emplace<::pltxt2htm::Text>(u8'a'));
         arr.emplace_back(TestNode::template emplace<::pltxt2htm::UnityColor>(
-            ::pltxt2htm::Ast{}, ::pltxt2htm::container::U8String{u8"red"}));
+            ::pltxt2htm::Ast{}, ::pltxt2htm::Color::try_init(u8"red").value()));
         arr.emplace_back(TestNode::template emplace<::pltxt2htm::PlExperiment>(
             ::pltxt2htm::Ast{}, make_object_id(u8"642cf37a494746375aae306a")));
         arr.emplace_back(TestNode::template emplace<::pltxt2htm::PlDiscussion>(
             ::pltxt2htm::Ast{}, make_object_id(u8"642cf37a494746375aae306a")));
 
         auto invalid_utf8 = TestNode::emplace<::pltxt2htm::InvalidUtf8>();
-        auto unity_color =
-            TestNode::emplace<::pltxt2htm::UnityColor>(::pltxt2htm::Ast{}, ::pltxt2htm::container::U8String{u8"blue"});
+        auto unity_color = TestNode::emplace<::pltxt2htm::UnityColor>(::pltxt2htm::Ast{},
+                                                                      ::pltxt2htm::Color::try_init(u8"blue").value());
 
         CHECK(arr[0].get_node_kind() == ::pltxt2htm::NodeKind::text);
         CHECK(arr[1].get_node_kind() == ::pltxt2htm::NodeKind::unity_color);
@@ -105,7 +105,7 @@ TEST_SUITE("node_kind") {
         CHECK(arr[3].get_node_kind() == ::pltxt2htm::NodeKind::pl_discussion);
         CHECK(invalid_utf8.get_node_kind() == ::pltxt2htm::NodeKind::invalid_utf8);
         CHECK(unity_color.get_node_kind() == ::pltxt2htm::NodeKind::unity_color);
-        CHECK(unity_color.as_unity_color().get_color() == ::pltxt2htm::container::U8String{u8"blue"});
+        CHECK(unity_color.as_unity_color().get_color() == ::pltxt2htm::Color::try_init(u8"blue").value());
     }
 
     TEST_CASE("unclosed strong tag keeps node kind") {

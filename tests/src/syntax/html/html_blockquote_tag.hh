@@ -17,13 +17,13 @@ TEST_SUITE("html_blockquote_tag") {
 
     TEST_CASE("nested-color-inside") {
         auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(u8"<blockquote><color=red>text</color></blockquote>");
-        auto const& answer = u8"<blockquote><span style=\"color:red;\">text</span></blockquote>";
+        auto const& answer = u8"<blockquote><span style=\"color:#FF0000;\">text</span></blockquote>";
         CHECK(html == answer);
     }
 
     TEST_CASE("close-order-mismatch") {
         auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(u8"<blockquote><color=red>text</blockquote></color>");
-        auto const& answer = u8"<blockquote><span style=\"color:red;\">text&lt;/blockquote&gt;</span></blockquote>";
+        auto const& answer = u8"<blockquote><span style=\"color:#FF0000;\">text&lt;/blockquote&gt;</span></blockquote>";
         CHECK(html == answer);
     }
 

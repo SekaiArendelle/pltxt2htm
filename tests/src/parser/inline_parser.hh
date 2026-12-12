@@ -40,7 +40,7 @@ TEST_SUITE("inline_parser") {
     TEST_CASE("closed-color-tag") {
         auto const& pltext = u8"<color=red>x</color>";
         auto html = ::pltxt2htm_test::inline_pltxt4unittest(pltext);
-        auto const& answer = u8"<span style=\"color:red;\">x</span>";
+        auto const& answer = u8"<span style=\"color:#FF0000;\">x</span>";
         CHECK(html == answer);
     }
 
@@ -146,7 +146,7 @@ TEST_SUITE("inline_parser") {
     TEST_CASE("closed-span-tag") {
         auto const& pltext = u8"<span style=\"color:red\">x</span>";
         auto html = ::pltxt2htm_test::inline_pltxt4unittest(pltext);
-        auto const& answer = u8"<span style=\"color:red;\">x</span>";
+        auto const& answer = u8"<span style=\"color:#FF0000;\">x</span>";
         CHECK(html == answer);
     }
 
@@ -231,7 +231,7 @@ TEST_SUITE("inline_parser") {
     TEST_CASE("unclosed-color-tag") {
         auto const& pltext = u8"<color=red>x";
         auto html = ::pltxt2htm_test::inline_pltxt4unittest(pltext);
-        auto const& answer = u8"<span style=\"color:red;\">x</span>";
+        auto const& answer = u8"<span style=\"color:#FF0000;\">x</span>";
         CHECK(html == answer);
     }
 
@@ -337,7 +337,7 @@ TEST_SUITE("inline_parser") {
     TEST_CASE("unclosed-span-tag") {
         auto const& pltext = u8"<span style=\"color:red\">x";
         auto html = ::pltxt2htm_test::inline_pltxt4unittest(pltext);
-        auto const& answer = u8"<span style=\"color:red;\">x</span>";
+        auto const& answer = u8"<span style=\"color:#FF0000;\">x</span>";
         CHECK(html == answer);
     }
 
@@ -423,7 +423,7 @@ TEST_SUITE("inline_parser") {
     TEST_CASE("mismatched-color-tag") {
         auto const& pltext = u8"<color=red>x</q>";
         auto html = ::pltxt2htm_test::inline_pltxt4unittest(pltext);
-        auto const& answer = u8"<span style=\"color:red;\">x&lt;/q&gt;</span>";
+        auto const& answer = u8"<span style=\"color:#FF0000;\">x&lt;/q&gt;</span>";
         CHECK(html == answer);
     }
 
@@ -530,7 +530,7 @@ TEST_SUITE("inline_parser") {
     TEST_CASE("mismatched-span-tag") {
         auto const& pltext = u8"<span style=\"color:red\">x</q>";
         auto html = ::pltxt2htm_test::inline_pltxt4unittest(pltext);
-        auto const& answer = u8"<span style=\"color:red;\">x&lt;/q&gt;</span>";
+        auto const& answer = u8"<span style=\"color:#FF0000;\">x&lt;/q&gt;</span>";
         CHECK(html == answer);
     }
 
@@ -750,7 +750,7 @@ TEST_SUITE("inline_parser") {
     TEST_CASE("color-tag-closed-by-the-a-closing-tag") {
         auto const& pltext = u8"<color=red>x</a>";
         auto html = ::pltxt2htm_test::inline_pltxt4unittest(pltext);
-        auto const& answer = u8"<span style=\"color:red;\">x</span>";
+        auto const& answer = u8"<span style=\"color:#FF0000;\">x</span>";
         CHECK(html == answer);
     }
 
