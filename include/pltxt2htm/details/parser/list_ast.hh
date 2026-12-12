@@ -40,7 +40,8 @@ class ListBaseNode;
  *          two-phase approach: first, `optionally_to_md_list_ast` calls `try_parse_item`
  *          once per item to build the full nested AST (determining hierarchy boundaries,
  *          marker types, and extracting item text). Second, `parse_pltxt` iterates the
- *          pre-built AST without re-parsing.
+ *          pre-built AST without re-parsing. During that conversion, sibling
+ *          sublists are attached inside their owning item in ::pltxt2htm::Ast.
  *
  *          Without ListAst, `parse_pltxt` would need to call `try_parse_item` twice
  *          for each item: once during a pre-scan (to determine the list boundary / item

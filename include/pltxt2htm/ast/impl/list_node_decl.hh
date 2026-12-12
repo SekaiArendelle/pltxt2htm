@@ -16,6 +16,8 @@ namespace pltxt2htm {
 
 /**
  * @brief Unordered list node (&lt;ul&gt;...&lt;/ul&gt; or Markdown `- item`)
+ * @details The sub-AST contains ListLi/ListLiCheckbox nodes. Nested lists belong
+ *          to the owning item's sub-AST, never directly to this list.
  */
 class ListUl {
     ::pltxt2htm::Ast subast;
@@ -47,8 +49,9 @@ public:
 
 /**
  * @brief Ordered list node (&lt;ol&gt;...&lt;/ol&gt; or Markdown `1. item`)
- * @details The `start` member records the value of the HTML `start` attribute
- *          (Markdown lists always start at 1).
+ * @details The sub-AST contains ListLi/ListLiCheckbox nodes, with nested lists
+ *          inside their owning items. The `start` member records the initial
+ *          item number from HTML or Markdown.
  */
 class ListOl {
     ::pltxt2htm::Ast subast;
@@ -86,6 +89,7 @@ public:
 
 /**
  * @brief List item node (&lt;li&gt;...&lt;/li&gt; or Markdown list item)
+ * @details The sub-AST holds inline-parsed item text followed by any nested lists.
  */
 class ListLi {
     ::pltxt2htm::Ast subast;
@@ -117,6 +121,7 @@ public:
 
 /**
  * @brief Checkbox list item node (Markdown `- [ ]` / `- [x]`)
+ * @details Like ListLi, owns its inline-parsed text and any nested lists.
  */
 class ListLiCheckbox {
     ::pltxt2htm::Ast subast;
