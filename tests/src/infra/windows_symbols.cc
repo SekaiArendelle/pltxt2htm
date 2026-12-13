@@ -5,6 +5,7 @@
     #include <dbghelp.h>
     #include <winternl.h>
     #include <cstddef>
+    #include <cstdint>
     #include <memory>
     #include <type_traits>
 
@@ -443,7 +444,7 @@ static_assert(alignof(win32::Handle) == alignof(HANDLE));
 static_assert(::std::is_aggregate_v<win32::Handle>);
 static_assert(::std::is_standard_layout_v<win32::Handle>);
 static_assert(::std::is_trivially_copyable_v<win32::Handle>);
-static_assert(::std::is_same_v<win32::IntPtr, INT_PTR>);
+static_assert(::std::is_same_v<::std::intptr_t, INT_PTR>);
 static_assert(::std::is_same_v<win32::Procedure, FARPROC>);
 static_assert(::std::is_same_v<win32::Ulong, ULONG>);
 static_assert(::std::is_same_v<win32::Ulong64, ULONG64>);

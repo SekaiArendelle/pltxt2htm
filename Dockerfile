@@ -24,7 +24,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
 # Install Pixi. It provisions every toolchain (clang, gcc, rust, emscripten,
-# dotnet, python, ...) from pixi.lock, e.g. `pixi run -e clang test-clang`.
+# dotnet, python, ...) from pixi.lock, e.g. `pixi run -e clang run-tests`.
 # The pinned release asset is downloaded directly instead of piping a moving
 # installer script, so the build is reproducible. Bump PIXI_VERSION when the
 # lock file requires a newer Pixi; override PIXI_REPOURL with a GitHub mirror

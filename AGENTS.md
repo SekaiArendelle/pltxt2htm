@@ -11,7 +11,7 @@ Workflow, tooling, tests, and coding conventions for AI agents. Human-facing con
 | Path | Purpose |
 |------|---------|
 | `include/pltxt2htm/` | Core headers (the library) |
-| `cmd/` | CLI - see [cmd/README.md](./cmd/README.md) |
+| `cli/` | CLI - see [cli/README.md](./cli/README.md) |
 | `tests/` | Test suites - see [tests/README.md](./tests/README.md) |
 | `py/` | Python binding - see [py/README.md](./py/README.md) |
 | `c/` | C API - see [c/README.md](./c/README.md) |

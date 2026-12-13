@@ -13,7 +13,6 @@ using Word = unsigned short;
 using Dword = unsigned long;
 using Dword64 = unsigned long long;
 using ::pltxt2htm::sys::details::Handle;
-using IntPtr = ::std::intptr_t;
 using Long = long;
 using Hresult = Long;
 using Long64 = long long;
@@ -277,7 +276,7 @@ struct MemoryRangeEntry {
     ::std::size_t number_of_bytes;
 };
 
-using Procedure = IntPtr(PLTXT2HTM_DETAIL_STDCALL*)();
+using Procedure = ::std::intptr_t(PLTXT2HTM_DETAIL_STDCALL*)();
 using ThreadStartRoutine = Dword(PLTXT2HTM_DETAIL_STDCALL*)(void*);
 using TimerApcRoutine = void(PLTXT2HTM_DETAIL_STDCALL*)(void*, Dword, Dword);
 using VectoredExceptionHandler = Long(PLTXT2HTM_DETAIL_STDCALL*)(ExceptionPointers*);

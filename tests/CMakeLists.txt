@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.25)
-project(pltxt2htm-tests LANGUAGES CXX VERSION 0.27.0)
+project(pltxt2htm-tests LANGUAGES CXX VERSION 0.28.0)
 include("${CMAKE_CURRENT_SOURCE_DIR}/../cmake/pltxt2htm_contract_mode.cmake")
 
 enable_testing()
