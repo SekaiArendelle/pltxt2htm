@@ -1,6 +1,8 @@
 ## Use pltxt2htm in C++20 module
 
 `examples/` requires clang++ >= 21. `tests/` additionally uses C++26 reflection, so it requires g++ >= 16 (`-freflection`).
+The module tests also require the standard library's `<meta>` header, which is
+not provided by the libc++ used by conda-forge's macOS GCC.
 
 ## Tests
 

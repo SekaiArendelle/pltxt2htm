@@ -5,7 +5,8 @@ pixi run -e clang run-tests
 pixi run -e gcc run-tests
 ```
 
-The `gcc` environment is available on Linux and Windows only; on macOS, use the `clang` environment.
+The `gcc` environment is available on Linux, macOS (Intel and Apple Silicon), and
+Windows. On macOS, install Xcode or the Command Line Tools to provide the macOS SDK.
 
 Windows symbol declarations and MSVC linker aliases are generated with Clang's
 MSVC targets. After changing their manifest, regenerate and verify them with the
@@ -14,6 +15,8 @@ MSVC targets. After changing their manifest, regenerate and verify them with the
 The C++ standard defaults to `AUTO`: GCC 16 or newer uses C++26 so the tests
 exercise supported C++26 code paths, while other compilers use C++23. Override
 it with `-DCMAKE_CXX_STANDARD=23` or `-DCMAKE_CXX_STANDARD=26`.
+The node-layout reflection check also requires the standard library's `<meta>`
+header; it is skipped with conda-forge's macOS GCC, which uses libc++.
 
 ## Test case includes
 
