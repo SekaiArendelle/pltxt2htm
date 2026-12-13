@@ -38,16 +38,19 @@ struct TrackingAllocator {
 
 template<typename Trace>
 [[nodiscard]]
+#if __has_cpp_attribute(clang::disable_tail_calls)
+[[clang::disable_tail_calls]]
+#endif
 #if defined(_MSC_VER)
 __declspec(noinline)
 #elif defined(__GNUC__)
 [[gnu::noinline]]
 #endif
-auto deep_trace(::std::size_t depth) noexcept -> Trace {
+auto deep_trace(::std::size_t depth, ::std::size_t skip = 0) noexcept -> Trace {
     if (depth == 0) {
-        return Trace::current();
+        return Trace::current(skip);
     }
-    auto result = ::deep_trace<Trace>(depth - 1);
+    auto result = ::deep_trace<Trace>(depth - 1, skip);
     // Keep work after recursion so optimized builds cannot use a tail call.
     if (result.is_empty()) {
         return {};
@@ -57,13 +60,21 @@ auto deep_trace(::std::size_t depth) noexcept -> Trace {
 
 template<typename Trace>
 [[nodiscard]]
+#if __has_cpp_attribute(clang::disable_tail_calls)
+[[clang::disable_tail_calls]]
+#endif
 #if defined(_MSC_VER)
 __declspec(noinline)
 #elif defined(__GNUC__)
 [[gnu::noinline]]
 #endif
 auto trace_from_named_frame(::std::size_t skip) noexcept -> Trace {
-    return Trace::current(skip);
+    auto result = Trace::current(skip);
+    // Keep the named frame alive in optimized builds as well.
+    if (result.is_empty()) {
+        return {};
+    }
+    return result;
 }
 
 /**
@@ -78,13 +89,19 @@ using TraceFrames =
  * pair a zero-skip capture with a one-skip capture from the same frame.
  */
 template<typename CaptureBackend, typename Entry>
+#if __has_cpp_attribute(clang::disable_tail_calls)
+[[clang::disable_tail_calls]]
+#endif
 #if defined(_MSC_VER)
 __declspec(noinline)
 #elif defined(__GNUC__)
 [[gnu::noinline]]
 #endif
-void capture_from_shared_site(TraceFrames<Entry>& frames, ::std::size_t skip) noexcept {
+auto capture_from_shared_site(TraceFrames<Entry>& frames, ::std::size_t skip) noexcept -> ::std::size_t {
     CaptureBackend::template capture<::fast_io::native_global_allocator>(frames, skip);
+    // Reading the result after capture prevents a tail call from hiding this
+    // shared call site in optimized builds.
+    return frames.size();
 }
 
 /**
@@ -117,9 +134,8 @@ inline void test_backend_capture_contract() {
     // skip shifts the capture by one frame from the same call site.
     TraceFrames<Entry> unskipped{};
     TraceFrames<Entry> skipped{};
-    ::capture_from_shared_site<Capture, Entry>(unskipped, 0);
-    ::capture_from_shared_site<Capture, Entry>(skipped, 1);
-    REQUIRE(unskipped.size() > 1);
+    REQUIRE(::capture_from_shared_site<Capture, Entry>(unskipped, 0) > 1);
+    REQUIRE(::capture_from_shared_site<Capture, Entry>(skipped, 1) > 0);
     CHECK(skipped[0].native_handle() == unskipped[1].native_handle());
     // The front-end of this backend stores exactly what the backend reported.
     using BackendTrace = ::pltxt2htm::stacktrace::details::BasicStacktrace<Backend>;

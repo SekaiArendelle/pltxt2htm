@@ -107,6 +107,8 @@ TEST_SUITE("stacktrace_front") {
         static_assert(::std::random_access_iterator<trace::Stacktrace::const_iterator>);
         static_assert(
             ::std::same_as<decltype(::std::declval<trace::Stacktrace const&>()[0]), trace::StacktraceEntry const&>);
+        static_assert(::std::same_as<trace::Stacktrace::iterator, trace::StacktraceEntry const*>);
+        static_assert(!::std::indirectly_writable<trace::Stacktrace::iterator, trace::StacktraceEntry>);
     }
 
     TEST_CASE("front-end-default-entry-empty-frame") {
@@ -118,7 +120,7 @@ TEST_SUITE("stacktrace_front") {
 
     TEST_CASE("front-end-capture-semantics") {
         namespace trace = ::pltxt2htm::stacktrace;
-#if defined(_WIN32)
+#if defined(_WIN32) || (defined(__APPLE__) && defined(__MACH__))
         auto const grown = trace::Stacktrace::current(0);
         REQUIRE(!grown.is_empty());
         for (auto const& entry : grown) {
@@ -222,7 +224,7 @@ TEST_SUITE("stacktrace_front") {
             // requires a trap death harness, which this runner does not have.
         }
         // The balance check runs after the locals above released their allocations.
-#if defined(_WIN32)
+#if defined(_WIN32) || (defined(__APPLE__) && defined(__MACH__))
         CHECK(TrackingAllocator::allocations > 0);
 #endif
         CHECK(TrackingAllocator::outstanding == 0);
@@ -257,6 +259,9 @@ TEST_SUITE("stacktrace_front") {
 #if defined(_WIN32)
         static_assert(details::is_stacktrace_backend<details::DbgHelpBackend>);
         static_assert(::std::same_as<details::DefaultBackend, details::DbgHelpBackend>);
+#elif defined(__APPLE__) && defined(__MACH__)
+        static_assert(details::is_stacktrace_backend<details::DarwinBackend>);
+        static_assert(::std::same_as<details::DefaultBackend, details::DarwinBackend>);
 #else
         static_assert(::std::same_as<details::DefaultBackend, details::NoneBackend>);
 #endif
@@ -289,6 +294,13 @@ TEST_SUITE("stacktrace_front") {
         static_assert(
             details::is_stacktrace_capture_backend<details::NtCaptureBackend, details::DbgHelpStacktraceEntry>);
         static_assert(!details::is_stacktrace_capture_backend<details::NtCaptureBackend, details::NoneStacktraceEntry>);
+#endif
+#if defined(__APPLE__) && defined(__MACH__)
+        static_assert(details::is_stacktrace_entry<details::DarwinStacktraceEntry>);
+        static_assert(
+            details::is_stacktrace_capture_backend<details::DarwinCaptureBackend, details::DarwinStacktraceEntry>);
+        static_assert(
+            !details::is_stacktrace_capture_backend<details::DarwinCaptureBackend, details::NoneStacktraceEntry>);
 #endif
 #if !defined(__GLIBCXX__) && __has_include(<stacktrace>) && defined(__cpp_lib_stacktrace) \
         && (__cpp_lib_stacktrace >= 202011L)

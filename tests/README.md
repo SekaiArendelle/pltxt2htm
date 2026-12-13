@@ -7,6 +7,15 @@ pixi run -e gcc run-tests
 
 The `gcc` environment is available on Linux and Windows only; on macOS, use the `clang` environment.
 
+The stacktrace tests exercise native capture on Windows and macOS. macOS uses
+`backtrace` and `dladdr` from the system libraries without extra dependencies;
+symbol names and offsets are available when the image retains its symbols.
+`dladdr` provides no source file or line, so those fields remain empty. When the
+SDK hides `dladdr` in strict POSIX mode, this resolver returns address-only
+frames. Frame-pointer omission and tail-call optimization can reduce the
+frames available to the system unwinder. Other platforms currently use the
+empty-capture backend.
+
 Windows symbol declarations and MSVC linker aliases are generated with Clang's
 MSVC targets. After changing their manifest, regenerate and verify them with the
 [Windows symbol generator image](../scripts/docker/windows-symbols/README.md).
@@ -43,7 +52,6 @@ pixi run -e gcc run-tests address
 | Option | Description |
 |---|---|
 | `CMAKE_CXX_STANDARD` | C++ standard: `23` or `26`; when unset, GCC 16+ uses C++26 and other compilers use C++23 |
-| `PLTXT2HTM_ENABLE_STACKTRACE` | Enable C++23 `<stacktrace>`: `AUTO` (default, detect by compiling/running a probe), `ON` (force), `OFF` (disable). libstdc++ requires linking `libstdc++exp`, which is detected automatically |
 | `PLTXT2HTM_SANITIZER` | Comma-separated sanitizers passed verbatim to `-fsanitize=`: `address`, `undefined`, `memory` |
 | `PLTXT2HTM_ENABLE_COVERAGE` | Enable code coverage |
 

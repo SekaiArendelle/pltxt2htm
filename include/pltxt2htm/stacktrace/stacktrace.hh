@@ -33,6 +33,8 @@
 
 #if defined(_WIN32)
     #include "impl/dbghelp/backend.hh"
+#elif defined(__APPLE__) && defined(__MACH__)
+    #include "impl/darwin/backend.hh"
 #else
     #include "impl/none/backend.hh"
 #endif
@@ -44,11 +46,13 @@ namespace pltxt2htm::stacktrace {
 namespace details {
 
 /**
- * @brief The backend the public front-end selects: the DbgHelp backend when
- *        available, otherwise the no-resolver backend.
+ * @brief The platform-selected backend: DbgHelp on Windows, Darwin on macOS,
+ *        and the no-resolver backend elsewhere.
  */
 #if defined(_WIN32)
 using DefaultBackend = DbgHelpBackend;
+#elif defined(__APPLE__) && defined(__MACH__)
+using DefaultBackend = DarwinBackend;
 #else
 using DefaultBackend = NoneBackend;
 #endif
@@ -117,6 +121,9 @@ public:
      *          for std::stacktrace.
      */
     [[nodiscard]]
+#if __has_cpp_attribute(clang::disable_tail_calls)
+    [[clang::disable_tail_calls]]
+#endif
 #if __has_cpp_attribute(__gnu__::__noinline__)
     [[__gnu__::__noinline__]]
 #elif defined(_MSC_VER)
@@ -124,8 +131,8 @@ public:
 #endif
     static auto current(size_type skip = 0) noexcept -> BasicStacktrace {
         BasicStacktrace result{};
-        // Native capture backends and current are noinline, so their frames
-        // are stable and can be hidden here. The no-op backend ignores skip.
+        // Keep current's frame as well as capture's: a tail call to capture
+        // would make the fixed adjustment below skip the caller instead.
         constexpr size_type hidden_machinery_frames{2};
         if (skip > ::std::numeric_limits<size_type>::max() - hidden_machinery_frames) {
             return result;
