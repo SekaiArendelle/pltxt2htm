@@ -84,10 +84,9 @@ endif()
 set(CMAKE_REQUIRED_LIBRARIES "${_pltxt2htm_saved_required_libs}")
 
 add_library(pltxt2htm_base INTERFACE)
-# Shared test support headers use the same include root as the local doctest copy.
+# Shared test components use the project's public headers.
 target_include_directories(pltxt2htm_base INTERFACE
-    "${CMAKE_CURRENT_SOURCE_DIR}/../include"
-    "${CMAKE_CURRENT_SOURCE_DIR}/include")
+    "${CMAKE_CURRENT_SOURCE_DIR}/../include")
 pltxt2htm_apply_contract_mode(pltxt2htm_base INTERFACE ENFORCE)
 
 if(PLTXT2HTM_USE_STACKTRACE)
@@ -153,26 +152,7 @@ if(CMAKE_CXX_STANDARD STREQUAL "26"
     target_compile_options(pltxt2htm_base INTERFACE -freflection)
 endif()
 
-# Compile the locally maintained doctest implementation once for all runners.
-add_library(pltxt2htm_doctest STATIC src/doctest_impl.cpp)
-add_library(doctest::doctest ALIAS pltxt2htm_doctest)
-target_include_directories(pltxt2htm_doctest PUBLIC
-    "${CMAKE_CURRENT_SOURCE_DIR}/include")
-# The tests stringify standard-library types, so expose doctest's full stream headers.
-target_compile_definitions(pltxt2htm_doctest PUBLIC DOCTEST_CONFIG_USE_STD_HEADERS)
-target_link_libraries(pltxt2htm_doctest PRIVATE pltxt2htm_base)
-if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
-    target_compile_options(pltxt2htm_doctest PRIVATE -g)
-endif()
-
-add_library(precompile STATIC precompile.cpp)
-target_link_libraries(precompile PUBLIC pltxt2htm_base)
-if(WIN32)
-    target_link_libraries(precompile PUBLIC ntdll)
-endif()
-if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
-    target_compile_options(precompile PRIVATE -g)
-endif()
+add_subdirectory(support)
 
 # Each .cc under src/ becomes a test executable. Header-only cases are collected below.
 file(GLOB_RECURSE TEST_SOURCES CONFIGURE_DEPENDS LIST_DIRECTORIES FALSE
@@ -221,7 +201,6 @@ set(PLTXT2HTM_DOCTEST_RUNNERS
 foreach(TEST_SOURCE ${TEST_SOURCES})
     get_filename_component(TEST_NAME ${TEST_SOURCE} NAME_WE)
     add_executable(${TEST_NAME} ${TEST_SOURCE})
-    target_link_libraries(${TEST_NAME} PRIVATE precompile)
     if(WIN32 AND TEST_NAME MATCHES "^windows_symbols")
         target_link_libraries(${TEST_NAME} PRIVATE dbghelp user32 d2d1 dwrite)
     endif()
@@ -231,6 +210,8 @@ foreach(TEST_SOURCE ${TEST_SOURCES})
         target_include_directories(${TEST_NAME} PRIVATE
             "${CMAKE_CURRENT_BINARY_DIR}/generated"
             "${CMAKE_CURRENT_SOURCE_DIR}/src")
+    else()
+        target_link_libraries(${TEST_NAME} PRIVATE precompile)
     endif()
     # Tests are built as pltxt2htm itself, so external-only APIs must stay unavailable to them.
     # This runner stands in for downstream users and covers APIs unavailable to internal library code.

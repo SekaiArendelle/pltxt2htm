@@ -1,9 +1,9 @@
 // ====================================================================== lgtm [cpp/missing-header-guard]
-// == LOCALLY CUSTOMIZED VENDOR COPY; KEEP IN SYNC WITH UPSTREAM! ==
+// == LOCALLY MAINTAINED DOCTEST COPY; KEEP IN SYNC WITH UPSTREAM! ==
 // ======================================================================
 //
 // doctest.h - declarations and test macros for the locally maintained doctest copy
-// Non-inline definitions are compiled from tests/src/doctest_impl.cpp.
+// Non-inline definitions are compiled from tests/support/doctest/src/doctest_impl.cpp.
 //
 // Copyright (c) 2016-2023 Viktor Kirilov
 //
