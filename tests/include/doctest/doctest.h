@@ -468,13 +468,13 @@ DOCTEST_GCC_SUPPRESS_WARNING_POP
 #endif
 #endif // DOCTEST_CONFIG_USE_IOSFWD
 
-// for clang - include <version> to detect libc++ via _LIBCPP_VERSION,
+// for Clang and GCC - include <version> to detect libc++ via _LIBCPP_VERSION,
 // in which case we don't want to forward declare stuff from std - for reference:
 // https://github.com/doctest/doctest/issues/126
 // https://github.com/doctest/doctest/issues/356
-#if DOCTEST_CLANG
-#include <version>
-#endif // clang
+#if DOCTEST_CLANG || DOCTEST_GCC
+    #include <version>
+#endif // Clang or GCC
 
 #ifdef _LIBCPP_VERSION
 #ifndef DOCTEST_CONFIG_USE_STD_HEADERS

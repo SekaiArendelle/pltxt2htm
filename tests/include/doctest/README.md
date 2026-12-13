@@ -6,8 +6,9 @@ The upstream copyright notices and MIT license are preserved in `doctest.h`,
 
 Local changes to the upstream single header:
 
-- Use `<version>` instead of `<ciso646>` when detecting libc++ with Clang. The
-  tests require C++23 or newer, where `<ciso646>` is no longer a standard header.
+- Use `<version>` instead of `<ciso646>` when detecting libc++ with Clang or GCC
+  (including conda-forge's macOS GCC). The tests require C++23 or newer, where
+  `<ciso646>` is no longer a standard header.
 
 The locally maintained doctest 2.4.12 copy is split between `doctest.h` and
 `tests/src/doctest_impl.cpp`. The header contains declarations and test macros;
