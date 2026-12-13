@@ -243,7 +243,6 @@ ld64_osx-64 = ">=954.16"
 ld64_osx-arm64 = ">=954.16"
 
 [feature.gcc.activation.env]
-# On macOS, gxx provides this unversioned symlink to its target-prefixed driver.
 PLTXT2HTM_GXX = "$CONDA_PREFIX/bin/g++"
 
 # conda-forge GCC installs its driver under the target triple on Linux, so the

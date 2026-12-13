@@ -5,9 +5,6 @@ pixi run -e clang run-tests
 pixi run -e gcc run-tests
 ```
 
-The `gcc` environment is available on Linux, macOS (Intel and Apple Silicon), and
-Windows. On macOS, install Xcode or the Command Line Tools to provide the macOS SDK.
-
 Windows symbol declarations and MSVC linker aliases are generated with Clang's
 MSVC targets. After changing their manifest, regenerate and verify them with the
 [Windows symbol generator image](../scripts/docker/windows-symbols/README.md).
