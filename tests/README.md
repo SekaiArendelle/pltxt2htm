@@ -7,6 +7,12 @@ pixi run -e gcc run-tests
 
 The `gcc` environment is available on Linux and Windows only; on macOS, use the `clang` environment.
 
+On macOS, `doctest_gui_macos` links the SDK's CoreFoundation, CoreGraphics and
+CoreText frameworks and tests the [native AST drawing surface](../include/pltxt2htm/gui/README.md)
+with offscreen bitmaps. It needs no AppKit window or interactive desktop. Other
+platforms still compile the test runner to check that including the macOS header
+is harmless, without linking Apple frameworks.
+
 Windows symbol declarations and MSVC linker aliases are generated with Clang's
 MSVC targets. After changing their manifest, regenerate and verify them with the
 [Windows symbol generator image](../scripts/docker/windows-symbols/README.md).
