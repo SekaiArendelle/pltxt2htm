@@ -5,12 +5,6 @@
 
     #include <cstdio>
 
-    // Ensure stacktrace is disabled: stacktrace output is dynamic (file/line/function names
-    // depend on the runtime environment), which would break the exact string comparison below.
-    #ifdef PLTXT2HTM_ENABLE_STACKTRACE
-        #undef PLTXT2HTM_ENABLE_STACKTRACE
-    #endif
-
     #include <pltxt2htm/details/panic.hh>
     #include <precompile.hh>
 
@@ -40,22 +34,29 @@ void test_panic_basic() noexcept {
 
     ::close(pipe_fds[1]);
 
+    char8_t buffer[4096]{};
+    char8_t discarded[4096]{};
+    ::std::size_t total_read{};
+    // Drain before waiting: a native trace may exceed the pipe capacity. Keep
+    // the diagnostic prefix and discard any remaining output until EOF.
+    while (true) {
+        auto const available = sizeof(buffer) - 1 - total_read;
+        auto* const destination = available == 0 ? discarded : buffer + total_read;
+        auto const count = available == 0 ? sizeof(discarded) : available;
+        auto const n = ::read(pipe_fds[0], destination, count);
+        if (n <= 0) {
+            break;
+        }
+        if (available != 0) {
+            total_read += static_cast<::std::size_t>(n);
+        }
+    }
+    ::close(pipe_fds[0]);
+
     int wait_status{};
     ::waitpid(pid, ::std::addressof(wait_status), 0);
 
     pltxt2htm_test_assert_true(WIFSIGNALED(wait_status));
-
-    char8_t buffer[4096]{};
-    ::std::size_t total_read{};
-    while (total_read < sizeof(buffer) - 1) {
-        auto n = ::read(pipe_fds[0], buffer + total_read, sizeof(buffer) - 1 - total_read);
-        if (n <= 0) {
-            break;
-        }
-        total_read += static_cast<::std::size_t>(n);
-    }
-    ::close(pipe_fds[0]);
-
     pltxt2htm_test_assert_true(total_read > 0);
 
     constexpr auto expected_ls = ::pltxt2htm::details::concat(
@@ -73,10 +74,17 @@ void test_panic_basic() noexcept {
         ::pltxt2htm::details::uint_to_literal_string<7>(),
         ::pltxt2htm::details::U8LiteralString{u8"\n"
                                               "* with message: \""},
-        ::pltxt2htm::details::U8LiteralString{u8"test message"}, ::pltxt2htm::details::U8LiteralString{u8"\"\n\0"});
+        ::pltxt2htm::details::U8LiteralString{u8"test message"}, ::pltxt2htm::details::U8LiteralString{u8"\"\n"});
     auto output = ::pltxt2htm::container::U8StringView{buffer, total_read};
     auto expected = ::pltxt2htm::container::U8StringView{expected_ls.cdata(), expected_ls.size()};
-    pltxt2htm_test_assert_true(output == expected);
+    // A native stack trace, when the platform provides one, is appended after the fixed
+    // diagnostic and depends on the runtime environment, so only compare its prefix.
+    pltxt2htm_test_assert_true(output.size() >= expected.size());
+    pltxt2htm_test_assert_true(output.subview(0, expected.size()) == expected);
+    #if defined(__APPLE__) && defined(__MACH__)
+    // macOS panic diagnostics use the native backend after the fixed prefix.
+    pltxt2htm_test_assert_true(output.subview(expected.size()).starts_with(u8"* stack trace:\n[0] "));
+    #endif
 }
 
 } // namespace
