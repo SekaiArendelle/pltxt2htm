@@ -1,5 +1,5 @@
 ---
-Language: Cpp
+# Share the same style between C++ and the native Objective-C++ example.
 BasedOnStyle: Google
 IndentWidth: 4
 ColumnLimit: 120

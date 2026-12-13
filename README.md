@@ -17,6 +17,8 @@ C++ APIs are in [include/pltxt2htm](include/pltxt2htm/). [Click here](examples) 
 
 You can also use `pltxt2htm` in console (cli/README.md), browser (wasm/README.md), python (py/README.md), c (c/README.md), rust (rust/README.md) and csharp (csharp/README.md).
 
+The experimental [GUI backend](include/pltxt2htm/gui/README.md) renders an AST directly through a platform-independent drawing interface, with native Windows (Direct2D/DirectWrite) and macOS (CoreText/CoreGraphics) surfaces. A [native macOS window example](examples/gui-macos.mm) is included.
+
 C++20 module example is in [cxxmodule/examples/example.cc](cxxmodule/examples/example.cc)
 
 ## Documentation

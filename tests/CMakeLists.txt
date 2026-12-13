@@ -240,3 +240,12 @@ endforeach()
 if(WIN32 AND TARGET doctest_gui_win32)
     target_link_libraries(doctest_gui_win32 PRIVATE user32 d2d1 dwrite)
 endif()
+
+# CoreText is exercised against an offscreen bitmap; no AppKit/window server is needed.
+if(CMAKE_SYSTEM_NAME STREQUAL "Darwin" AND TARGET doctest_gui_macos)
+    find_library(PLTXT2HTM_COREFOUNDATION CoreFoundation REQUIRED)
+    find_library(PLTXT2HTM_COREGRAPHICS CoreGraphics REQUIRED)
+    find_library(PLTXT2HTM_CORETEXT CoreText REQUIRED)
+    target_link_libraries(doctest_gui_macos PRIVATE
+        "${PLTXT2HTM_COREFOUNDATION}" "${PLTXT2HTM_COREGRAPHICS}" "${PLTXT2HTM_CORETEXT}")
+endif()
