@@ -600,8 +600,20 @@ auto* volatile get_dpi_for_window_reference = &win32::GetDpiForWindow;
 auto* volatile adjust_window_rect_ex_for_dpi_reference = &win32::AdjustWindowRectExForDpi;
 #endif
 
-int main() {
+// Include doctest after the macro-hygiene probes above: its shared support headers
+// may include the same platform declarations and would otherwise bypass the probes.
+// The SDK may already have defined min/max before doctest can set NOMINMAX.
+#include <pltxt2htm/details/macros/push_macro_hygiene.hh>
+#define DOCTEST_CONFIG_IMPLEMENT_WITH_MAIN
+#include <doctest_config.hh>
+#include <pltxt2htm/details/macros/pop_macro_hygiene.hh>
+
 #if defined(_WIN32)
-    return d2d1_create_factory_reference == nullptr || dwrite_create_factory_reference == nullptr;
-#endif
+TEST_CASE("Windows symbol references link" * doctest::test_suite("windows_symbols")) {
+    CHECK(d2d1_create_factory_reference != nullptr);
+    CHECK(dwrite_create_factory_reference != nullptr);
 }
+#else
+TEST_CASE("Windows symbol checks require _WIN32" * doctest::test_suite("windows_symbols") * doctest::skip()) {
+}
+#endif

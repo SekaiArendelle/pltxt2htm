@@ -1,3 +1,5 @@
+#pragma once
+
 #include <pltxt2htm/details/concepts.hh>
 
 #include <concepts>
@@ -49,6 +51,3 @@ static_assert(::std::same_as<integral_promotion_t<NativeUInt128>, NativeUInt128>
 static_assert(::std::same_as<integral_promotion_t<NativeInt128 const&>, NativeInt128>);
 static_assert(::std::same_as<integral_promotion_t<NativeUInt128 const>, NativeUInt128>);
 #endif
-
-int main() noexcept {
-}
