@@ -197,6 +197,16 @@ constexpr auto check_queue_operations() noexcept -> bool {
 static_assert(check_stack_operations());
 static_assert(check_queue_operations());
 
+struct BatchDeque : ::pltxt2htm::container::Deque<int> {
+    void append_range(::std::array<int, 2>& values) {
+        if (values[0] < 0) {
+            throw 1;
+        }
+        this->push_back(values[0]);
+        this->push_back(values[1]);
+    }
+};
+
 } // namespace pltxt2htm_test::adaptors
 
 TEST_SUITE("container_adaptors") {
@@ -217,6 +227,19 @@ TEST_SUITE("container_adaptors") {
         iterators.push_range(::std::array<int, 0>{});
         CHECK(iterators.size() == 6);
         CHECK((iterators == Adaptor{typename Adaptor::container_type{1, 2, 3, 1, 2, 3}}));
+    }
+
+    using BatchStack = ::pltxt2htm::container::Stack<int, ::pltxt2htm_test::adaptors::BatchDeque>;
+    using BatchQueue = ::pltxt2htm::container::Queue<int, ::pltxt2htm_test::adaptors::BatchDeque>;
+
+    TEST_CASE_TEMPLATE("prefer-append-range-when-available", Adaptor, BatchStack, BatchQueue) {
+        Adaptor adaptor{};
+        static_assert(!noexcept(adaptor.push_range(::std::array<int, 2>{})));
+        static_assert(noexcept(adaptor.push_range(::std::array<int, 1>{})));
+        CHECK_THROWS_AS(adaptor.push_range((::std::array<int, 2>{-1, 2})), int);
+        adaptor.push_range(::std::array<int, 2>{1, 2});
+        adaptor.push_range(::std::array<int, 1>{3});
+        CHECK(adaptor.size() == 3);
     }
 
     TEST_CASE_TEMPLATE("range-access-exceptions-propagate", Adaptor, IntStack, IntQueue) {
@@ -251,6 +274,21 @@ TEST_SUITE("container_adaptors") {
 
 TEST_SUITE("container_stack") {
     using ::pltxt2htm_test::adaptors::IntStack;
+
+    TEST_CASE("vector-append-preserves-iterator-reference-category") {
+        using Value = ::pltxt2htm_test::MoveMarkedValue;
+        ::pltxt2htm::container::Stack<Value, ::pltxt2htm::container::Vector<Value>> stack{};
+        Value values[]{Value{7}, Value{8}};
+        stack.push_range(::std::move(values));
+        CHECK(values[0].value == 7);
+        CHECK(values[1].value == 8);
+        CHECK(stack.top().value == 8);
+        stack.push_range(
+            ::std::ranges::subrange{::std::make_move_iterator(values), ::std::make_move_iterator(values + 2)});
+        CHECK(values[0].value == -1);
+        CHECK(values[1].value == -1);
+        CHECK(stack.top().value == 8);
+    }
 
     TEST_CASE("lifo-order-matches-standard-stack-across-blocks") {
         IntStack actual{};

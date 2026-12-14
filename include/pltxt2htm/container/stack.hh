@@ -137,11 +137,21 @@ public:
 
     /// @pre The source range must not reference elements in this stack.
     template<::std::ranges::input_range Range>
+    constexpr void push_range(this Stack& self, Range&& range) noexcept(noexcept(self.c.append_range(range)))
+        requires requires { self.c.append_range(range); }
+    {
+        // Let the iterator determine whether elements move, even for an rvalue range.
+        self.c.append_range(range);
+    }
+
+    template<::std::ranges::input_range Range>
     constexpr void push_range(this Stack& self, Range&& range) noexcept(
         ::pltxt2htm::details::nothrow_range_access<Range> &&
         ::pltxt2htm::details::nothrow_input_range<::std::ranges::iterator_t<Range>, ::std::ranges::sentinel_t<Range>> &&
         noexcept(self.c.push_back(::std::declval<::std::ranges::range_reference_t<Range>>())))
-        requires requires { self.c.push_back(::std::declval<::std::ranges::range_reference_t<Range>>()); }
+        requires (
+            !requires { self.c.append_range(range); } &&
+            requires { self.c.push_back(::std::declval<::std::ranges::range_reference_t<Range>>()); })
     {
         auto first = ::std::ranges::begin(range);
         auto last = ::std::ranges::end(range);
