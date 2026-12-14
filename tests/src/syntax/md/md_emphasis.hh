@@ -1,6 +1,6 @@
 #pragma once
 
-#include "doctest_config.hh"
+#include <doctest_config.hh>
 
 TEST_SUITE("md_emphasis") {
     TEST_CASE("basic-italic") {

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "doctest_config.hh"
+#include <doctest_config.hh>
 
 TEST_SUITE("md_atx_header") {
     TEST_CASE("after-newline") {
@@ -133,6 +133,30 @@ TEST_SUITE("md_atx_header") {
         auto plunity_richtext = ::pltxt2htm_test::pltxt2plunity_introduction(pltext);
         auto const& plunity_richtext_answer = u8"<size=38><b>test</b></size>\n<size=38><b>more</b></size>\n";
         CHECK(plunity_richtext == plunity_richtext_answer);
+    }
+
+    TEST_CASE("two-headings-leading-newline") {
+        auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(u8"\n# t\n# t");
+        auto const& answer = u8"<br><h1>t</h1><h1>t</h1>";
+        CHECK(html == answer);
+    }
+
+    TEST_CASE("br-then-two-headings") {
+        auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(u8"<br># t\n# t");
+        auto const& answer = u8"<br><h1>t</h1><h1>t</h1>";
+        CHECK(html == answer);
+    }
+
+    TEST_CASE("three-headings") {
+        auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(u8"\n# t\n# t\n# t");
+        auto const& answer = u8"<br><h1>t</h1><h1>t</h1><h1>t</h1>";
+        CHECK(html == answer);
+    }
+
+    TEST_CASE("hash-as-content-headings") {
+        auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(u8"\n#  #\n# #\n # #");
+        auto const& answer = u8"<br><h1>#</h1><h1>#</h1><h1>#</h1>";
+        CHECK(html == answer);
     }
 
     TEST_CASE("empty-heading") {

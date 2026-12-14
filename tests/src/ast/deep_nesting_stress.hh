@@ -1,6 +1,6 @@
 #pragma once
 
-#include "doctest_config.hh"
+#include <doctest_config.hh>
 
 TEST_SUITE("deep_nesting_stress") {
     TEST_CASE("deeply nested color tags") {

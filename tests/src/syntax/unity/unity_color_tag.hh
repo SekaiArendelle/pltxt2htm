@@ -1,6 +1,6 @@
 #pragma once
 
-#include "doctest_config.hh"
+#include <doctest_config.hh>
 
 TEST_SUITE("unity_color_tag") {
     TEST_CASE("case-insensitive-tag") {
@@ -37,6 +37,24 @@ TEST_SUITE("unity_color_tag") {
         CHECK(html == answer);
     }
 
+    TEST_CASE("nested-same-color-text") {
+        auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(u8"<color=red>text<Color=red>text</color></color>");
+        auto const& answer = u8"<span style=\"color:red;\">texttext</span>";
+        CHECK(html == answer);
+    }
+
+    TEST_CASE("nested-same-color-split") {
+        auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(u8"<color=red>t<Color=red>ex</color>t</color>");
+        auto const& answer = u8"<span style=\"color:red;\">text</span>";
+        CHECK(html == answer);
+    }
+
+    TEST_CASE("different-color-nested") {
+        auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(u8"<color=red>text<Color=#66ccff>text</color></color>");
+        auto const& answer = u8"<span style=\"color:red;\">text<span style=\"color:#66ccff;\">text</span></span>";
+        CHECK(html == answer);
+    }
+
     TEST_CASE("unclosed-no-content") {
         auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(u8"test<Color=#66CcFf>");
         auto const& answer = u8"test";
@@ -53,24 +71,6 @@ TEST_SUITE("unity_color_tag") {
         // test invalid tag
         auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(u8"test<Color=#66CcFf  $");
         auto const& answer = u8"test&lt;Color=#66CcFf&nbsp;&nbsp;$";
-        CHECK(html == answer);
-    }
-
-    TEST_CASE("nested-same-color-text") {
-        auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(u8"<color=red>text<Color=red>text</color></color>");
-        auto const& answer = u8"<span style=\"color:red;\">texttext</span>";
-        CHECK(html == answer);
-    }
-
-    TEST_CASE("nested-same-color-split") {
-        auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(u8"<color=red>t<Color=red>ex</color>t</color>");
-        auto const& answer = u8"<span style=\"color:red;\">text</span>";
-        CHECK(html == answer);
-    }
-
-    TEST_CASE("different-color-nested") {
-        auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(u8"<color=red>text<Color=#66ccff>text</color></color>");
-        auto const& answer = u8"<span style=\"color:red;\">text<span style=\"color:#66ccff;\">text</span></span>";
         CHECK(html == answer);
     }
 

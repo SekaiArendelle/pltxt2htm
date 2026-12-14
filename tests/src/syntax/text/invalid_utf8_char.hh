@@ -1,7 +1,7 @@
 #pragma once
 
 #include <pltxt2htm/container/array.hh>
-#include "doctest_config.hh"
+#include <doctest_config.hh>
 
 TEST_SUITE("invalid_utf8_char") {
     TEST_CASE("ascii-passthrough") {

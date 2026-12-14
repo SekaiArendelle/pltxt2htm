@@ -11,7 +11,7 @@
 
 #include <pltxt2htm/container/vector.hh>
 
-#include "doctest_config.hh"
+#include <doctest_config.hh>
 #include "details/concepts.hh"
 #include "details/structs.hh"
 
@@ -102,53 +102,6 @@ public:
 
 using TrackingAllocator = ::fast_io::generic_allocator_adapter<TrackingRawAllocator>;
 using TrackingIntVector = ::pltxt2htm::container::Vector<int, TrackingAllocator>;
-
-class ConstructionTrace {
-    int payload{};
-    int construction_kind{};
-
-public:
-    constexpr explicit ConstructionTrace(int payload_) noexcept
-        : payload{payload_},
-          construction_kind{1} {
-    }
-
-    constexpr ConstructionTrace(ConstructionTrace const& other) noexcept
-        : payload{other.payload},
-          construction_kind{2} {
-    }
-
-    constexpr ConstructionTrace(ConstructionTrace&& other) noexcept
-        : payload{::std::exchange(other.payload, -1)},
-          construction_kind{3} {
-    }
-
-    constexpr auto operator=(this ConstructionTrace& self, ConstructionTrace const& other) noexcept
-        -> ConstructionTrace& {
-        self.payload = other.payload;
-        self.construction_kind = 2;
-        return self;
-    }
-
-    constexpr auto operator=(this ConstructionTrace& self, ConstructionTrace&& other) noexcept -> ConstructionTrace& {
-        self.payload = ::std::exchange(other.payload, -1);
-        self.construction_kind = 3;
-        return self;
-    }
-
-    [[nodiscard]]
-    constexpr auto get_payload(this ConstructionTrace const& self) noexcept -> int {
-        return self.payload;
-    }
-
-    [[nodiscard]]
-    constexpr auto get_construction_kind(this ConstructionTrace const& self) noexcept -> int {
-        return self.construction_kind;
-    }
-
-    [[nodiscard]]
-    friend constexpr auto operator==(ConstructionTrace const&, ConstructionTrace const&) noexcept -> bool = default;
-};
 
 class SinglePassIntRange {
 public:
@@ -352,48 +305,6 @@ public:
     }
 };
 
-struct ThrowingMove {
-    ThrowingMove() noexcept = default;
-    ThrowingMove(ThrowingMove&&);
-};
-
-struct ThrowingBoolean {
-    explicit operator bool() const;
-};
-
-struct ThrowingBooleanEquality {
-    friend constexpr auto operator==(ThrowingBooleanEquality const&, ThrowingBooleanEquality const&) noexcept
-        -> ThrowingBoolean {
-        return {};
-    }
-};
-
-struct ThrowingConstruction {
-    ThrowingConstruction() noexcept = default;
-    explicit ThrowingConstruction(int);
-    ThrowingConstruction(ThrowingConstruction&&) noexcept = default;
-};
-
-struct ThrowingMoveAssignment {
-    ThrowingMoveAssignment() noexcept = default;
-    ThrowingMoveAssignment(ThrowingMoveAssignment&&) noexcept = default;
-    auto operator=(ThrowingMoveAssignment&&) -> ThrowingMoveAssignment&;
-};
-
-struct NoDefaultVectorElement {
-    explicit NoDefaultVectorElement(int) noexcept {
-    }
-
-    NoDefaultVectorElement(NoDefaultVectorElement const&) noexcept = default;
-    NoDefaultVectorElement(NoDefaultVectorElement&&) noexcept = default;
-};
-
-struct ThrowingMoveCopyable {
-    ThrowingMoveCopyable() noexcept = default;
-    ThrowingMoveCopyable(ThrowingMoveCopyable const&) noexcept = default;
-    ThrowingMoveCopyable(ThrowingMoveCopyable&&);
-};
-
 template<typename T>
 concept ReservableVectorElement = requires(::pltxt2htm::container::Vector<T>& values) { values.reserve(1); };
 
@@ -446,25 +357,25 @@ static_assert(!::std::ranges::forward_range<SinglePassIntRange>);
 static_assert(::std::ranges::forward_range<CvSensitiveForwardRange>);
 static_assert(::std::ranges::forward_range<NonConstexprSizedForwardRange>);
 static_assert(::std::ranges::sized_range<NonConstexprSizedForwardRange>);
-static_assert(!ReservableVectorElement<ThrowingMove>);
-static_assert(!IntEmplaceableVectorElement<ThrowingConstruction>);
+static_assert(!ReservableVectorElement<::pltxt2htm_test::ThrowingMove>);
+static_assert(!IntEmplaceableVectorElement<::pltxt2htm_test::ThrowingConstruction>);
 static_assert(!CopyPushableVectorElement<::pltxt2htm_test::ThrowingCopy>);
-static_assert(!ErasableVectorElement<ThrowingMoveAssignment>);
-static_assert(!ResizableVectorElement<ThrowingMove>);
+static_assert(!ErasableVectorElement<::pltxt2htm_test::ThrowingMoveAssignment>);
+static_assert(!ResizableVectorElement<::pltxt2htm_test::ThrowingMove>);
 static_assert(ResizableVectorElement<::pltxt2htm_test::ThrowingCopy>);
-static_assert(!ResizableVectorElement<NoDefaultVectorElement>);
+static_assert(!ResizableVectorElement<::pltxt2htm_test::NonDefaultConstructibleValue>);
 static_assert(FillResizableVectorElement<int>);
-static_assert(FillResizableVectorElement<NoDefaultVectorElement>);
+static_assert(FillResizableVectorElement<::pltxt2htm_test::NonDefaultConstructibleValue>);
 static_assert(!FillResizableVectorElement<::pltxt2htm_test::ThrowingCopy>);
-static_assert(!FillResizableVectorElement<ThrowingMoveCopyable>);
-static_assert(FillAssignableVectorElement<NoDefaultVectorElement>);
-static_assert(FillAssignableVectorElement<ThrowingMoveCopyable>);
+static_assert(!FillResizableVectorElement<::pltxt2htm_test::ThrowingMoveCopyable>);
+static_assert(FillAssignableVectorElement<::pltxt2htm_test::NonDefaultConstructibleValue>);
+static_assert(FillAssignableVectorElement<::pltxt2htm_test::ThrowingMoveCopyable>);
 static_assert(!FillAssignableVectorElement<::pltxt2htm_test::ThrowingCopy>);
-static_assert(RangeAssignableVectorElement<NoDefaultVectorElement>);
-static_assert(!RangeAssignableVectorElement<ThrowingMoveCopyable>);
+static_assert(RangeAssignableVectorElement<::pltxt2htm_test::NonDefaultConstructibleValue>);
+static_assert(!RangeAssignableVectorElement<::pltxt2htm_test::ThrowingMoveCopyable>);
 static_assert(!RangeAssignableVectorElement<::pltxt2htm_test::ThrowingCopy>);
 static_assert(!EqualityComparableVectorElement<::pltxt2htm_test::ThrowingEquality>);
-static_assert(!EqualityComparableVectorElement<ThrowingBooleanEquality>);
+static_assert(!EqualityComparableVectorElement<::pltxt2htm_test::ExplicitThrowingBooleanEquality>);
 static_assert(!AppendableIntRange<ThrowingIncrementRange&>);
 static_assert(!AppendableRange<IntVector, ::pltxt2htm_test::ThrowingBeginRange>);
 static_assert(!AppendableRange<IntVector, ::pltxt2htm_test::ThrowingEndRange>);
@@ -517,6 +428,9 @@ static_assert(requires(IntVector const& global_values, TrackingIntVector const& 
 });
 
 TEST_SUITE("container_vector") {
+    using ::pltxt2htm_test::ConstructionTrace;
+    using ::pltxt2htm_test::NonDefaultConstructibleValue;
+
     consteval auto test_constexpr_vector() -> bool {
         IntVector values{};
         if (!values.is_empty() || values.size() != 0 || values.capacity() != 0 || values.data() != nullptr) {
@@ -755,10 +669,10 @@ TEST_SUITE("container_vector") {
     }
 
     TEST_CASE("copy-assignment-copy-constructible-only-element") {
-        ::pltxt2htm::container::Vector<NoDefaultVectorElement> source{};
+        ::pltxt2htm::container::Vector<NonDefaultConstructibleValue> source{};
         source.emplace_back(1);
         source.emplace_back(2);
-        ::pltxt2htm::container::Vector<NoDefaultVectorElement> destination{};
+        ::pltxt2htm::container::Vector<NonDefaultConstructibleValue> destination{};
         destination.emplace_back(3);
         destination = source;
         CHECK(destination.size() == 2);
@@ -818,8 +732,8 @@ TEST_SUITE("container_vector") {
     }
 
     TEST_CASE("assign-copy-constructible-only-element") {
-        ::pltxt2htm::container::Vector<NoDefaultVectorElement> values{};
-        values.assign(3, NoDefaultVectorElement{1});
+        ::pltxt2htm::container::Vector<NonDefaultConstructibleValue> values{};
+        values.assign(3, NonDefaultConstructibleValue{1});
         CHECK(values.size() == 3);
     }
 

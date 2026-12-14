@@ -1,13 +1,9 @@
 ## Run tests
 
-From the repository root:
-
 ```sh
-pixi run -e clang test-clang
-pixi run -e gcc test-gcc
+pixi run -e clang run-tests
+pixi run -e gcc run-tests
 ```
-
-The `gcc` environment is available on Linux and Windows only; on macOS, use the `clang` environment.
 
 Windows symbol declarations and MSVC linker aliases are generated with Clang's
 MSVC targets. After changing their manifest, regenerate and verify them with the
@@ -16,14 +12,30 @@ MSVC targets. After changing their manifest, regenerate and verify them with the
 The C++ standard defaults to `AUTO`: GCC 16 or newer uses C++26 so the tests
 exercise supported C++26 code paths, while other compilers use C++23. Override
 it with `-DCMAKE_CXX_STANDARD=23` or `-DCMAKE_CXX_STANDARD=26`.
+The node-layout reflection check also requires the standard library's `<meta>`
+header; it is skipped with conda-forge's macOS GCC, which uses libc++.
+
+## Test case includes
+
+Test support components live under `support/` and publish their headers through
+their CMake targets: `<doctest_config.hh>` for doctest cases and `<precompile.hh>`
+for tests that use the shared helpers without doctest. The locally maintained
+doctest copy lives in `support/doctest/`; shared precompile helpers live in
+`support/precompile/`. All test headers use ordinary, non-`SYSTEM` include directories.
+
+Test cases under `src/syntax/*/` and `src/parser/` are assembled into the precompiled
+integration-test runner. Each case header must directly include only
+`<doctest_config.hh>`; common test dependencies belong in
+`support/precompile/include/precompile.hh`, which the configuration header includes.
+Keep focused helper tests outside these case globs, such as under `src/ast/`.
 
 ## enable sanitizer:
 
 With pixi (pass the sanitizer name as a positional task argument):
 
 ```sh
-pixi run -e clang test-clang address
-pixi run -e gcc test-gcc address
+pixi run -e clang run-tests address
+pixi run -e gcc run-tests address
 ```
 
 `undefined` and `memory` are accepted where the compiler supports them.

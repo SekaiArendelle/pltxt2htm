@@ -1,6 +1,6 @@
 #pragma once
 
-#include "doctest_config.hh"
+#include <doctest_config.hh>
 
 TEST_SUITE("unity_link_tag") {
     TEST_CASE("basic-link") {
@@ -142,20 +142,6 @@ TEST_SUITE("unity_link_tag") {
         CHECK(html == answer);
     }
 
-    TEST_CASE("javascript-scheme-rejected") {
-        auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(u8"<link=\"javascript:alert(1)\">x</link>");
-        auto const& answer = u8"&lt;link=&quot;javascript:alert(1)&quot;&gt;x&lt;/link&gt;";
-        CHECK(html == answer);
-    }
-
-    TEST_CASE("quote-injection-rejected") {
-        // The opening tag is recognized but its URL fails validation, so the whole span
-        // becomes literal text (no auto-link inside).
-        auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(u8"<link=\"https://a.com\"onclick=\"alert(1)\">x</link>");
-        auto const& answer = u8"&lt;link=&quot;https://a.com&quot;onclick=&quot;alert(1)&quot;&gt;x&lt;/link&gt;";
-        CHECK(html == answer);
-    }
-
     TEST_CASE("experiment-inside-italic-literal") {
         auto html =
             ::pltxt2htm_test::pltxt2fixedadv_htmld(u8"<link=\"https://main.com\"><i><experiment=a>c</experiment></i></link>");
@@ -170,8 +156,22 @@ TEST_SUITE("unity_link_tag") {
         CHECK(html == answer);
     }
 
+    TEST_CASE("javascript-scheme-rejected") {
+        auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(u8"<link=\"javascript:alert(1)\">x</link>");
+        auto const& answer = u8"&lt;link=&quot;javascript:alert(1)&quot;&gt;x&lt;/link&gt;";
+        CHECK(html == answer);
+    }
+
+    TEST_CASE("quote-injection-rejected") {
+        // The opening tag is recognized but its URL fails validation, so the whole span
+        // becomes literal text (no auto-link inside).
+        auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(u8"<link=\"https://a.com\"onclick=\"alert(1)\">x</link>");
+        auto const& answer = u8"&lt;link=&quot;https://a.com&quot;onclick=&quot;alert(1)&quot;&gt;x&lt;/link&gt;";
+        CHECK(html == answer);
+    }
+
     TEST_CASE("space-after-value-autolink") {
-        // Same as above: rejected at the root, so the URL is auto-linked.
+        // Rejected at the root, so the URL is auto-linked.
         auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(
             u8"<link=\"https://main.com\" onmouseover=\"alert('XSS')\">content</link>");
         auto const& answer =

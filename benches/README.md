@@ -6,8 +6,6 @@ Google Benchmark is fetched and built automatically by CMake via `FetchContent` 
 
 ## Build
 
-From the repository root:
-
 ```sh
 pixi run -e clang build-benches
 ```

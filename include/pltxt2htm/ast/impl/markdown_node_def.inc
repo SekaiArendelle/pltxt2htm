@@ -199,7 +199,6 @@ constexpr ::pltxt2htm::MdImage::MdImage(::pltxt2htm::PlainText&& alt_, ::pltxt2h
       url(::std::move(url_)) {
 }
 
-constexpr ::pltxt2htm::MdImage::MdImage(::pltxt2htm::MdImage const&) noexcept = default;
 constexpr ::pltxt2htm::MdImage::MdImage(::pltxt2htm::MdImage&&) noexcept = default;
 constexpr auto ::pltxt2htm::MdImage::operator=(this MdImage & self, ::pltxt2htm::MdImage&&) noexcept
     -> ::pltxt2htm::MdImage& = default;

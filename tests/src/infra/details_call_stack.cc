@@ -3,7 +3,7 @@
 
 #include <pltxt2htm/details/call_stack.hh>
 
-#include "precompile.hh"
+#include <precompile.hh>
 
 using IntCallStack = ::pltxt2htm::details::CallStack<int>;
 

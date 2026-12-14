@@ -1,6 +1,6 @@
 #pragma once
 
-#include "doctest_config.hh"
+#include <doctest_config.hh>
 
 TEST_SUITE("html_ol_and_li_tag") {
     TEST_CASE("valid-two-item-list") {
