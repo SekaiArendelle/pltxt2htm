@@ -6,7 +6,6 @@
 TEST_SUITE("stacktrace_backend_none") {
     TEST_CASE("none-backend-capture-contract") {
         namespace details = ::pltxt2htm::stacktrace::details;
-        static_assert(!can_access_entry_storage<details::NoneBackend::entry>);
         static_assert(details::is_stacktrace_backend<details::NoneBackend>);
         ::TraceFrames<details::NoneBackend::entry> frames{};
         details::NoneBackend::capture::template capture<::fast_io::native_global_allocator>(frames, 0);

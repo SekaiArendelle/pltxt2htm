@@ -1,11 +1,6 @@
 /**
  * @file stacktrace_entry.hh
- * @brief StdStacktraceEntry wrapped around the C++23 std::stacktrace_entry
- *        fallback.
- * @details Resolution redistributes description(), source_file() and
- *          source_line() of the standard entry into a ResolvedFrame; demangling
- *          mirrors the resolver backends for standard libraries that report
- *          mangled names as the description.
+ * @brief Wrap a C++23 std::stacktrace_entry and resolve it into a ResolvedFrame.
  */
 
 #pragma once

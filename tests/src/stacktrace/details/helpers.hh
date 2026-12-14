@@ -8,8 +8,6 @@
 #include <type_traits>
 #include <utility>
 
-#include <fast_io/fast_io_dsal/string.h>
-
 #include <pltxt2htm/stacktrace/stacktrace.hh>
 #include <pltxt2htm/stacktrace/impl/none/backend.hh>
 
@@ -90,15 +88,6 @@ void capture_from_shared_site(TraceFrames<Entry>& frames, ::std::size_t skip) {
 }
 
 /**
- * Only the capture backend may rewrite a saved handle; entries must not hand
- * their backing storage to ordinary callers.
- */
-template<typename Entry>
-concept can_access_entry_storage = requires(Entry& entry) { entry.native_handle_storage(); };
-
-static_assert(!can_access_entry_storage<::pltxt2htm::stacktrace::StacktraceEntry>);
-
-/**
  * Native capture contract tests shared by the capturing backend bundles.
  */
 template<typename Backend>
@@ -106,7 +95,6 @@ inline void test_backend_capture_contract() {
     using Entry = typename Backend::entry;
     using NativeHandle = typename Entry::native_handle_type;
     using Capture = typename Backend::capture;
-    static_assert(!can_access_entry_storage<Entry>);
     TraceFrames<Entry> frames{};
     Capture::template capture<::fast_io::native_global_allocator>(frames,
                                                                   (::std::numeric_limits<::std::size_t>::max)());

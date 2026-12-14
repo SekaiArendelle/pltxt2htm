@@ -4,7 +4,6 @@
 
 #include <pltxt2htm/stacktrace/impl/demangle.hh>
 #include <pltxt2htm/stacktrace/impl/std/backend.hh>
-#include <pltxt2htm/container/impl/cstring_view_def.inc>
 
 #include <doctest_config.hh>
 #include "details/helpers.hh"
@@ -243,17 +242,12 @@ TEST_SUITE("stacktrace_front") {
 
 #if defined(__GXX_ABI_VERSION) && !defined(_MSC_VER) && __has_include(<cxxabi.h>)
     TEST_CASE("demangle-external-names-only") {
+        CHECK(::pltxt2htm::details::demangle_symbol_name("") == nullptr);
         CHECK(::pltxt2htm::details::demangle_symbol_name("i") == nullptr);
+        CHECK(::pltxt2htm::details::demangle_symbol_name("_") == nullptr);
+        CHECK(::pltxt2htm::details::demangle_symbol_name("_Z") == nullptr);
+        CHECK(::pltxt2htm::details::demangle_symbol_name("Z10deep_tracei") == nullptr);
         auto* const demangled = ::pltxt2htm::details::demangle_symbol_name("_Z10deep_tracei");
-        REQUIRE(demangled != nullptr);
-        CHECK(::std::string_view{demangled} == "deep_trace(int)");
-        ::std::free(demangled);
-    }
-
-    TEST_CASE("demangle-retry-on-package-stripped-underscore") {
-        // Symbol producers that strip the leading underscore are retried with
-        // it: the demangler must turn the plain spelling into readable text.
-        auto* const demangled = ::pltxt2htm::details::demangle_symbol_name("Z10deep_tracei");
         REQUIRE(demangled != nullptr);
         CHECK(::std::string_view{demangled} == "deep_trace(int)");
         ::std::free(demangled);

@@ -16,9 +16,6 @@ namespace pltxt2htm::stacktrace::details {
 
 /**
  * @brief A saved native address.
- * @details resolved() looks the saved address up without recapturing - a full
- *          lookup per call, so resolve once and reuse the frame. The text
- *          fields are independently owned `container::String`s.
  * @note Standard-layout wrapper around a single native address. This is the
  *       no-resolver fallback: NoneBackend in impl/none/backend.hh pairs it with
  *       the no-op capture backend, the front-end aliases it when no
@@ -70,16 +67,10 @@ public:
     }
 
     /**
-     * @brief Resolve the saved address into owned text and source location.
-     * @return The resolved frame; the address is retained on lookup failure.
-     * @details Null addresses resolve to an empty frame; without a resolver
-     *          only the address is kept.
+     * @brief Return the saved address without symbol or source information.
      */
     [[nodiscard]]
-    auto resolved(this NoneStacktraceEntry const& self) noexcept -> ResolvedFrame {
-        if (self.address == 0) {
-            return {};
-        }
+    constexpr auto resolved(this NoneStacktraceEntry const& self) noexcept -> ResolvedFrame {
         return {.address = self.address};
     }
 
