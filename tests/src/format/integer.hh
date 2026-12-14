@@ -1,12 +1,5 @@
 #pragma once
 
-// Windows headers may define min/max as function-like macros, which would break
-// std::numeric_limits<...>::max() in the assertions below.
-#pragma push_macro("min")
-#pragma push_macro("max")
-#undef min
-#undef max
-
 #include <concepts>
 #include <cstddef>
 #include <cstdint>
@@ -17,6 +10,8 @@
 
 #include "doctest_config.hh"
 #include "format/details/support.hh"
+
+#include <pltxt2htm/details/macros/push_macro_hygiene.hh>
 
 namespace pltxt2htm_test::format_integer_details {
 
@@ -166,5 +161,4 @@ TEST_SUITE("format_integer") {
     }
 }
 
-#pragma pop_macro("max")
-#pragma pop_macro("min")
+#include <pltxt2htm/details/macros/pop_macro_hygiene.hh>

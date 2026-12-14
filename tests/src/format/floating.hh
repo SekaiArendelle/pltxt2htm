@@ -13,6 +13,8 @@
 #include "doctest_config.hh"
 #include "format/details/support.hh"
 
+#include <pltxt2htm/details/macros/push_macro_hygiene.hh>
+
 namespace pltxt2htm_test::format_floating_details {
 
 /**
@@ -254,3 +256,5 @@ TEST_SUITE("format_floating") {
         CHECK(checked > 0);
     }
 }
+
+#include <pltxt2htm/details/macros/pop_macro_hygiene.hh>

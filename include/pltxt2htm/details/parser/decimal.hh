@@ -17,11 +17,7 @@
 #include "../ascii.hh"
 #include "../../numeric/bit.hh"
 #include "../macros/push_contracts.hh"
-
-#pragma push_macro("min")
-#pragma push_macro("max")
-#undef min
-#undef max
+#include "../macros/push_macro_hygiene.hh"
 
 namespace pltxt2htm::details {
 
@@ -263,7 +259,5 @@ constexpr auto try_parse_double_decimal_value(::pltxt2htm::container::U8StringVi
 
 } // namespace pltxt2htm::details
 
-#pragma pop_macro("max")
-#pragma pop_macro("min")
-
+#include "../macros/pop_macro_hygiene.hh"
 #include "../macros/pop_contracts.hh"
