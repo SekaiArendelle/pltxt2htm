@@ -67,18 +67,6 @@ public:
         : c(::std::move(first), ::std::move(last)) {
     }
 
-    template<::std::ranges::input_range Range>
-        requires (::std::is_default_constructible_v<container_type> &&
-                  requires(container_type& container) {
-                      container.push_back(::std::declval<::std::ranges::range_reference_t<Range>>());
-                  })
-    constexpr Queue(::std::from_range_t,
-                    Range&& range) noexcept(::std::is_nothrow_default_constructible_v<container_type> &&
-                                            noexcept(::std::declval<Queue&>().push_range(::std::forward<Range>(range))))
-        : c{} {
-        this->push_range(::std::forward<Range>(range));
-    }
-
     constexpr Queue(Queue const&) = default;
     constexpr Queue(Queue&&) = default;
     constexpr ~Queue() = default;
@@ -205,9 +193,6 @@ Queue(Container) -> Queue<typename Container::value_type, Container>;
 
 template<::std::input_iterator InputIterator, ::std::sentinel_for<InputIterator> Sentinel>
 Queue(InputIterator, Sentinel) -> Queue<::std::iter_value_t<InputIterator>>;
-
-template<::std::ranges::input_range Range>
-Queue(::std::from_range_t, Range&&) -> Queue<::std::ranges::range_value_t<Range>>;
 
 template<typename T, typename Container>
 constexpr void swap(Queue<T, Container>& left, Queue<T, Container>& right) noexcept(noexcept(left.swap(right)))

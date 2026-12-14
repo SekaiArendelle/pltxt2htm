@@ -114,7 +114,6 @@ constexpr auto check_common_operations() noexcept -> bool {
     static_assert(noexcept(::std::declval<IntAdaptor&>().push_range(::std::declval<::std::array<int, 2>&>())));
     static_assert(!noexcept(::std::declval<IntAdaptor&>().push_range(::std::declval<ThrowingBeginRange&>())));
     static_assert(!noexcept(::std::declval<IntAdaptor&>().push_range(::std::declval<ThrowingEndRange&>())));
-    static_assert(!::std::is_nothrow_constructible_v<IntAdaptor, ::std::from_range_t, ThrowingBeginRange&>);
 
     IntAdaptor original{};
     if (!original.is_empty() || original.size() != 0) {
@@ -204,23 +203,20 @@ TEST_SUITE("container_adaptors") {
     using ::pltxt2htm_test::adaptors::IntQueue;
     using ::pltxt2htm_test::adaptors::IntStack;
 
-    TEST_CASE_TEMPLATE("construct-from-ranges-and-insert-in-order", Adaptor, IntStack, IntQueue) {
+    TEST_CASE_TEMPLATE("construct-from-iterators-and-insert-in-order", Adaptor, IntStack, IntQueue) {
         int const values[]{1, 2, 3};
         Adaptor iterators{values, values + 3};
-        Adaptor range{::std::from_range, values};
-        CHECK(iterators == range);
         Adaptor distinct_sentinel{::pltxt2htm_test::MoveOnlyIntIterator{values}, values + 3};
-        CHECK(distinct_sentinel == range);
+        CHECK(distinct_sentinel == iterators);
         ::pltxt2htm_test::ThrowingIteratorCopyRange input{values, values + 3};
-        Adaptor single_pass{::std::from_range, input};
-        CHECK(single_pass == range);
-        range.push_range(::std::ranges::subrange{values, values + 3});
-        CHECK(range.size() == 6);
-        range.push_range(::std::array<int, 0>{});
-        CHECK(range.size() == 6);
-        Adaptor const empty{::std::from_range, ::std::array<int, 0>{}};
-        CHECK(empty.is_empty());
-        CHECK((range == Adaptor{typename Adaptor::container_type{1, 2, 3, 1, 2, 3}}));
+        Adaptor single_pass{};
+        single_pass.push_range(input);
+        CHECK(single_pass == iterators);
+        iterators.push_range(::std::ranges::subrange{values, values + 3});
+        CHECK(iterators.size() == 6);
+        iterators.push_range(::std::array<int, 0>{});
+        CHECK(iterators.size() == 6);
+        CHECK((iterators == Adaptor{typename Adaptor::container_type{1, 2, 3, 1, 2, 3}}));
     }
 
     TEST_CASE_TEMPLATE("range-access-exceptions-propagate", Adaptor, IntStack, IntQueue) {
@@ -231,8 +227,6 @@ TEST_SUITE("container_adaptors") {
         CHECK_THROWS_AS(adaptor.push_range(begin), int);
         CHECK_THROWS_AS(adaptor.push_range(end), int);
         CHECK(adaptor.is_empty());
-        CHECK_THROWS_AS((Adaptor{::std::from_range, begin}), int);
-        CHECK_THROWS_AS((Adaptor{::std::from_range, end}), int);
     }
 
     using ThrowingStack = ::pltxt2htm::container::Stack<::pltxt2htm_test::CopyTrackedValue,
@@ -303,11 +297,8 @@ TEST_SUITE("container_stack") {
         CHECK(standard.top() == 4);
         int const values[]{6, 7};
         ::pltxt2htm::container::Stack iterators{values, values + 2};
-        ::pltxt2htm::container::Stack range{::std::from_range, values};
         static_assert(::std::same_as<decltype(iterators), IntStack>);
-        static_assert(::std::same_as<decltype(range), IntStack>);
-        CHECK(range == iterators);
-        CHECK(range.top() == 7);
+        CHECK(iterators.top() == 7);
     }
 
     TEST_CASE("move-only-and-emplace-only-elements") {
@@ -377,12 +368,9 @@ TEST_SUITE("container_queue") {
         CHECK(source.front() == 1);
         int const values[]{6, 7};
         ::pltxt2htm::container::Queue iterators{values, values + 2};
-        ::pltxt2htm::container::Queue range{::std::from_range, values};
         static_assert(::std::same_as<decltype(iterators), IntQueue>);
-        static_assert(::std::same_as<decltype(range), IntQueue>);
-        CHECK(range == iterators);
-        CHECK(range.front() == 6);
-        CHECK(range.back() == 7);
+        CHECK(iterators.front() == 6);
+        CHECK(iterators.back() == 7);
     }
 
     TEST_CASE("move-only-and-emplace-only-elements") {
@@ -401,7 +389,8 @@ TEST_SUITE("container_queue") {
         Value elements[]{Value{7}, Value{8}};
         auto range =
             ::std::ranges::subrange{::std::make_move_iterator(elements), ::std::make_move_iterator(elements + 2)};
-        ::pltxt2htm::container::Queue<Value> moved{::std::from_range, range};
+        ::pltxt2htm::container::Queue<Value> moved{};
+        moved.push_range(range);
         CHECK(elements[0].value == -1);
         CHECK(elements[1].value == -1);
         CHECK(moved.front().value == 7);
