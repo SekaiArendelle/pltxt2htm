@@ -1,7 +1,5 @@
 #pragma once
 
-#include <cstdlib>
-
 #include <pltxt2htm/stacktrace/impl/demangle.hh>
 #include <pltxt2htm/stacktrace/impl/std/backend.hh>
 
@@ -240,17 +238,17 @@ TEST_SUITE("stacktrace_front") {
 #endif
     }
 
-#if defined(__GXX_ABI_VERSION) && !defined(_MSC_VER) && __has_include(<cxxabi.h>)
     TEST_CASE("demangle-external-names-only") {
-        CHECK(::pltxt2htm::details::demangle_symbol_name("") == nullptr);
-        CHECK(::pltxt2htm::details::demangle_symbol_name("i") == nullptr);
-        CHECK(::pltxt2htm::details::demangle_symbol_name("_") == nullptr);
-        CHECK(::pltxt2htm::details::demangle_symbol_name("_Z") == nullptr);
-        CHECK(::pltxt2htm::details::demangle_symbol_name("Z10deep_tracei") == nullptr);
-        auto* const demangled = ::pltxt2htm::details::demangle_symbol_name("_Z10deep_tracei");
-        REQUIRE(demangled != nullptr);
-        CHECK(::std::string_view{demangled} == "deep_trace(int)");
-        ::std::free(demangled);
-    }
+        using ::pltxt2htm::details::demangle_symbol_name;
+        CHECK(demangle_symbol_name("").is_empty());
+        CHECK(demangle_symbol_name("i") == "i");
+        CHECK(demangle_symbol_name("_") == "_");
+        CHECK(demangle_symbol_name("_Z") == "_Z");
+        CHECK(demangle_symbol_name("Z10deep_tracei") == "Z10deep_tracei");
+#if defined(__GXX_ABI_VERSION) && !defined(_MSC_VER) && __has_include(<cxxabi.h>)
+        CHECK(demangle_symbol_name("_Z10deep_tracei") == "deep_trace(int)");
+#else
+        CHECK(demangle_symbol_name("_Z10deep_tracei") == "_Z10deep_tracei");
 #endif
+    }
 }

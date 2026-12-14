@@ -8,10 +8,7 @@
 #include <compare>
 #include <cstddef>
 #include <cstdint>
-#include <cstdlib>
 #include <stacktrace>
-
-#include <fast_io/fast_io_core.h>
 
 #include "../resolved_frame.hh"
 #include "../demangle.hh"
@@ -79,14 +76,7 @@ public:
             return {};
         }
         ResolvedFrame frame{.address = reinterpret_cast<::std::uintptr_t>(self.entry.native_handle())};
-        auto const description = self.entry.description();
-        if (auto* const demangled = ::pltxt2htm::details::demangle_symbol_name(description.c_str())) {
-            frame.description.assign(demangled, demangled + ::fast_io::cstr_len(demangled));
-            ::std::free(demangled);
-        }
-        else {
-            frame.description.assign(description.data(), description.data() + description.size());
-        }
+        frame.description = ::pltxt2htm::details::demangle_symbol_name(self.entry.description().c_str());
         auto const file = self.entry.source_file();
         frame.source_file.assign(file.data(), file.data() + file.size());
         frame.source_line = static_cast<::std::size_t>(self.entry.source_line());
