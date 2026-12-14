@@ -1,14 +1,8 @@
 cmake_minimum_required(VERSION 3.25)
-project(pltxt2htm-tests LANGUAGES CXX VERSION 0.27.0)
+project(pltxt2htm-tests LANGUAGES CXX VERSION 0.28.0)
 include("${CMAKE_CURRENT_SOURCE_DIR}/../cmake/pltxt2htm_contract_mode.cmake")
 
 enable_testing()
-
-# Use the locally maintained doctest copy without network access.
-add_library(pltxt2htm_doctest INTERFACE)
-add_library(doctest::doctest ALIAS pltxt2htm_doctest)
-target_include_directories(pltxt2htm_doctest INTERFACE
-    "${CMAKE_CURRENT_SOURCE_DIR}/include")
 
 if(NOT DEFINED CMAKE_CXX_STANDARD)
     if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU" AND CMAKE_CXX_COMPILER_VERSION VERSION_GREATER_EQUAL 16)
@@ -36,10 +30,9 @@ option(PLTXT2HTM_ENABLE_COVERAGE "Enable code coverage" OFF)
 set(PLTXT2HTM_SANITIZER "" CACHE STRING "Sanitizer: address, undefined, memory")
 
 add_library(pltxt2htm_base INTERFACE)
-# Shared test support headers use the same include root as the local doctest copy.
+# Shared test components use the project's public headers.
 target_include_directories(pltxt2htm_base INTERFACE
-    "${CMAKE_CURRENT_SOURCE_DIR}/../include"
-    "${CMAKE_CURRENT_SOURCE_DIR}/include")
+    "${CMAKE_CURRENT_SOURCE_DIR}/../include")
 pltxt2htm_apply_contract_mode(pltxt2htm_base INTERFACE ENFORCE)
 
 if(WIN32)
@@ -103,14 +96,7 @@ if(CMAKE_CXX_STANDARD STREQUAL "26"
     target_compile_options(pltxt2htm_base INTERFACE -freflection)
 endif()
 
-add_library(precompile STATIC precompile.cpp)
-target_link_libraries(precompile PUBLIC pltxt2htm_base)
-if(WIN32)
-    target_link_libraries(precompile PUBLIC ntdll)
-endif()
-if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
-    target_compile_options(precompile PRIVATE -g)
-endif()
+add_subdirectory(support)
 
 # Each .cc under src/ becomes a test executable. Header-only cases are collected below.
 file(GLOB_RECURSE TEST_SOURCES CONFIGURE_DEPENDS LIST_DIRECTORIES FALSE
@@ -162,7 +148,6 @@ set(PLTXT2HTM_DOCTEST_RUNNERS
 foreach(TEST_SOURCE ${TEST_SOURCES})
     get_filename_component(TEST_NAME ${TEST_SOURCE} NAME_WE)
     add_executable(${TEST_NAME} ${TEST_SOURCE})
-    target_link_libraries(${TEST_NAME} PRIVATE precompile doctest::doctest)
     # GNU-ABI Windows toolchains emit no PDB, so export every global symbol and
     # let DbgHelp resolve crash frames through the export table. Limit this to
     # executables: exporting symbols from a shared library changes its ABI.
@@ -174,9 +159,12 @@ foreach(TEST_SOURCE ${TEST_SOURCES})
     endif()
     # The doctest runners consume their generated include lists.
     if(TEST_NAME IN_LIST PLTXT2HTM_DOCTEST_RUNNERS)
+        target_link_libraries(${TEST_NAME} PRIVATE doctest::doctest)
         target_include_directories(${TEST_NAME} PRIVATE
             "${CMAKE_CURRENT_BINARY_DIR}/generated"
             "${CMAKE_CURRENT_SOURCE_DIR}/src")
+    else()
+        target_link_libraries(${TEST_NAME} PRIVATE precompile)
     endif()
     # Tests are built as pltxt2htm itself, so external-only APIs must stay unavailable to them.
     # This runner stands in for downstream users and covers APIs unavailable to internal library code.

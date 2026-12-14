@@ -23,7 +23,7 @@ SCRIPT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 BUILD_DIR = "build-lsp"
 COMPILE_DB = "compile_commands.json"
-DEFAULT_SUBPROJECTS = ["examples", "cmd", "c", "tests"]
+DEFAULT_SUBPROJECTS = ["examples", "cli", "c", "tests"]
 
 
 def find_compiler():

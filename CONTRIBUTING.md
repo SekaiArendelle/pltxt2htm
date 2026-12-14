@@ -21,7 +21,7 @@ Commits follow the shape:
 ```
 
 - **type** — `feat`, `fix`, `refactor`, `perf`, `style`, `docs`, `test`, `build`, `ci`, `chore`, `revert`. Use `chore` when nothing else fits; it is the catch-all.
-- **scope** — optional, names the sub-project or area touched: `include`, `cmd`, `tests`, `py`, `c`, `rust`, `csharp`, `wasm`, `benches`, `fuzzing`, `scripts`, `docsgen`, `ci`.
+- **scope** — optional, names the sub-project or area touched: `include`, `cli`, `tests`, `py`, `c`, `rust`, `csharp`, `wasm`, `benches`, `fuzzing`, `scripts`, `docsgen`, `ci`.
 - **subject** — lowercase, imperative mood, no trailing period, at most 72 columns.
 - **body** — optional, wrapped at 72 columns. Explain *why*; the diff already shows *what*.
 - **footer** — optional. Issue references (`Closes #123`) and attribution trailers.
