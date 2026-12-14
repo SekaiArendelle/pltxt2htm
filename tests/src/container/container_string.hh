@@ -154,6 +154,43 @@ TEST_SUITE("container_string") {
         CHECK(test_assign_growth_and_range());
     }
 
+    constexpr auto test_string_resize() noexcept -> bool {
+        U8String text;
+        text.resize(0);
+        text.resize(3, u8'a');
+        text.resize(3, u8'b');
+        if (text != u8"aaa" || text.c_str()[3] != u8'\0') {
+            return false;
+        }
+        auto const count = text.capacity() + 1;
+        text.resize(count);
+        if (text.size() != count || text[2] != u8'a' || text.c_str()[count] != u8'\0') {
+            return false;
+        }
+        for (::std::size_t index{3}; index < count; ++index) {
+            if (text[index] != u8'\0') {
+                return false;
+            }
+        }
+        auto const capacity = text.capacity();
+        text.resize(1, u8'x');
+        if (text != u8"a" || text.c_str()[1] != u8'\0' || text.capacity() != capacity) {
+            return false;
+        }
+        text.resize(3, u8'b');
+        if (text != u8"abb" || text.c_str()[3] != u8'\0') {
+            return false;
+        }
+        text.resize(0);
+        return text.is_empty() && text.c_str()[0] == u8'\0' && text.capacity() == capacity;
+    }
+
+    static_assert(test_string_resize());
+
+    TEST_CASE("resize") {
+        CHECK(test_string_resize());
+    }
+
     TEST_CASE("empty-string-state") {
         U8String empty_string;
         CHECK(empty_string.data() == ::fast_io::null_terminated_c_str_v<char8_t>);
