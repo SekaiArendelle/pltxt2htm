@@ -190,13 +190,17 @@ pltxt2htm_generate_cases(doctest_container
 pltxt2htm_generate_cases(doctest_numeric
     "${CMAKE_CURRENT_SOURCE_DIR}/src/numeric/*.hh")
 
+pltxt2htm_generate_cases(doctest_stacktrace
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/stacktrace/*.hh")
+
 set(PLTXT2HTM_DOCTEST_RUNNERS
     doctest_precompile_suites
     doctest_ast
     doctest_external_use
     doctest_container
     doctest_numeric_default
-    doctest_numeric_portable)
+    doctest_numeric_portable
+    doctest_stacktrace)
 
 foreach(TEST_SOURCE ${TEST_SOURCES})
     get_filename_component(TEST_NAME ${TEST_SOURCE} NAME_WE)
