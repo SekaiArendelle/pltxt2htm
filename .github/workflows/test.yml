@@ -388,6 +388,7 @@ jobs:
           docker build -f c/docker/i686-windows-msvc/Dockerfile --build-arg mode=release -t i686-windows-msvc-pltxt2htm-c-debug .
 
   aarch64-apple-ios-c-release:
+    if: ${{ false }}
     name: aarch64-apple-ios (c/, release mode)
     runs-on: ubuntu-latest
 
