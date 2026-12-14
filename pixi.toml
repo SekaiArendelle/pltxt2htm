@@ -319,8 +319,8 @@ args = [{ arg = "package", default = "pltxt2htm" }, { arg = "example", default =
 depends-on = ["prepare-tmp"]
 
 [feature.wasm.dependencies]
-emscripten = ">=4,<5"
-nodejs = ">=22,<25"
+emscripten = ">=4"
+nodejs = ">=22"
 
 [feature.wasm.activation.env]
 PLTXT2HTM_EMCMAKE = "$CONDA_PREFIX/bin/emcmake"
