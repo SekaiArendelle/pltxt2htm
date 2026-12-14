@@ -1,6 +1,6 @@
 /**
  * @file precompile.cpp
- * @brief To improve build performance, we precompile the pltxt2htm.cpp file as static library
+ * @brief Shared test support compiled once into a static library.
  */
 
 #ifdef NDEBUG
