@@ -71,12 +71,125 @@ static_assert(::fast_io::context_scannable<
 static_assert(::fast_io::context_scannable<char8_t, decltype(::fast_io::mnp::line_get(::std::declval<U8String&>()))>);
 static_assert(::fast_io::context_scannable<char8_t, decltype(::fast_io::mnp::whole_get(::std::declval<U8String&>()))>);
 
+template<typename StringType>
+concept can_borrow_temporary = requires { StringType{}.subview(); };
+static_assert(!can_borrow_temporary<U8String>);
+
+constexpr auto test_string_edits() noexcept -> bool {
+    U8String s{};
+    s.assign(nullptr, nullptr);
+    s.append(nullptr, nullptr);
+    s.assign(0, 0);
+    s.append(0, 'x');
+    s.insert(0, 2, u8'x');
+    if (s != u8"xx") {
+        return false;
+    }
+    s.assign(2, u8'b');
+    s.append(0, u8'x');
+    s.append(2, u8'c');
+    s.insert(0, u8"a");
+    s.insert(s.end(), u8'd');
+    auto const inserted = s.insert(s.cbegin() + 1, 2, u8'x');
+    if (inserted != s.begin() + 1 || s != u8"axxbbccd") {
+        return false;
+    }
+    if (s.erase(inserted) != s.begin() + 1 || s.erase(s.cbegin() + 1, s.cbegin() + 2) != s.begin() + 1 ||
+        s != u8"abbccd") {
+        return false;
+    }
+    s.reserve(30);
+    s.replace(1, 1, s.subview(0, 4));
+    if (s != u8"aabbcbccd") {
+        return false;
+    }
+    s.replace(s.begin(), s.begin() + 4, s.subview(5, 2));
+    if (s != u8"bccbccd") {
+        return false;
+    }
+    s.erase(3, 100);
+    s.shrink_to_fit();
+    if (s.capacity() != 3 || s != u8"bcc") {
+        return false;
+    }
+    s.replace(0, 0, s.subview());
+    if (s != u8"bccbcc" || s.c_str()[6] != 0) {
+        return false;
+    }
+    s.erase(0);
+    s.shrink_to_fit();
+    s.resize_and_overwrite(0, [](char8_t*, ::std::size_t n) noexcept { return n; });
+    s.resize_and_overwrite(50, [](char8_t* p, ::std::size_t) noexcept {
+        p[0] = u8'a';
+        p[1] = u8'b';
+        return 2;
+    });
+    U8String other{};
+    swap(s, other);
+    return s.is_empty() && other == u8"ab" && other.c_str()[2] == 0;
+}
+
+constexpr auto test_string_queries() noexcept -> bool {
+    U8String const s{u8"abc\0abc"};
+    char8_t dest[]{u8"----"};
+    return s.starts_with(u8'a') && s.ends_with(u8"bc") && s.contains(u8'\0') && s.find(u8"bc", 2) == 5 &&
+           s.rfind(u8'a') == 4 && s.find_first_of(u8"bc") == 1 && s.find_last_of(u8'b') == 5 &&
+           s.find_first_not_of(u8'a') == 1 && s.find_last_not_of(u8"abc") == 3 && s.crend() - s.crbegin() == 7 &&
+           *s.crbegin() == u8'c' && s.substr(4, 99) == u8"abc" && s.subview(1).data() == s.data() + 1 &&
+           s.copy(dest, 99, 5) == 2 && dest[0] == u8'b' && dest[1] == u8'c' && dest[2] == u8'-';
+}
+
+static_assert(test_string_edits());
+static_assert(test_string_queries());
+
 TEST_SUITE("container_string") {
+    TEST_CASE("edits and queries") {
+        CHECK(test_string_edits());
+        CHECK(test_string_queries());
+    }
+
+    TEST_CASE("overlapping replacement and overwrite across growth") {
+        U8String s{u8"abcdef"};
+        s.shrink_to_fit();
+        s.replace(1, 2, s.subview(1, 4));
+        REQUIRE(s == u8"abcdedef");
+        s.resize_and_overwrite(s.capacity() + 1, [](char8_t* p, ::std::size_t) noexcept {
+            p[8] = u8'!';
+            return 9;
+        });
+        CHECK(s == u8"abcdedef!");
+        CHECK(s.c_str()[9] == 0);
+        char8_t const* const needle{u8"bcX"};
+        CHECK(s.find(needle, 0, 2) == 1);
+        CHECK(s.rfind(needle) == U8String::npos);
+        CHECK(s.contains(needle) == false);
+    }
+
+    TEST_CASE("overlapping replacement matches a snapshot") {
+        U8StringView const original{u8"abcdef"};
+        for (::std::size_t pos{}; pos <= 6; ++pos) {
+            for (::std::size_t removed{}; removed <= 6 - pos; ++removed) {
+                for (::std::size_t start{}; start <= 6; ++start) {
+                    for (::std::size_t length{}; length <= 6 - start; ++length) {
+                        U8String s{original};
+                        s.reserve(16);
+                        U8String expected{original.subview(0, pos)};
+                        expected.append(original.subview(start, length));
+                        expected.append(original.subview(pos + removed));
+                        s.replace(pos, removed, s.subview(start, length));
+                        REQUIRE(s == expected);
+                        REQUIRE(s.c_str()[s.size()] == 0);
+                    }
+                }
+            }
+        }
+    }
+
     consteval auto test_constexpr_string() noexcept -> bool {
         U8String empty_string;
         empty_string.clear();
         empty_string.assign(U8StringView{});
-        empty_string.assign_characters(0);
+        empty_string.assign(0);
         U8String moved_empty_string{::std::move(empty_string)};
         if (!empty_string.is_empty() || empty_string.c_str()[0] != u8'\0' || !moved_empty_string.is_empty() ||
             moved_empty_string.c_str()[0] != u8'\0') {
@@ -197,7 +310,7 @@ TEST_SUITE("container_string") {
         CHECK(empty_string.capacity() == 0);
         empty_string.clear();
         empty_string.assign(U8StringView{});
-        empty_string.assign_characters(0);
+        empty_string.assign(0);
         U8String moved_empty_string{::std::move(empty_string)};
         U8String assigned_empty_string{u8"not empty"};
         assigned_empty_string = ::std::move(moved_empty_string);
