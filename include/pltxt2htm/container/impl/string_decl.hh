@@ -693,6 +693,34 @@ public:
     constexpr void reserve(this BasicString& self, size_type requested_capacity) noexcept;
 
     /**
+     * @brief Truncates the string or appends null characters to reach count.
+     * @param count New size, excluding the terminator.
+     */
+    constexpr void resize(this BasicString& self, size_type count) noexcept {
+        self.resize(count, value_type{});
+    }
+
+    /**
+     * @brief Truncates the string or appends copies of character to reach count.
+     * @param count New size, excluding the terminator.
+     * @param character Value used for newly appended characters.
+     *
+     * Shrinking retains the existing capacity.
+     */
+    constexpr void resize(this BasicString& self, size_type count, value_type character) noexcept {
+        size_type const old_size{self.size()};
+        if (count == old_size) {
+            return;
+        }
+        if (count > old_size) {
+            self.ensure_capacity(count);
+            ::std::fill_n(self.current_pointer, count - old_size, character);
+        }
+        self.current_pointer = self.begin_pointer + count;
+        *self.current_pointer = value_type{};
+    }
+
+    /**
      * @brief Replaces the contents with a view.
      * Contract mode follows PLTXT2HTM_CONTRACTS.
      * @param string Source view, which may refer to self.
