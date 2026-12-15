@@ -30,11 +30,23 @@ namespace pltxt2htm_test::format_floating_details {
 }
 
 [[nodiscard]]
-inline auto format_to_string(double const value) -> ::pltxt2htm::container::U8String {
+constexpr auto format_to_string(double const value) -> ::pltxt2htm::container::U8String {
     ::pltxt2htm::container::U8String result{};
     ::pltxt2htm::format::append_decimal(result, value);
     return result;
 }
+
+static_assert(format_to_string(0.0) == u8"0");
+static_assert(format_to_string(-0.0) == u8"-0");
+static_assert(format_to_string(0.1) == u8"0.1");
+static_assert(format_to_string(1.0 / 3.0) == u8"0.3333333333333333");
+static_assert(format_to_string(1e-19) == u8"0.0000000000000000001");
+static_assert(format_to_string(1e23) == u8"99999999999999991611392");
+static_assert(format_to_string(7173733806442602179.0) == u8"7173733806442602496");
+static_assert(format_to_string(::std::numeric_limits<double>::denorm_min()).size() == 326);
+static_assert(format_to_string(::std::numeric_limits<double>::max()).size() == 309);
+static_assert(format_to_string(::std::numeric_limits<double>::infinity()) == u8"inf");
+static_assert(format_to_string(-::std::numeric_limits<double>::quiet_NaN()) == u8"-nan");
 
 /// Whether the library produces exactly the std::to_chars(fixed) text.
 inline void check_matches_std(double const value) {
