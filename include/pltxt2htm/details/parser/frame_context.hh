@@ -1432,6 +1432,40 @@ constexpr void push_list_frame(::pltxt2htm::details::CallStack<ParserFrame>& cal
 }
 
 /**
+ * @brief Attach a finished list to its parent frame's semantic AST.
+ * @details The scanners represent nested lists as siblings of their owning item.
+ *          When converting that intermediate representation, place every nested list
+ *          inside the preceding ListLi/ListLiCheckbox instead. Public list containers
+ *          then contain only item nodes, and renderers do not infer item ownership.
+ */
+constexpr void append_parsed_list(ParserFrame& parent, ::pltxt2htm::PlTxtNode&& list) noexcept {
+    auto const parent_kind = parent.get_nested_tag_type();
+    if (parent_kind != ::pltxt2htm::NodeKind::list_ul && parent_kind != ::pltxt2htm::NodeKind::list_ol) {
+        parent.subast.push_back(::std::move(list));
+        return;
+    }
+
+    pltxt2htm_assert(parent.subast.is_empty() == false, u8"Nested list has no owning item");
+    auto&& item = parent.subast[parent.subast.size() - 1];
+    switch (item.get_node_kind()) {
+    case ::pltxt2htm::NodeKind::list_li: {
+        auto&& active_item = item.as_list_li();
+        active_item.get_subast().push_back(::std::move(list));
+        return;
+    }
+    case ::pltxt2htm::NodeKind::list_li_checkbox: {
+        auto&& active_item = item.as_list_li_checkbox();
+        active_item.get_subast().push_back(::std::move(list));
+        return;
+    }
+    default:
+        [[unlikely]] {
+            pltxt2htm_unreachable(u8"Nested list must follow a list item");
+        }
+    }
+}
+
+/**
  * @brief Process the top table frame on the call stack.
  *
  * Implements the shared table state machine (caption / body / finish):

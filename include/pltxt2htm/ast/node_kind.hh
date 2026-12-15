@@ -223,7 +223,9 @@ constexpr auto is_strong_like(::pltxt2htm::NodeKind const node_type) noexcept ->
 }
 
 /**
- * @brief Whether the node kind is a list/table frame containing inline-only text.
+ * @brief Whether the node kind is a list/table frame whose text uses the inline parser.
+ * @details Nested lists are attached to the finished item separately; this does
+ *          not classify the node itself or all of its children as inline.
  */
 [[nodiscard]]
 constexpr auto is_inline_content_frame_kind(::pltxt2htm::NodeKind const node_type) noexcept -> bool {

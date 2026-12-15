@@ -217,12 +217,13 @@ entry:
                     return ::std::move(previous_frame.subast);
                 }
                 if (list_tag_type == ::pltxt2htm::NodeKind::list_ul) {
-                    call_stack.current_frame().subast.emplace_back(
-                        ::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::ListUl>(
-                            ::std::move(previous_frame.subast)));
+                    ::pltxt2htm::details::append_parsed_list(
+                        call_stack.current_frame(), ::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::ListUl>(
+                                                        ::std::move(previous_frame.subast)));
                 }
                 else {
-                    call_stack.current_frame().subast.emplace_back(
+                    ::pltxt2htm::details::append_parsed_list(
+                        call_stack.current_frame(),
                         ::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::ListOl>(
                             ::std::move(previous_frame.subast), previous_frame.as_list_info().list_start));
                 }

@@ -1925,6 +1925,18 @@ entry:
             }
         }
 
+        auto const frame_kind = call_stack.current_frame().get_nested_tag_type();
+        if (frame_kind == ::pltxt2htm::NodeKind::list_li || frame_kind == ::pltxt2htm::NodeKind::list_li_checkbox) {
+            // The inline-parsed item text ends before its trailing nested lists.
+            // Preserve the same whitespace trimming as items without sublists.
+            while (current_iter != ast.begin()) {
+                auto const kind = (current_iter - 1)->get_node_kind();
+                if (kind != ::pltxt2htm::NodeKind::list_ul && kind != ::pltxt2htm::NodeKind::list_ol) {
+                    break;
+                }
+                --current_iter;
+            }
+        }
         while (current_iter != ast.begin()) {
             --current_iter;
             auto const node_type = (*current_iter).get_node_kind();
