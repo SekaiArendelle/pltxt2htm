@@ -147,4 +147,3 @@ Follow the [git-write restriction](#mandatory-rules); provide a patch or approac
 Use `<type>(<scope>): <subject>`, with an optional *why* body and footers. See [CONTRIBUTING.md](./CONTRIBUTING.md#commit-messages) for types, scopes, and limits, and [`.gitmessage`](./.gitmessage) for a template.
 
 For model-produced material, add the trailer required by the [attribution policy](./CONTRIBUTING.md#attribution). Omit model attribution for entirely human-written material.
-
