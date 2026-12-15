@@ -275,6 +275,21 @@ cmd = "\"$PLTXT2HTM_CTEST\" --test-dir tests/build-pixi-gcc{{ '-' ~ sanitizer if
 args = [{ arg = "sanitizer", default = "" }]
 depends-on = [{ task = "build-tests", args = ["{{ sanitizer }}"] }]
 
+[feature.gcc.tasks.configure-cxxmodule-examples]
+description = "Configure the C++ module example with GCC"
+cmd = "\"$PLTXT2HTM_CMAKE\" -S cxxmodule/examples -B cxxmodule/examples/build-pixi-gcc -G Ninja -DCMAKE_MAKE_PROGRAM=\"$PLTXT2HTM_NINJA\" -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_COMPILER=\"$PLTXT2HTM_GXX\""
+depends-on = ["prepare-tmp"]
+
+[feature.gcc.tasks.build-cxxmodule-examples]
+description = "Build the C++ module example with GCC"
+cmd = "\"$PLTXT2HTM_CMAKE\" --build cxxmodule/examples/build-pixi-gcc"
+depends-on = ["configure-cxxmodule-examples"]
+
+[feature.gcc.tasks.run-cxxmodule-example]
+description = "Build and run the C++ module example with GCC"
+cmd = "cxxmodule/examples/build-pixi-gcc/example"
+depends-on = ["build-cxxmodule-examples"]
+
 [feature.gcc.tasks.configure-cxxmodule-tests]
 description = "Configure the C++ module tests with GCC"
 cmd = "\"$PLTXT2HTM_CMAKE\" -S cxxmodule/tests -B cxxmodule/tests/build-pixi-gcc -G Ninja -DCMAKE_MAKE_PROGRAM=\"$PLTXT2HTM_NINJA\" -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_COMPILER=\"$PLTXT2HTM_GXX\""

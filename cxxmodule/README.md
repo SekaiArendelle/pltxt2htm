@@ -1,6 +1,6 @@
 ## Use pltxt2htm in C++20 module
 
-`examples/` requires clang++ >= 21. `tests/` additionally uses C++26 reflection, so it requires g++ >= 16 (`-freflection`).
+`examples/` supports clang++ >= 21 or g++ >= 16. `tests/` additionally uses C++26 reflection, so it requires g++ >= 16 (`-freflection`).
 
 ## Tests
 
@@ -14,4 +14,5 @@ pixi run -e gcc test-cxxmodule
 
 ```sh
 pixi run -e clang run-cxxmodule-example
+pixi run -e gcc run-cxxmodule-example
 ```
