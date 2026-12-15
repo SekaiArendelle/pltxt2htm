@@ -1,5 +1,5 @@
 /**
- * @file integer.hh
+ * @file format_integer.hh
  * @brief Decimal formatting for integral types.
  * @details Writes the decimal digits of an integer into a caller-provided buffer or a
  *          container::U8String. The conversion is allocation-free at the algorithm level and

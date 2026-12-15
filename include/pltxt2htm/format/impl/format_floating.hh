@@ -1,5 +1,5 @@
 /**
- * @file floating.hh
+ * @file format_floating.hh
  * @brief Fixed-point decimal formatting for binary64 values.
  * @details Finite values are formatted with `std::to_chars` using
  *          `std::chars_format::fixed`, which emits the shortest fixed-point
@@ -18,7 +18,7 @@
 
 #include "../../container/array.hh"
 #include "../../container/string.hh"
-#include "integer.hh"
+#include "format_integer.hh"
 #include "../../details/macros/push_contracts.hh"
 
 namespace pltxt2htm::format {
