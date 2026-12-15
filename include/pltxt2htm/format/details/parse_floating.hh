@@ -247,7 +247,7 @@ constexpr auto try_parse_decimal(::pltxt2htm::container::U8StringView str) noexc
     if (value == 0 && (fraction != 0 || has_nonzero_fraction_tail)) {
         return ::pltxt2htm::container::nullopt;
     }
-    return TryParseDecimalResult<double>{.end = pos, .value = value};
+    return TryParseDecimalResult<double>{.consumed = pos, .value = value};
 }
 
 } // namespace pltxt2htm::format

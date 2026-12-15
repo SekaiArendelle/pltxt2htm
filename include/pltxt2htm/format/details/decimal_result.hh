@@ -16,7 +16,7 @@ namespace pltxt2htm::format {
  */
 template<typename T>
 struct TryParseDecimalResult {
-    ::std::size_t end;
+    ::std::size_t consumed;
     T value;
 };
 

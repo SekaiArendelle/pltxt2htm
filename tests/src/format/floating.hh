@@ -59,7 +59,7 @@ inline void check_font_size_syntax_round_trip(::pltxt2htm::container::U8StringVi
 inline void check_parse(::pltxt2htm::container::U8StringView const text, ::std::size_t const end, double const value) {
     auto const result = ::pltxt2htm::format::try_parse_decimal(text);
     REQUIRE(result.has_value());
-    CHECK(result.value().end == end);
+    CHECK(result.value().consumed == end);
     CHECK(result.value().value == value);
 }
 
@@ -67,7 +67,7 @@ inline void check_parse_rejected(::pltxt2htm::container::U8StringView const text
     CHECK(::pltxt2htm::format::try_parse_decimal(text).has_value() == false);
 }
 
-static_assert(::pltxt2htm::format::try_parse_decimal(u8"12.5").value().end == 4);
+static_assert(::pltxt2htm::format::try_parse_decimal(u8"12.5").value().consumed == 4);
 static_assert(::pltxt2htm::format::try_parse_decimal(u8"12.5").value().value == 12.5);
 static_assert(::pltxt2htm::format::try_parse_decimal(u8"0").value().value == 0.0);
 static_assert(::pltxt2htm::format::try_parse_decimal(u8"1.").has_value() == false);
@@ -409,7 +409,7 @@ TEST_SUITE("format_floating") {
             INFO("input: ", text.c_str());
             auto const result = ::pltxt2htm::format::try_parse_decimal(as_view(text));
             if (result.has_value()) {
-                CHECK(result.value().end == text.size());
+                CHECK(result.value().consumed == text.size());
                 CHECK(result.value().value == oracle);
                 ++matched;
             }

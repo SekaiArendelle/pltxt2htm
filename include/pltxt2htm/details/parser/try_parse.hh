@@ -1013,7 +1013,7 @@ constexpr auto try_parse_size_tag(::pltxt2htm::container::U8StringView pltext) n
         return ::pltxt2htm::container::nullopt;
     }
     auto const value = opt_value.value();
-    auto value_end = value_start + value.end;
+    auto value_end = value_start + value.consumed;
     auto unit = ::pltxt2htm::Unit::px;
     if (value_end < pltext.size() && pltext[value_end] == u8'%') {
         unit = ::pltxt2htm::Unit::percent;
@@ -1059,7 +1059,7 @@ constexpr auto try_parse_font_size_value(::pltxt2htm::container::U8StringView pl
     if (decimal.value == 0) {
         return ::pltxt2htm::container::nullopt;
     }
-    auto pos = decimal.end;
+    auto pos = decimal.consumed;
     auto unit = ::pltxt2htm::Unit::px;
     if (pos < pltext.size() && pltext[pos] == u8'p') {
         ++pos;
