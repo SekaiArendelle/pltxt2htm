@@ -9,8 +9,8 @@
 
 #pragma once
 
-#include "details/decimal_result.hh"
-#include "details/integer.hh"
-#include "details/floating.hh"
-#include "details/parse_integer.hh"
-#include "details/parse_floating.hh"
+#include "impl/decimal_result.hh"
+#include "impl/integer.hh"
+#include "impl/floating.hh"
+#include "impl/parse_integer.hh"
+#include "impl/parse_floating.hh"
