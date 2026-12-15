@@ -6,7 +6,7 @@
 #include <limits>
 #include <type_traits>
 
-#include <pltxt2htm/format/integer.hh>
+#include <pltxt2htm/format/format.hh>
 
 #include "doctest_config.hh"
 #include "format/details/support.hh"

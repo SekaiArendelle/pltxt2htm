@@ -515,6 +515,17 @@ TEST_SUITE("html_span_tag") {
         CHECK(html == answer);
     }
 
+    TEST_CASE("below-minimum-decimal-rounding-up-rejected") {
+        // This value rounds to 1e-18 as a double, but the font-size floor is a digit-position
+        // rule: the first significant fraction digit sits at place 19, so it stays rejected.
+        auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(
+            u8"<span style=\"font-size:0.00000000000000000099999999999999999999px\">text</span>");
+        auto const& answer =
+            u8"&lt;span&nbsp;style=&quot;font-size:0.00000000000000000099999999999999999999px&quot;&gt;text&lt;/"
+            u8"span&gt;";
+        CHECK(html == answer);
+    }
+
     TEST_CASE("fractional-em-accepted") {
         // fractional font-size with em unit
         auto const& pltext = u8"<span style=\"font-size:1.5em\">text</span>";

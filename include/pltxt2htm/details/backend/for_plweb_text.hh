@@ -14,7 +14,7 @@
 #include "../../ast/vertical_align_value.hh"
 #include "frame_context.hh"
 #include "html_escape.hh"
-#include "../../format/floating.hh"
+#include "../../format/format.hh"
 #include "../contracts.hh"
 #include "../utils.hh"
 #include "../macros/push_contracts.hh"

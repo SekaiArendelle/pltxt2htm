@@ -16,10 +16,10 @@
 #include <cstddef>
 #include <system_error>
 
-#include "../container/array.hh"
-#include "../container/string.hh"
+#include "../../container/array.hh"
+#include "../../container/string.hh"
 #include "integer.hh"
-#include "../details/macros/push_contracts.hh"
+#include "../../details/macros/push_contracts.hh"
 
 namespace pltxt2htm::format {
 
@@ -74,4 +74,4 @@ inline void append_decimal(::pltxt2htm::container::U8String& out, double const v
 
 } // namespace pltxt2htm::format
 
-#include "../details/macros/pop_contracts.hh"
+#include "../../details/macros/pop_contracts.hh"

@@ -8,7 +8,7 @@
 #include <limits>
 #include <string>
 
-#include <pltxt2htm/format/floating.hh>
+#include <pltxt2htm/format/format.hh>
 
 #include "doctest_config.hh"
 #include "format/details/support.hh"
@@ -55,6 +55,24 @@ inline void check_font_size_syntax_round_trip(::pltxt2htm::container::U8StringVi
     expected.append(u8"px;\">text</span>");
     CHECK(html == expected);
 }
+
+inline void check_parse(::pltxt2htm::container::U8StringView const text, ::std::size_t const end, double const value) {
+    auto const result = ::pltxt2htm::format::try_parse_decimal(text);
+    REQUIRE(result.has_value());
+    CHECK(result.value().end == end);
+    CHECK(result.value().value == value);
+}
+
+inline void check_parse_rejected(::pltxt2htm::container::U8StringView const text) {
+    CHECK(::pltxt2htm::format::try_parse_decimal(text).has_value() == false);
+}
+
+static_assert(::pltxt2htm::format::try_parse_decimal(u8"12.5").value().end == 4);
+static_assert(::pltxt2htm::format::try_parse_decimal(u8"12.5").value().value == 12.5);
+static_assert(::pltxt2htm::format::try_parse_decimal(u8"0").value().value == 0.0);
+static_assert(::pltxt2htm::format::try_parse_decimal(u8"1.").has_value() == false);
+static_assert(::pltxt2htm::format::try_parse_decimal(u8".5").has_value() == false);
+static_assert(::pltxt2htm::format::try_parse_decimal(u8"18446744073709551616").has_value() == false);
 
 } // namespace pltxt2htm_test::format_floating_details
 
@@ -254,6 +272,158 @@ TEST_SUITE("format_floating") {
             ++checked;
         }
         CHECK(checked > 0);
+    }
+
+    TEST_CASE("try-parse-decimal-grammar") {
+        using ::pltxt2htm_test::format_floating_details::check_parse;
+        using ::pltxt2htm_test::format_floating_details::check_parse_rejected;
+
+        check_parse(u8"0", 1, 0.0);
+        check_parse(u8"007", 3, 7.0);
+        check_parse(u8"123", 3, 123.0);
+        check_parse(u8"12.5", 4, 12.5);
+        check_parse(u8"0.0", 3, 0.0);
+        check_parse(u8"000.000", 7, 0.0);
+        // Prefix semantics: the run stops at the first character outside the grammar.
+        check_parse(u8"12.5em", 4, 12.5);
+        check_parse(u8"12.5%", 4, 12.5);
+        check_parse(u8"12.5px>", 4, 12.5);
+        check_parse(u8"12x", 2, 12.0);
+        check_parse(u8"1e3", 1, 1.0);
+        check_parse(u8"0x10", 1, 0.0);
+        check_parse(u8"12.5.6", 4, 12.5);
+
+        check_parse_rejected(u8"");
+        check_parse_rejected(u8".5");
+        check_parse_rejected(u8"1.");
+        check_parse_rejected(u8"1.x");
+        check_parse_rejected(u8"1..2");
+        check_parse_rejected(u8"-1");
+        check_parse_rejected(u8"+1");
+        check_parse_rejected(u8" 1");
+        check_parse_rejected(u8"abc");
+    }
+
+    TEST_CASE("try-parse-decimal-rounding") {
+        using ::pltxt2htm_test::format_floating_details::check_parse;
+
+        // Exactly representable significands take the single-division path.
+        check_parse(u8"0.1", 3, 0.1);
+        check_parse(u8"175.002439047", 13, 175.002439047);
+        check_parse(u8"0.010924504404784173", 20, 0.010924504404784173);
+        // Long fractions round once, without per-digit drift.
+        check_parse(u8"0.33333333333333331483", 22, 1.0 / 3.0);
+        // Large integers beyond 2^53 round to nearest instead of truncating;
+        // 2^53+1 is an exact midpoint and ties to even.
+        check_parse(u8"9007199254740993", 16, 9007199254740992.0);
+        check_parse(u8"9007199254740993.0", 18, 9007199254740992.0);
+        check_parse(u8"18446744073709551615", 20, 18446744073709551616.0);
+        // A dropped non-zero tail breaks the tie upward at an exact midpoint.
+        check_parse(u8"9007199254740993.0000000000000000000000000000000000000001", 57, 9007199254740994.0);
+    }
+
+    TEST_CASE("try-parse-decimal-range-limits") {
+        using ::pltxt2htm_test::format_details::as_view;
+        using ::pltxt2htm_test::format_floating_details::check_parse;
+        using ::pltxt2htm_test::format_floating_details::check_parse_rejected;
+
+        // The integer part must fit a uint64_t.
+        check_parse_rejected(u8"18446744073709551616");
+        check_parse_rejected(u8"999999999999999999999999999999");
+        // Values above the font-size domain are fine for the generic parser.
+        check_parse(u8"9999999999", 10, 9999999999.0);
+
+        // No font-size floor: tiny values are accepted down to the supported scale.
+        check_parse(u8"0.000000000000000001", 20, 1e-18);
+        check_parse(u8"0.0000000000000000001", 21, 1e-19);
+        // This value rounds to 1e-18; the generic parser keeps it.
+        check_parse(u8"0.00000000000000000099999999999999999999", 40, 1e-18);
+
+        // The exact-decimal scale reaches 38 digits with a zero integer part.
+        auto text = ::std::string{"0."};
+        text.append(37, '0');
+        text.push_back('1');
+        check_parse(as_view(text), text.size(), 1e-38);
+
+        // One digit beyond the supported scale is rejected, not approximated to zero.
+        text.insert(text.size() - 1, 1, '0');
+        check_parse_rejected(as_view(text));
+
+        // A rejected value may still round to exactly 1e-20: the scale limit counts
+        // digits, it is not a comparison on the rounded value.
+        text = "0.";
+        text.append(20, '0');
+        text.append(19, '9');
+        check_parse_rejected(as_view(text));
+        double rejected_oracle{};
+        auto const rejected_conv = ::std::from_chars(text.data(), text.data() + text.size(), rejected_oracle);
+        REQUIRE(rejected_conv.ec == ::std::errc{});
+        CHECK(rejected_oracle == 1e-20);
+
+        // All-zero fractions stay zero at any length.
+        text = "0.";
+        text.append(50, '0');
+        check_parse(as_view(text), text.size(), 0.0);
+        text.push_back('1');
+        check_parse_rejected(as_view(text));
+    }
+
+    TEST_CASE("try-parse-decimal-matches-std-from-chars") {
+        using ::pltxt2htm_test::format_details::as_view;
+
+        ::std::uint64_t state{0x9e3779b97f4a7c15ull};
+        ::std::size_t matched{};
+        ::std::size_t rejected{};
+        for (::std::size_t i{}; i < 4000; ++i) {
+            state = state * 6364136223846793005ull + 1442695040888963407ull;
+            ::std::string text{};
+            if (i % 3 == 0) {
+                // A zero integer part with deep leading zeros exercises the scale limit.
+                text = "0.";
+                text.append(15 + static_cast<::std::size_t>(state % 30), '0');
+                auto const digits = 1 + static_cast<::std::size_t>((state >> 8) % 25);
+                for (::std::size_t d{}; d < digits; ++d) {
+                    text.push_back(static_cast<char>('0' + static_cast<int>((state >> (d + 1)) % 10)));
+                }
+            }
+            else {
+                ::std::uint64_t const integer_part = state % 1000000000000000000ull;
+                char integer_buffer[32];
+                auto const integer_result =
+                    ::std::to_chars(integer_buffer, integer_buffer + sizeof(integer_buffer), integer_part);
+                text.assign(integer_buffer, integer_result.ptr);
+                if (i % 4 != 0) {
+                    text.push_back('.');
+                    auto const digits = 1 + static_cast<::std::size_t>(state % 45);
+                    for (::std::size_t d{}; d < digits; ++d) {
+                        text.push_back(static_cast<char>('0' + static_cast<int>((state >> (d + 1)) % 10)));
+                    }
+                }
+            }
+
+            double oracle{};
+            auto const oracle_result = ::std::from_chars(text.data(), text.data() + text.size(), oracle);
+            REQUIRE(oracle_result.ec == ::std::errc{});
+            REQUIRE(oracle_result.ptr == text.data() + text.size());
+
+            INFO("input: ", text.c_str());
+            auto const result = ::pltxt2htm::format::try_parse_decimal(as_view(text));
+            if (result.has_value()) {
+                CHECK(result.value().end == text.size());
+                CHECK(result.value().value == oracle);
+                ++matched;
+            }
+            else {
+                // The integer part always fits uint64_t here, so only the documented
+                // small-scale limitation may reject: a zero integer part whose first
+                // significant fraction digit sits beyond place 20.
+                CHECK(text.starts_with("0."));
+                CHECK(oracle <= 1e-20);
+                ++rejected;
+            }
+        }
+        CHECK(matched > 0);
+        CHECK(rejected > 0);
     }
 }
 

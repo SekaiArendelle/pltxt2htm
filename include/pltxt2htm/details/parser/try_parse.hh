@@ -1008,7 +1008,7 @@ constexpr auto try_parse_size_tag(::pltxt2htm::container::U8StringView pltext) n
         return ::pltxt2htm::container::nullopt;
     }
     constexpr auto value_start = prefix_str.size() + 1;
-    auto opt_value = ::pltxt2htm::details::try_parse_double_decimal_value(pltext.subview(value_start));
+    auto opt_value = ::pltxt2htm::details::try_parse_font_size_decimal(pltext.subview(value_start));
     if (opt_value.has_value() == false) {
         return ::pltxt2htm::container::nullopt;
     }
@@ -1051,7 +1051,7 @@ struct TryParseFontSizeValueResult {
 [[nodiscard]]
 constexpr auto try_parse_font_size_value(::pltxt2htm::container::U8StringView pltext) noexcept
     -> ::pltxt2htm::container::Optional<TryParseFontSizeValueResult> {
-    auto opt_decimal = ::pltxt2htm::details::try_parse_double_decimal_value(pltext);
+    auto opt_decimal = ::pltxt2htm::details::try_parse_font_size_decimal(pltext);
     if (opt_decimal.has_value() == false) {
         return ::pltxt2htm::container::nullopt;
     }

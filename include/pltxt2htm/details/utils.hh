@@ -17,7 +17,7 @@
 #include "../container/string_view.hh"
 #include "literal_string.hh"
 #include "ascii.hh"
-#include "../format/integer.hh"
+#include "../format/format.hh"
 #include "parser/decimal.hh"
 
 #include "macros/push_contracts.hh"

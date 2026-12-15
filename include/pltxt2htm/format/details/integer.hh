@@ -14,8 +14,8 @@
 #include <limits>
 #include <type_traits>
 
-#include "../container/array.hh"
-#include "../container/string.hh"
+#include "../../container/array.hh"
+#include "../../container/string.hh"
 
 namespace pltxt2htm::format {
 
