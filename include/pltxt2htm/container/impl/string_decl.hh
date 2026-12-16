@@ -605,6 +605,16 @@ public:
         return const_reverse_iterator{self.begin()};
     }
 
+    [[nodiscard]]
+    constexpr auto crbegin(this BasicString const& self) noexcept -> const_reverse_iterator {
+        return self.rbegin();
+    }
+
+    [[nodiscard]]
+    constexpr auto crend(this BasicString const& self) noexcept -> const_reverse_iterator {
+        return self.rend();
+    }
+
     /**
      * @brief Indexed element access, bounds-checked according to the
      * build-wide contract setting.
