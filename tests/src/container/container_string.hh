@@ -71,7 +71,24 @@ static_assert(::fast_io::context_scannable<
 static_assert(::fast_io::context_scannable<char8_t, decltype(::fast_io::mnp::line_get(::std::declval<U8String&>()))>);
 static_assert(::fast_io::context_scannable<char8_t, decltype(::fast_io::mnp::whole_get(::std::declval<U8String&>()))>);
 
+static_assert(::std::same_as<decltype(::std::declval<U8String&>().crbegin()), U8String::const_reverse_iterator>);
+static_assert(::std::same_as<decltype(::std::declval<U8String&>().crend()), U8String::const_reverse_iterator>);
+
+[[nodiscard]]
+constexpr auto test_string_const_reverse_iterators() noexcept -> bool {
+    U8String empty{};
+    U8String const string{u8"abc\0abc"};
+    return empty.crbegin() == empty.crend() && string.crend() - string.crbegin() == 7 && *string.crbegin() == u8'c' &&
+           *(string.crend() - 1) == u8'a' && string.crbegin().base() == string.cend() &&
+           string.crend().base() == string.cbegin();
+}
+
+static_assert(test_string_const_reverse_iterators());
+
 TEST_SUITE("container_string") {
+    TEST_CASE("const reverse iterators") {
+        CHECK(test_string_const_reverse_iterators());
+    }
     consteval auto test_constexpr_string() noexcept -> bool {
         U8String empty_string;
         empty_string.clear();
