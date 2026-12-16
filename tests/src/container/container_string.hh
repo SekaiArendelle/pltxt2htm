@@ -35,7 +35,24 @@ constexpr auto test_assign_growth_and_range() noexcept -> bool {
         return false;
     }
     string.assign(source, source);
-    return string.is_empty() && string.c_str()[0] == u8'\0';
+    if (!string.is_empty() || string.c_str()[0] != u8'\0') {
+        return false;
+    }
+    string.assign(5, u8'x');
+    if (string != u8"xxxxx" || string.c_str()[string.size()] != u8'\0') {
+        return false;
+    }
+    string.assign(3, u8'y');
+    if (string != u8"yyy" || string.c_str()[string.size()] != u8'\0') {
+        return false;
+    }
+    U8String grown{};
+    grown.assign(5, u8'z');
+    if (grown != u8"zzzzz" || grown.c_str()[grown.size()] != u8'\0') {
+        return false;
+    }
+    grown.assign(0, u8'x');
+    return grown.is_empty() && grown.c_str()[0] == u8'\0';
 }
 
 static_assert(test_assign_growth_and_range());
@@ -165,7 +182,7 @@ TEST_SUITE("container_string") {
         U8String empty_string;
         empty_string.clear();
         empty_string.assign(U8StringView{});
-        empty_string.assign_characters(0);
+        empty_string.assign(0, u8'\0');
         U8String moved_empty_string{::std::move(empty_string)};
         if (!empty_string.is_empty() || empty_string.c_str()[0] != u8'\0' || !moved_empty_string.is_empty() ||
             moved_empty_string.c_str()[0] != u8'\0') {
@@ -286,7 +303,7 @@ TEST_SUITE("container_string") {
         CHECK(empty_string.capacity() == 0);
         empty_string.clear();
         empty_string.assign(U8StringView{});
-        empty_string.assign_characters(0);
+        empty_string.assign(0, u8'\0');
         U8String moved_empty_string{::std::move(empty_string)};
         U8String assigned_empty_string{u8"not empty"};
         assigned_empty_string = ::std::move(moved_empty_string);
