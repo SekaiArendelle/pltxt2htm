@@ -17,6 +17,7 @@
 
 #include "../../container/array.hh"
 #include "../../container/string.hh"
+#include "../../numeric/uint128.hh"
 #include "dragonbox_cache.hh"
 #include "format_integer.hh"
 #include "../../details/macros/push_contracts.hh"
@@ -84,65 +85,13 @@ constexpr auto count_factors5(::std::uint64_t value) noexcept -> int {
     return result;
 }
 
-[[nodiscard]]
-constexpr auto multiply64(::std::uint32_t const left, ::std::uint32_t const right) noexcept -> ::std::uint64_t {
-    return static_cast<::std::uint64_t>(left) * right;
-}
-
-/// Return all 128 bits of a product of two 64-bit unsigned integers.
-[[nodiscard]]
-constexpr auto multiply128(::std::uint64_t const left, ::std::uint64_t const right) noexcept -> DragonboxUInt128 {
-    auto const a = static_cast<::std::uint32_t>(left >> 32);
-    auto const b = static_cast<::std::uint32_t>(left);
-    auto const c = static_cast<::std::uint32_t>(right >> 32);
-    auto const d = static_cast<::std::uint32_t>(right);
-
-    auto const ac = ::pltxt2htm::format::details::multiply64(a, c);
-    auto const bc = ::pltxt2htm::format::details::multiply64(b, c);
-    auto const ad = ::pltxt2htm::format::details::multiply64(a, d);
-    auto const bd = ::pltxt2htm::format::details::multiply64(b, d);
-    auto const intermediate = (bd >> 32) + static_cast<::std::uint32_t>(ad) + static_cast<::std::uint32_t>(bc);
-
-    return {ac + (intermediate >> 32) + (ad >> 32) + (bc >> 32),
-            (intermediate << 32) + static_cast<::std::uint32_t>(bd)};
-}
-
-[[nodiscard]]
-constexpr auto multiply128_upper64(::std::uint64_t const left, ::std::uint64_t const right) noexcept
-    -> ::std::uint64_t {
-    auto const a = static_cast<::std::uint32_t>(left >> 32);
-    auto const b = static_cast<::std::uint32_t>(left);
-    auto const c = static_cast<::std::uint32_t>(right >> 32);
-    auto const d = static_cast<::std::uint32_t>(right);
-
-    auto const ac = ::pltxt2htm::format::details::multiply64(a, c);
-    auto const bc = ::pltxt2htm::format::details::multiply64(b, c);
-    auto const ad = ::pltxt2htm::format::details::multiply64(a, d);
-    auto const bd = ::pltxt2htm::format::details::multiply64(b, d);
-    auto const intermediate = (bd >> 32) + static_cast<::std::uint32_t>(ad) + static_cast<::std::uint32_t>(bc);
-
-    return ac + (intermediate >> 32) + (ad >> 32) + (bc >> 32);
-}
-
 /// Return the upper 128 bits of a 64-by-128-bit unsigned product.
 [[nodiscard]]
-constexpr auto multiply192_upper128(::std::uint64_t const left, DragonboxUInt128 const right) noexcept
-    -> DragonboxUInt128 {
-    auto result = ::pltxt2htm::format::details::multiply128(left, right.high);
-    auto const upper_low = ::pltxt2htm::format::details::multiply128_upper64(left, right.low);
-    auto const sum = result.low + upper_low;
-    result.high += sum < result.low ? 1 : 0;
-    result.low = sum;
-    return result;
-}
-
-/// Return the lower 128 bits of a 64-by-128-bit unsigned product.
-[[nodiscard]]
-constexpr auto multiply192_lower128(::std::uint64_t const left, DragonboxUInt128 const right) noexcept
-    -> DragonboxUInt128 {
-    auto const high = left * right.high;
-    auto const high_low = ::pltxt2htm::format::details::multiply128(left, right.low);
-    return {high + high_low.high, high_low.low};
+constexpr auto multiply192_upper128(::std::uint64_t const left, ::pltxt2htm::numeric::UInt128 const right) noexcept
+    -> ::pltxt2htm::numeric::UInt128 {
+    auto const high_product = ::pltxt2htm::numeric::UInt128{left} * (right >> 64);
+    auto const low_product = ::pltxt2htm::numeric::UInt128{left} * static_cast<::std::uint64_t>(right);
+    return high_product + (low_product >> 64);
 }
 
 struct DragonboxDecimal {
@@ -161,17 +110,20 @@ struct DragonboxParityResult {
 };
 
 [[nodiscard]]
-constexpr auto dragonbox_multiply(::std::uint64_t const value, DragonboxUInt128 const cache) noexcept
+constexpr auto dragonbox_multiply(::std::uint64_t const value, ::pltxt2htm::numeric::UInt128 const cache) noexcept
     -> DragonboxMultiplicationResult {
     auto const product = ::pltxt2htm::format::details::multiply192_upper128(value, cache);
-    return {product.high, product.low == 0};
+    return {static_cast<::std::uint64_t>(product >> 64), static_cast<::std::uint64_t>(product) == 0};
 }
 
 [[nodiscard]]
-constexpr auto dragonbox_multiply_parity(::std::uint64_t const two_significand, DragonboxUInt128 const cache,
-                                         int const beta) noexcept -> DragonboxParityResult {
-    auto const product = ::pltxt2htm::format::details::multiply192_lower128(two_significand, cache);
-    return {((product.high >> (64 - beta)) & 1) != 0, ((product.high << beta) | (product.low >> (64 - beta))) == 0};
+constexpr auto dragonbox_multiply_parity(::std::uint64_t const two_significand,
+                                         ::pltxt2htm::numeric::UInt128 const cache, int const beta) noexcept
+    -> DragonboxParityResult {
+    auto const product = ::pltxt2htm::numeric::UInt128{two_significand} * cache;
+    auto const high = static_cast<::std::uint64_t>(product >> 64);
+    auto const low = static_cast<::std::uint64_t>(product);
+    return {((high >> (64 - beta)) & 1) != 0, ((high << beta) | (low >> (64 - beta))) == 0};
 }
 
 constexpr void remove_decimal_trailing_zeros(::std::uint64_t& significand, int& exponent) noexcept {
@@ -224,10 +176,11 @@ constexpr auto to_shortest_decimal(::std::uint64_t binary_significand, int binar
             int const minus_k = ::pltxt2htm::format::details::floor_log10_pow2_minus_log10_4_over_3(binary_exponent);
             int const beta = binary_exponent + ::pltxt2htm::format::details::floor_log2_pow10(-minus_k);
             auto const cache = dragonbox_cache[static_cast<::std::size_t>(292 - minus_k)];
+            auto const cache_high = static_cast<::std::uint64_t>(cache >> 64);
 
-            auto left = (cache.high - (cache.high >> (significand_bits + 2))) >> (64 - significand_bits - 1 - beta);
+            auto left = (cache_high - (cache_high >> (significand_bits + 2))) >> (64 - significand_bits - 1 - beta);
             auto const right =
-                (cache.high + (cache.high >> (significand_bits + 1))) >> (64 - significand_bits - 1 - beta);
+                (cache_high + (cache_high >> (significand_bits + 1))) >> (64 - significand_bits - 1 - beta);
             if (binary_exponent < 2 || binary_exponent > shorter_left_upper) {
                 ++left;
             }
@@ -239,7 +192,7 @@ constexpr auto to_shortest_decimal(::std::uint64_t binary_significand, int binar
                 return {decimal_significand, decimal_exponent};
             }
 
-            decimal_significand = ((cache.high >> (64 - significand_bits - 2 - beta)) + 1) / 2;
+            decimal_significand = ((cache_high >> (64 - significand_bits - 2 - beta)) + 1) / 2;
             if (decimal_significand % 2 != 0 && binary_exponent >= shorter_tie_lower &&
                 binary_exponent <= shorter_tie_upper) {
                 --decimal_significand;
@@ -259,7 +212,7 @@ constexpr auto to_shortest_decimal(::std::uint64_t binary_significand, int binar
     int const minus_k = ::pltxt2htm::format::details::floor_log10_pow2(binary_exponent) - kappa;
     auto const cache = dragonbox_cache[static_cast<::std::size_t>(292 - minus_k)];
     int const beta = binary_exponent + ::pltxt2htm::format::details::floor_log2_pow10(-minus_k);
-    auto const delta = cache.high >> (64 - 1 - beta);
+    auto const delta = static_cast<::std::uint64_t>(cache >> 64) >> (64 - 1 - beta);
     auto const z_result = ::pltxt2htm::format::details::dragonbox_multiply((two_significand | 1) << beta, cache);
 
     // First try one extra decimal digit of truncation. This often finds the
