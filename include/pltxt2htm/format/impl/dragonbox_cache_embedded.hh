@@ -1,5 +1,5 @@
 /**
- * @file dragonbox_cache.hh
+ * @file dragonbox_cache_embedded.hh
  * @brief Embedded Binary64 power-of-ten cache for the Dragonbox conversion algorithm.
  * @note Included by dragonbox_cache.hh when #embed is available on a little-endian
  *       target. scripts/gen_dragonbox_cache.py generates dragonbox_cache.bin from
@@ -58,13 +58,15 @@ static_assert(::std::has_unique_object_representations_v<::pltxt2htm::numeric::U
     #pragma GCC diagnostic push
     #pragma GCC diagnostic ignored "-Wc++26-extensions"
 #endif
-/// Rounded 128-bit reciprocals for decimal exponents [-292, 326], stored as
-/// little-endian 64-bit low/high limb pairs.
-inline constexpr auto dragonbox_cache =
-    ::std::bit_cast<::pltxt2htm::container::Array<::pltxt2htm::numeric::UInt128, 619>>(
+/// Return the rounded 128-bit reciprocals for decimal exponents [-292, 326],
+/// stored as little-endian 64-bit low/high limb pairs.
+[[nodiscard]]
+consteval auto dragonbox_cache_table() noexcept -> ::pltxt2htm::container::Array<::pltxt2htm::numeric::UInt128, 619> {
+    return ::std::bit_cast<::pltxt2htm::container::Array<::pltxt2htm::numeric::UInt128, 619>>(
         ::pltxt2htm::container::Array<unsigned char, 619 * 16>{
 #embed "dragonbox_cache.bin"
         });
+}
 #if defined(__clang__)
     #pragma clang diagnostic pop
 #elif defined(__GNUC__)

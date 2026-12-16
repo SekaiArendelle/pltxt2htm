@@ -164,6 +164,7 @@ constexpr auto to_shortest_decimal(::std::uint64_t binary_significand, int binar
         -::pltxt2htm::format::details::floor_log5_pow2_minus_log5_3(significand_bits + 4) - 2 - significand_bits;
     constexpr int shorter_tie_upper =
         -::pltxt2htm::format::details::floor_log5_pow2(significand_bits + 2) - 2 - significand_bits;
+    static constexpr auto dragonbox_cache = ::pltxt2htm::format::details::dragonbox_cache_table();
 
     bool const is_even = binary_significand % 2 == 0;
     auto two_significand = binary_significand * 2;
