@@ -756,13 +756,12 @@ public:
      * @brief Replaces the contents with repeated copies of one character.
      * Contract mode follows PLTXT2HTM_CONTRACTS.
      * @param count Number of logical characters to store.
-     * @param character Character value; defaults to the null character.
+     * @param character Character value copied into every position.
      *
      * Existing capacity is retained and reused when sufficient. A zero count is
      * equivalent to clear().
      */
-    constexpr void assign_characters(this BasicString& self, size_type count,
-                                     value_type character = value_type{}) noexcept {
+    constexpr void assign(this BasicString& self, size_type count, value_type character) noexcept {
         if (count == 0) {
             self.clear();
             return;
