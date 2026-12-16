@@ -129,7 +129,31 @@ constexpr auto test_string_queries() noexcept -> bool {
 
 static_assert(test_string_queries());
 
+[[nodiscard]]
+constexpr auto test_string_c_str_prefix_suffix() noexcept -> bool {
+    U8String const string{u8"abc\0abc"};
+    U8String const empty{};
+    U8String const short_string{u8"abc"};
+    char8_t const* const prefix{u8"ab"};
+    char8_t const* const suffix{u8"bc"};
+    char8_t const* const empty_c_str{u8""};
+    char8_t const* const terminated{u8"abc\0ignored"};
+    return string.starts_with(prefix) && string.ends_with(suffix) && !string.starts_with(suffix) &&
+           !string.ends_with(prefix) && string.starts_with(empty_c_str) && string.ends_with(empty_c_str) &&
+           empty.starts_with(empty_c_str) && empty.ends_with(empty_c_str) && !empty.starts_with(prefix) &&
+           !empty.ends_with(suffix) && string.starts_with(terminated) && string.ends_with(terminated) &&
+           string.starts_with(u8"ab") && string.ends_with(u8"bc") && short_string.starts_with(u8"abc\0ignored") &&
+           short_string.ends_with(u8"abc\0ignored") && !short_string.starts_with(U8StringView{u8"abc\0ignored"}) &&
+           !short_string.ends_with(U8StringView{u8"abc\0ignored"});
+}
+
+static_assert(test_string_c_str_prefix_suffix());
+
 TEST_SUITE("container_string") {
+    TEST_CASE("c string prefix and suffix") {
+        CHECK(test_string_c_str_prefix_suffix());
+    }
+
     TEST_CASE("queries") {
         CHECK(test_string_queries());
     }

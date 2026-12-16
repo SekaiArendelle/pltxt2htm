@@ -910,6 +910,11 @@ public:
     }
 
     [[nodiscard]]
+    constexpr auto starts_with(this BasicString const& self, const_pointer needle) noexcept -> bool {
+        return self.starts_with(string_view_type::from_c_str(needle));
+    }
+
+    [[nodiscard]]
     constexpr auto ends_with(this BasicString const& self, string_view_type needle) noexcept -> bool {
         return string_view_type{self}.ends_with(needle);
     }
@@ -917,6 +922,11 @@ public:
     [[nodiscard]]
     constexpr auto ends_with(this BasicString const& self, value_type needle) noexcept -> bool {
         return string_view_type{self}.ends_with(needle);
+    }
+
+    [[nodiscard]]
+    constexpr auto ends_with(this BasicString const& self, const_pointer needle) noexcept -> bool {
+        return self.ends_with(string_view_type::from_c_str(needle));
     }
 
     [[nodiscard]]
