@@ -1,5 +1,6 @@
 FROM debian:trixie-slim
 
+# Match the dedicated cxxmodule-clang Pixi environment's Clang >= 23 minimum.
 # Clang 21/22 crash (exit 139) building this C++ module example: reading the
 # pltxt2htm module PCM reports "declaration ID out-of-range for AST file" and the
 # frontend segfaults in SourceLocExpr::EvaluateInContext while constant-evaluating
