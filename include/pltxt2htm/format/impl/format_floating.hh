@@ -302,7 +302,7 @@ constexpr auto to_shortest_decimal(::std::uint64_t binary_significand, int binar
         }
     }
 
-    return {decimal_significand, minus_k + kappa};
+    return {.significand = decimal_significand, .exponent = minus_k + kappa};
 }
 
 constexpr void append_zeroes(::pltxt2htm::container::U8String& out, int count) noexcept {
