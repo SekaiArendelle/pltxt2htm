@@ -899,6 +899,184 @@ public:
     constexpr auto insert(this BasicString& self, const_iterator position, string_view_type string) noexcept
         -> iterator;
 
+    [[nodiscard]]
+    constexpr auto starts_with(this BasicString const& self, string_view_type needle) noexcept -> bool {
+        return string_view_type{self}.starts_with(needle);
+    }
+
+    [[nodiscard]]
+    constexpr auto starts_with(this BasicString const& self, value_type needle) noexcept -> bool {
+        return string_view_type{self}.starts_with(needle);
+    }
+
+    [[nodiscard]]
+    constexpr auto ends_with(this BasicString const& self, string_view_type needle) noexcept -> bool {
+        return string_view_type{self}.ends_with(needle);
+    }
+
+    [[nodiscard]]
+    constexpr auto ends_with(this BasicString const& self, value_type needle) noexcept -> bool {
+        return string_view_type{self}.ends_with(needle);
+    }
+
+    [[nodiscard]]
+    constexpr auto contains(this BasicString const& self, string_view_type needle) noexcept -> bool {
+        return string_view_type{self}.contains(needle);
+    }
+
+    [[nodiscard]]
+    constexpr auto contains(this BasicString const& self, value_type needle) noexcept -> bool {
+        return string_view_type{self}.contains(needle);
+    }
+
+    [[nodiscard]]
+    constexpr auto contains(this BasicString const& self, const_pointer needle) noexcept -> bool {
+        return string_view_type{self}.contains(needle);
+    }
+
+    [[nodiscard]]
+    constexpr auto find(this BasicString const& self, string_view_type needle, size_type position = 0) noexcept
+        -> size_type {
+        return string_view_type{self}.find(needle, position);
+    }
+
+    [[nodiscard]]
+    constexpr auto find(this BasicString const& self, value_type needle, size_type position = 0) noexcept -> size_type {
+        return string_view_type{self}.find(needle, position);
+    }
+
+    [[nodiscard]]
+    constexpr auto find(this BasicString const& self, const_pointer needle, size_type position = 0) noexcept
+        -> size_type {
+        return string_view_type{self}.find(needle, position);
+    }
+
+    [[nodiscard]]
+    constexpr auto find(this BasicString const& self, const_pointer needle, size_type position,
+                        size_type count) noexcept -> size_type {
+        return string_view_type{self}.find(needle, position, count);
+    }
+
+    [[nodiscard]]
+    constexpr auto rfind(this BasicString const& self, string_view_type needle, size_type position = npos) noexcept
+        -> size_type {
+        return string_view_type{self}.rfind(needle, position);
+    }
+
+    [[nodiscard]]
+    constexpr auto rfind(this BasicString const& self, value_type needle, size_type position = npos) noexcept
+        -> size_type {
+        return string_view_type{self}.rfind(needle, position);
+    }
+
+    [[nodiscard]]
+    constexpr auto rfind(this BasicString const& self, const_pointer needle, size_type position = npos) noexcept
+        -> size_type {
+        return string_view_type{self}.rfind(needle, position);
+    }
+
+    [[nodiscard]]
+    constexpr auto rfind(this BasicString const& self, const_pointer needle, size_type position,
+                         size_type count) noexcept -> size_type {
+        return string_view_type{self}.rfind(needle, position, count);
+    }
+
+    [[nodiscard]]
+    constexpr auto find_first_of(this BasicString const& self, string_view_type needle, size_type position = 0) noexcept
+        -> size_type {
+        return string_view_type{self}.find_first_of(needle, position);
+    }
+
+    [[nodiscard]]
+    constexpr auto find_first_of(this BasicString const& self, value_type needle, size_type position = 0) noexcept
+        -> size_type {
+        return string_view_type{self}.find_first_of(needle, position);
+    }
+
+    [[nodiscard]]
+    constexpr auto find_first_of(this BasicString const& self, const_pointer needle, size_type position = 0) noexcept
+        -> size_type {
+        return string_view_type{self}.find_first_of(needle, position);
+    }
+
+    [[nodiscard]]
+    constexpr auto find_first_of(this BasicString const& self, const_pointer needle, size_type position,
+                                 size_type count) noexcept -> size_type {
+        return string_view_type{self}.find_first_of(needle, position, count);
+    }
+
+    [[nodiscard]]
+    constexpr auto find_last_of(this BasicString const& self, string_view_type needle,
+                                size_type position = npos) noexcept -> size_type {
+        return string_view_type{self}.find_last_of(needle, position);
+    }
+
+    [[nodiscard]]
+    constexpr auto find_last_of(this BasicString const& self, value_type needle, size_type position = npos) noexcept
+        -> size_type {
+        return string_view_type{self}.find_last_of(needle, position);
+    }
+
+    [[nodiscard]]
+    constexpr auto find_last_of(this BasicString const& self, const_pointer needle, size_type position = npos) noexcept
+        -> size_type {
+        return string_view_type{self}.find_last_of(needle, position);
+    }
+
+    [[nodiscard]]
+    constexpr auto find_last_of(this BasicString const& self, const_pointer needle, size_type position,
+                                size_type count) noexcept -> size_type {
+        return string_view_type{self}.find_last_of(needle, position, count);
+    }
+
+    [[nodiscard]]
+    constexpr auto find_first_not_of(this BasicString const& self, string_view_type needle,
+                                     size_type position = 0) noexcept -> size_type {
+        return string_view_type{self}.find_first_not_of(needle, position);
+    }
+
+    [[nodiscard]]
+    constexpr auto find_first_not_of(this BasicString const& self, value_type needle, size_type position = 0) noexcept
+        -> size_type {
+        return string_view_type{self}.find_first_not_of(needle, position);
+    }
+
+    [[nodiscard]]
+    constexpr auto find_first_not_of(this BasicString const& self, const_pointer needle,
+                                     size_type position = 0) noexcept -> size_type {
+        return string_view_type{self}.find_first_not_of(needle, position);
+    }
+
+    [[nodiscard]]
+    constexpr auto find_first_not_of(this BasicString const& self, const_pointer needle, size_type position,
+                                     size_type count) noexcept -> size_type {
+        return string_view_type{self}.find_first_not_of(needle, position, count);
+    }
+
+    [[nodiscard]]
+    constexpr auto find_last_not_of(this BasicString const& self, string_view_type needle,
+                                    size_type position = npos) noexcept -> size_type {
+        return string_view_type{self}.find_last_not_of(needle, position);
+    }
+
+    [[nodiscard]]
+    constexpr auto find_last_not_of(this BasicString const& self, value_type needle, size_type position = npos) noexcept
+        -> size_type {
+        return string_view_type{self}.find_last_not_of(needle, position);
+    }
+
+    [[nodiscard]]
+    constexpr auto find_last_not_of(this BasicString const& self, const_pointer needle,
+                                    size_type position = npos) noexcept -> size_type {
+        return string_view_type{self}.find_last_not_of(needle, position);
+    }
+
+    [[nodiscard]]
+    constexpr auto find_last_not_of(this BasicString const& self, const_pointer needle, size_type position,
+                                    size_type count) noexcept -> size_type {
+        return string_view_type{self}.find_last_not_of(needle, position, count);
+    }
+
     /**
      * @brief Creates a non-owning BasicStringView of this lvalue string.
      * @return View spanning `[data(), data() + size())`.
