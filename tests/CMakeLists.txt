@@ -187,6 +187,8 @@ pltxt2htm_generate_cases(doctest_external_use
     "${CMAKE_CURRENT_SOURCE_DIR}/src/ast/external/*.hh")
 pltxt2htm_generate_cases(doctest_container
     "${CMAKE_CURRENT_SOURCE_DIR}/src/container/*.hh")
+pltxt2htm_generate_cases(doctest_format
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/format/*.hh")
 pltxt2htm_generate_cases(doctest_numeric
     "${CMAKE_CURRENT_SOURCE_DIR}/src/numeric/*.hh")
 
@@ -195,6 +197,7 @@ set(PLTXT2HTM_DOCTEST_RUNNERS
     doctest_ast
     doctest_external_use
     doctest_container
+    doctest_format
     doctest_numeric_default
     doctest_numeric_portable)
 

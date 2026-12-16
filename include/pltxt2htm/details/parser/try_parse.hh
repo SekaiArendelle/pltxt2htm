@@ -14,6 +14,7 @@
 #include "../../container/string_view.hh"
 #include "../utils.hh"
 #include "../../ast/ast.hh"
+#include "../../ast/font_size.hh"
 #include "../../ast/value_unit.hh"
 #include "../../ast/vertical_align_value.hh"
 #include "text_parsing.hh"
@@ -1007,12 +1008,12 @@ constexpr auto try_parse_size_tag(::pltxt2htm::container::U8StringView pltext) n
         return ::pltxt2htm::container::nullopt;
     }
     constexpr auto value_start = prefix_str.size() + 1;
-    auto opt_value = ::pltxt2htm::details::try_parse_double_decimal_value(pltext.subview(value_start));
+    auto opt_value = ::pltxt2htm::details::try_parse_font_size_decimal(pltext.subview(value_start));
     if (opt_value.has_value() == false) {
         return ::pltxt2htm::container::nullopt;
     }
     auto const value = opt_value.value();
-    auto value_end = value_start + value.end;
+    auto value_end = value_start + value.consumed;
     auto unit = ::pltxt2htm::Unit::px;
     if (value_end < pltext.size() && pltext[value_end] == u8'%') {
         unit = ::pltxt2htm::Unit::percent;
@@ -1050,7 +1051,7 @@ struct TryParseFontSizeValueResult {
 [[nodiscard]]
 constexpr auto try_parse_font_size_value(::pltxt2htm::container::U8StringView pltext) noexcept
     -> ::pltxt2htm::container::Optional<TryParseFontSizeValueResult> {
-    auto opt_decimal = ::pltxt2htm::details::try_parse_double_decimal_value(pltext);
+    auto opt_decimal = ::pltxt2htm::details::try_parse_font_size_decimal(pltext);
     if (opt_decimal.has_value() == false) {
         return ::pltxt2htm::container::nullopt;
     }
@@ -1058,7 +1059,7 @@ constexpr auto try_parse_font_size_value(::pltxt2htm::container::U8StringView pl
     if (decimal.value == 0) {
         return ::pltxt2htm::container::nullopt;
     }
-    auto pos = decimal.end;
+    auto pos = decimal.consumed;
     auto unit = ::pltxt2htm::Unit::px;
     if (pos < pltext.size() && pltext[pos] == u8'p') {
         ++pos;
