@@ -1,6 +1,6 @@
 ## Use pltxt2htm in C++20 module
 
-`examples/` supports clang++ >= 21 or g++ >= 16. `tests/` additionally uses C++26 reflection, so it requires g++ >= 16 (`-freflection`).
+`examples/` supports clang++ >= 23 or g++ >= 16. `tests/` additionally uses C++26 reflection, so it requires g++ >= 16 (`-freflection`).
 
 ## Tests
 
