@@ -113,7 +113,8 @@ struct DragonboxParityResult {
 constexpr auto dragonbox_multiply(::std::uint64_t const value, ::pltxt2htm::numeric::UInt128 const cache) noexcept
     -> DragonboxMultiplicationResult {
     auto const product = ::pltxt2htm::format::details::multiply192_upper128(value, cache);
-    return {static_cast<::std::uint64_t>(product >> 64), static_cast<::std::uint64_t>(product) == 0};
+    return {.integer_part = static_cast<::std::uint64_t>(product >> 64),
+            .is_integer = static_cast<::std::uint64_t>(product) == 0};
 }
 
 [[nodiscard]]
@@ -123,7 +124,7 @@ constexpr auto dragonbox_multiply_parity(::std::uint64_t const two_significand,
     auto const product = ::pltxt2htm::numeric::UInt128{two_significand} * cache;
     auto const high = static_cast<::std::uint64_t>(product >> 64);
     auto const low = static_cast<::std::uint64_t>(product);
-    return {((high >> (64 - beta)) & 1) != 0, ((high << beta) | (low >> (64 - beta))) == 0};
+    return {.parity = ((high >> (64 - beta)) & 1) != 0, .is_integer = ((high << beta) | (low >> (64 - beta))) == 0};
 }
 
 constexpr void remove_decimal_trailing_zeros(::std::uint64_t& significand, int& exponent) noexcept {
@@ -189,7 +190,7 @@ constexpr auto to_shortest_decimal(::std::uint64_t binary_significand, int binar
             if (decimal_significand * 10 >= left) {
                 int decimal_exponent = minus_k + 1;
                 ::pltxt2htm::format::details::remove_decimal_trailing_zeros(decimal_significand, decimal_exponent);
-                return {decimal_significand, decimal_exponent};
+                return {.significand = decimal_significand, .exponent = decimal_exponent};
             }
 
             decimal_significand = ((cache_high >> (64 - significand_bits - 2 - beta)) + 1) / 2;
@@ -200,7 +201,7 @@ constexpr auto to_shortest_decimal(::std::uint64_t binary_significand, int binar
             else if (decimal_significand < left) {
                 ++decimal_significand;
             }
-            return {decimal_significand, minus_k};
+            return {.significand = decimal_significand, .exponent = minus_k};
         }
 
         two_significand |= ::std::uint64_t{1} << (significand_bits + 1);
@@ -235,7 +236,7 @@ constexpr auto to_shortest_decimal(::std::uint64_t binary_significand, int binar
     if (use_larger_divisor) {
         int decimal_exponent = minus_k + kappa + 1;
         ::pltxt2htm::format::details::remove_decimal_trailing_zeros(decimal_significand, decimal_exponent);
-        return {decimal_significand, decimal_exponent};
+        return {.significand = decimal_significand, .exponent = decimal_exponent};
     }
 
     decimal_significand *= 10;
