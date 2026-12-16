@@ -1,6 +1,8 @@
 ## Use pltxt2htm in C++20 module
 
-`examples/` supports clang++ >= 21 or g++ >= 16. `tests/` additionally uses C++26 reflection, so it requires g++ >= 16 (`-freflection`).
+`examples/` supports clang++ >= 23 or g++ >= 16. `tests/` additionally uses C++26 reflection, so it requires g++ >= 16 (`-freflection`).
+
+Clang 21/22 segfault building the module example: a modules PCM bug ("declaration ID out-of-range for AST file") hit while constant-evaluating the Dragonbox cache in `to_shortest_decimal`. Clang 23 fixes it. Debian trixie ships only Clang 22, so the CI image installs Clang 23 from apt.llvm.org.
 
 ## Tests
 
