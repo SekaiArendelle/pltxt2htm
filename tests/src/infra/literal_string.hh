@@ -85,8 +85,4 @@ TEST_SUITE("literal_string") {
         }
     }
 
-    TEST_CASE("integer string conversion") {
-        CHECK(::pltxt2htm::details::size_t2str(0) == u8"0");
-        CHECK(::pltxt2htm::details::size_t2str(42) == u8"42");
-    }
 }

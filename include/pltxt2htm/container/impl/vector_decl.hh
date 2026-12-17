@@ -363,6 +363,12 @@ public:
     [[nodiscard]]
     constexpr auto front(this Vector const& self) noexcept -> const_reference;
 
+    [[nodiscard]]
+    constexpr auto back(this Vector& self) noexcept -> reference;
+
+    [[nodiscard]]
+    constexpr auto back(this Vector const& self) noexcept -> const_reference;
+
     /**
      * @brief Indexed element access, bounds-checked according to the
      * build-wide contract setting.

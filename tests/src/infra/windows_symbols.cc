@@ -604,7 +604,7 @@ auto* volatile adjust_window_rect_ex_for_dpi_reference = &win32::AdjustWindowRec
 // may include the same platform declarations and would otherwise bypass the probes.
 // The SDK may already have defined min/max before doctest can set NOMINMAX.
 #include <pltxt2htm/details/macros/push_macro_hygiene.hh>
-#define DOCTEST_CONFIG_IMPLEMENT_WITH_MAIN
+#define DOCTEST_CONFIG_IMPLEMENT
 #include <doctest_config.hh>
 #include <pltxt2htm/details/macros/pop_macro_hygiene.hh>
 
@@ -617,3 +617,9 @@ TEST_CASE("Windows symbol references link" * doctest::test_suite("windows_symbol
 TEST_CASE("Windows symbol checks require _WIN32" * doctest::test_suite("windows_symbols") * doctest::skip()) {
 }
 #endif
+
+int main(int argc, char** argv) {
+    doctest::Context context;
+    context.applyCommandLine(argc, argv);
+    return context.run();
+}

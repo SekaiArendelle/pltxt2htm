@@ -6,7 +6,7 @@
 
 // The child must reach the default trap handler, without doctest reporting the signal.
 #define DOCTEST_CONFIG_NO_POSIX_SIGNALS
-#define DOCTEST_CONFIG_IMPLEMENT_WITH_MAIN
+#define DOCTEST_CONFIG_IMPLEMENT
 #include <doctest_config.hh>
 
 #if !defined(_WIN32) && __has_include(<unistd.h>) && __has_include(<sys/wait.h>)
@@ -86,3 +86,9 @@ TEST_CASE("panic death test requires fork and pipe" * doctest::test_suite("panic
 }
 
 #endif
+
+int main(int argc, char** argv) {
+    doctest::Context context;
+    context.applyCommandLine(argc, argv);
+    return context.run();
+}

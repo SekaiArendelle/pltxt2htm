@@ -605,6 +605,16 @@ public:
         return const_reverse_iterator{self.begin()};
     }
 
+    [[nodiscard]]
+    constexpr auto crbegin(this BasicString const& self) noexcept -> const_reverse_iterator {
+        return self.rbegin();
+    }
+
+    [[nodiscard]]
+    constexpr auto crend(this BasicString const& self) noexcept -> const_reverse_iterator {
+        return self.rend();
+    }
+
     /**
      * @brief Indexed element access, bounds-checked according to the
      * build-wide contract setting.
@@ -693,6 +703,34 @@ public:
     constexpr void reserve(this BasicString& self, size_type requested_capacity) noexcept;
 
     /**
+     * @brief Truncates the string or appends null characters to reach count.
+     * @param count New size, excluding the terminator.
+     */
+    constexpr void resize(this BasicString& self, size_type count) noexcept {
+        self.resize(count, value_type{});
+    }
+
+    /**
+     * @brief Truncates the string or appends copies of character to reach count.
+     * @param count New size, excluding the terminator.
+     * @param character Value used for newly appended characters.
+     *
+     * Shrinking retains the existing capacity.
+     */
+    constexpr void resize(this BasicString& self, size_type count, value_type character) noexcept {
+        size_type const old_size{self.size()};
+        if (count == old_size) {
+            return;
+        }
+        if (count > old_size) {
+            self.ensure_capacity(count);
+            ::std::fill_n(self.current_pointer, count - old_size, character);
+        }
+        self.current_pointer = self.begin_pointer + count;
+        *self.current_pointer = value_type{};
+    }
+
+    /**
      * @brief Replaces the contents with a view.
      * Contract mode follows PLTXT2HTM_CONTRACTS.
      * @param string Source view, which may refer to self.
@@ -718,13 +756,12 @@ public:
      * @brief Replaces the contents with repeated copies of one character.
      * Contract mode follows PLTXT2HTM_CONTRACTS.
      * @param count Number of logical characters to store.
-     * @param character Character value; defaults to the null character.
+     * @param character Character value copied into every position.
      *
      * Existing capacity is retained and reused when sufficient. A zero count is
      * equivalent to clear().
      */
-    constexpr void assign_characters(this BasicString& self, size_type count,
-                                     value_type character = value_type{}) noexcept {
+    constexpr void assign(this BasicString& self, size_type count, value_type character) noexcept {
         if (count == 0) {
             self.clear();
             return;
@@ -860,6 +897,194 @@ public:
      */
     constexpr auto insert(this BasicString& self, const_iterator position, string_view_type string) noexcept
         -> iterator;
+
+    [[nodiscard]]
+    constexpr auto starts_with(this BasicString const& self, string_view_type needle) noexcept -> bool {
+        return string_view_type{self}.starts_with(needle);
+    }
+
+    [[nodiscard]]
+    constexpr auto starts_with(this BasicString const& self, value_type needle) noexcept -> bool {
+        return string_view_type{self}.starts_with(needle);
+    }
+
+    [[nodiscard]]
+    constexpr auto starts_with(this BasicString const& self, const_pointer needle) noexcept -> bool {
+        return self.starts_with(string_view_type::from_c_str(needle));
+    }
+
+    [[nodiscard]]
+    constexpr auto ends_with(this BasicString const& self, string_view_type needle) noexcept -> bool {
+        return string_view_type{self}.ends_with(needle);
+    }
+
+    [[nodiscard]]
+    constexpr auto ends_with(this BasicString const& self, value_type needle) noexcept -> bool {
+        return string_view_type{self}.ends_with(needle);
+    }
+
+    [[nodiscard]]
+    constexpr auto ends_with(this BasicString const& self, const_pointer needle) noexcept -> bool {
+        return self.ends_with(string_view_type::from_c_str(needle));
+    }
+
+    [[nodiscard]]
+    constexpr auto contains(this BasicString const& self, string_view_type needle) noexcept -> bool {
+        return string_view_type{self}.contains(needle);
+    }
+
+    [[nodiscard]]
+    constexpr auto contains(this BasicString const& self, value_type needle) noexcept -> bool {
+        return string_view_type{self}.contains(needle);
+    }
+
+    [[nodiscard]]
+    constexpr auto contains(this BasicString const& self, const_pointer needle) noexcept -> bool {
+        return string_view_type{self}.contains(needle);
+    }
+
+    [[nodiscard]]
+    constexpr auto find(this BasicString const& self, string_view_type needle, size_type position = 0) noexcept
+        -> size_type {
+        return string_view_type{self}.find(needle, position);
+    }
+
+    [[nodiscard]]
+    constexpr auto find(this BasicString const& self, value_type needle, size_type position = 0) noexcept -> size_type {
+        return string_view_type{self}.find(needle, position);
+    }
+
+    [[nodiscard]]
+    constexpr auto find(this BasicString const& self, const_pointer needle, size_type position = 0) noexcept
+        -> size_type {
+        return string_view_type{self}.find(needle, position);
+    }
+
+    [[nodiscard]]
+    constexpr auto find(this BasicString const& self, const_pointer needle, size_type position,
+                        size_type count) noexcept -> size_type {
+        return string_view_type{self}.find(needle, position, count);
+    }
+
+    [[nodiscard]]
+    constexpr auto rfind(this BasicString const& self, string_view_type needle, size_type position = npos) noexcept
+        -> size_type {
+        return string_view_type{self}.rfind(needle, position);
+    }
+
+    [[nodiscard]]
+    constexpr auto rfind(this BasicString const& self, value_type needle, size_type position = npos) noexcept
+        -> size_type {
+        return string_view_type{self}.rfind(needle, position);
+    }
+
+    [[nodiscard]]
+    constexpr auto rfind(this BasicString const& self, const_pointer needle, size_type position = npos) noexcept
+        -> size_type {
+        return string_view_type{self}.rfind(needle, position);
+    }
+
+    [[nodiscard]]
+    constexpr auto rfind(this BasicString const& self, const_pointer needle, size_type position,
+                         size_type count) noexcept -> size_type {
+        return string_view_type{self}.rfind(needle, position, count);
+    }
+
+    [[nodiscard]]
+    constexpr auto find_first_of(this BasicString const& self, string_view_type needle, size_type position = 0) noexcept
+        -> size_type {
+        return string_view_type{self}.find_first_of(needle, position);
+    }
+
+    [[nodiscard]]
+    constexpr auto find_first_of(this BasicString const& self, value_type needle, size_type position = 0) noexcept
+        -> size_type {
+        return string_view_type{self}.find_first_of(needle, position);
+    }
+
+    [[nodiscard]]
+    constexpr auto find_first_of(this BasicString const& self, const_pointer needle, size_type position = 0) noexcept
+        -> size_type {
+        return string_view_type{self}.find_first_of(needle, position);
+    }
+
+    [[nodiscard]]
+    constexpr auto find_first_of(this BasicString const& self, const_pointer needle, size_type position,
+                                 size_type count) noexcept -> size_type {
+        return string_view_type{self}.find_first_of(needle, position, count);
+    }
+
+    [[nodiscard]]
+    constexpr auto find_last_of(this BasicString const& self, string_view_type needle,
+                                size_type position = npos) noexcept -> size_type {
+        return string_view_type{self}.find_last_of(needle, position);
+    }
+
+    [[nodiscard]]
+    constexpr auto find_last_of(this BasicString const& self, value_type needle, size_type position = npos) noexcept
+        -> size_type {
+        return string_view_type{self}.find_last_of(needle, position);
+    }
+
+    [[nodiscard]]
+    constexpr auto find_last_of(this BasicString const& self, const_pointer needle, size_type position = npos) noexcept
+        -> size_type {
+        return string_view_type{self}.find_last_of(needle, position);
+    }
+
+    [[nodiscard]]
+    constexpr auto find_last_of(this BasicString const& self, const_pointer needle, size_type position,
+                                size_type count) noexcept -> size_type {
+        return string_view_type{self}.find_last_of(needle, position, count);
+    }
+
+    [[nodiscard]]
+    constexpr auto find_first_not_of(this BasicString const& self, string_view_type needle,
+                                     size_type position = 0) noexcept -> size_type {
+        return string_view_type{self}.find_first_not_of(needle, position);
+    }
+
+    [[nodiscard]]
+    constexpr auto find_first_not_of(this BasicString const& self, value_type needle, size_type position = 0) noexcept
+        -> size_type {
+        return string_view_type{self}.find_first_not_of(needle, position);
+    }
+
+    [[nodiscard]]
+    constexpr auto find_first_not_of(this BasicString const& self, const_pointer needle,
+                                     size_type position = 0) noexcept -> size_type {
+        return string_view_type{self}.find_first_not_of(needle, position);
+    }
+
+    [[nodiscard]]
+    constexpr auto find_first_not_of(this BasicString const& self, const_pointer needle, size_type position,
+                                     size_type count) noexcept -> size_type {
+        return string_view_type{self}.find_first_not_of(needle, position, count);
+    }
+
+    [[nodiscard]]
+    constexpr auto find_last_not_of(this BasicString const& self, string_view_type needle,
+                                    size_type position = npos) noexcept -> size_type {
+        return string_view_type{self}.find_last_not_of(needle, position);
+    }
+
+    [[nodiscard]]
+    constexpr auto find_last_not_of(this BasicString const& self, value_type needle, size_type position = npos) noexcept
+        -> size_type {
+        return string_view_type{self}.find_last_not_of(needle, position);
+    }
+
+    [[nodiscard]]
+    constexpr auto find_last_not_of(this BasicString const& self, const_pointer needle,
+                                    size_type position = npos) noexcept -> size_type {
+        return string_view_type{self}.find_last_not_of(needle, position);
+    }
+
+    [[nodiscard]]
+    constexpr auto find_last_not_of(this BasicString const& self, const_pointer needle, size_type position,
+                                    size_type count) noexcept -> size_type {
+        return string_view_type{self}.find_last_not_of(needle, position, count);
+    }
 
     /**
      * @brief Creates a non-owning BasicStringView of this lvalue string.

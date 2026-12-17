@@ -5,8 +5,6 @@ pixi run -e clang run-tests
 pixi run -e gcc run-tests
 ```
 
-The `gcc` environment is available on Linux and Windows only; on macOS, use the `clang` environment.
-
 Windows symbol declarations and MSVC linker aliases are generated with Clang's
 MSVC targets. After changing their manifest, regenerate and verify them with the
 [Windows symbol generator image](../scripts/docker/windows-symbols/README.md).
@@ -14,19 +12,22 @@ MSVC targets. After changing their manifest, regenerate and verify them with the
 The C++ standard defaults to `AUTO`: GCC 16 or newer uses C++26 so the tests
 exercise supported C++26 code paths, while other compilers use C++23. Override
 it with `-DCMAKE_CXX_STANDARD=23` or `-DCMAKE_CXX_STANDARD=26`.
+The node-layout reflection check also requires the standard library's `<meta>`
+header; it is skipped with conda-forge's macOS GCC, which uses libc++.
 
 ## Test case includes
 
-Shared test support headers live in `include/` and use angle-bracket includes:
-`<doctest_config.hh>` for doctest cases and `<precompile.hh>` for tests that use the
-shared helpers without doctest. The locally maintained doctest copy lives in
-`include/doctest/`. All test headers use ordinary, non-`SYSTEM` include directories.
+Test support components live under `support/` and publish their headers through
+their CMake targets: `<doctest_config.hh>` for doctest cases and `<precompile.hh>`
+for tests that use the shared helpers without doctest. The locally maintained
+doctest copy lives in `support/doctest/`; shared precompile helpers live in
+`support/precompile/`. All test headers use ordinary, non-`SYSTEM` include directories.
 
 Test cases under `src/syntax/*/` and `src/parser/` are assembled into the precompiled
 integration-test runner. Each case header must directly include only
-`<doctest_config.hh>`; common test dependencies belong in `include/precompile.hh`,
-which the configuration header includes. Keep focused helper tests outside these
-case globs, such as under `src/ast/`.
+`<doctest_config.hh>`; common test dependencies belong in
+`support/precompile/include/precompile.hh`, which the configuration header includes.
+Keep focused helper tests outside these case globs, such as under `src/ast/`.
 
 Platform-independent infra cases under `src/infra/*.hh` are assembled into
 `doctest_infra`. Compile-time checks stay as `static_assert`s. The Linux syscall,
