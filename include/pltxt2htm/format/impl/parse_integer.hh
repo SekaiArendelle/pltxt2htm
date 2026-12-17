@@ -37,7 +37,7 @@ template<typename T>
 [[nodiscard]]
 constexpr auto try_parse_decimal(::pltxt2htm::container::U8StringView str) noexcept
     -> ::pltxt2htm::container::Optional<TryParseDecimalResult<T>>
-    requires (::std::integral<T> && !::std::same_as<T, bool>)
+    requires (::std::integral<T> && !::std::same_as<::std::remove_cvref_t<T>, bool>)
 {
     using unsigned_type = ::std::make_unsigned_t<T>;
 
