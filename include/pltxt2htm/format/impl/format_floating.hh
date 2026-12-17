@@ -94,18 +94,8 @@ constexpr auto multiply192_upper128(::std::uint64_t const left, ::pltxt2htm::num
     return high_product + (low_product >> 64);
 }
 
-struct DragonboxDecimal {
-    ::std::uint64_t significand;
-    int exponent;
-};
-
 struct DragonboxMultiplicationResult {
     ::std::uint64_t integer_part;
-    bool is_integer;
-};
-
-struct DragonboxParityResult {
-    bool parity;
     bool is_integer;
 };
 
@@ -116,6 +106,11 @@ constexpr auto dragonbox_multiply(::std::uint64_t const value, ::pltxt2htm::nume
     return {.integer_part = static_cast<::std::uint64_t>(product >> 64),
             .is_integer = static_cast<::std::uint64_t>(product) == 0};
 }
+
+struct DragonboxParityResult {
+    bool parity : 1;
+    bool is_integer : 1;
+};
 
 [[nodiscard]]
 constexpr auto dragonbox_multiply_parity(::std::uint64_t const two_significand,
@@ -142,6 +137,11 @@ constexpr auto divide_and_check_100(::std::uint64_t& value) noexcept -> bool {
     value = product >> 16;
     return divisible;
 }
+
+struct DragonboxDecimal {
+    ::std::uint64_t significand;
+    int exponent;
+};
 
 /**
  * @brief Convert a non-zero finite binary64 magnitude to shortest decimal form.
