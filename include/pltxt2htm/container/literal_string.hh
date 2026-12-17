@@ -13,7 +13,7 @@
 #include <limits>
 #include <type_traits>
 #include <utility>
-#include "trap.hh"
+#include "../details/trap.hh"
 
 namespace pltxt2htm::details {
 

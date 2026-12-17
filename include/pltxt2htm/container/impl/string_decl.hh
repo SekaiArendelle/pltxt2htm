@@ -20,7 +20,7 @@
 #include <fast_io/fast_io_core.h>
 
 #include "../../details/concepts.hh"
-#include "../../details/literal_string.hh"
+#include "../literal_string.hh"
 #include "string_view_decl.hh"
 
 #include "../../details/macros/push_macro_hygiene.hh"
