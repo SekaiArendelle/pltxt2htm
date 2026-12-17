@@ -490,6 +490,10 @@ depends-on = ["prepare-tmp"]
 description = "Generate .dockerignore from .gitignore"
 cmd = "\"$PLTXT2HTM_PYTHON\" scripts/gen_dockerignore.py"
 
+[feature.scripts.tasks.gen-dragonbox-cache]
+description = "Generate the embedded Dragonbox cache binary"
+cmd = "\"$PLTXT2HTM_PYTHON\" scripts/gen_dragonbox_cache.py"
+
 [feature.scripts.tasks.gen-html-named-character-references]
 description = "Generate the HTML named character-reference table"
 cmd = "\"$PLTXT2HTM_PYTHON\" scripts/gen_html_named_character_references.py"

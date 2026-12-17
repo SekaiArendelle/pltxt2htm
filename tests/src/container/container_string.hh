@@ -35,7 +35,24 @@ constexpr auto test_assign_growth_and_range() noexcept -> bool {
         return false;
     }
     string.assign(source, source);
-    return string.is_empty() && string.c_str()[0] == u8'\0';
+    if (!string.is_empty() || string.c_str()[0] != u8'\0') {
+        return false;
+    }
+    string.assign(5, u8'x');
+    if (string != u8"xxxxx" || string.c_str()[string.size()] != u8'\0') {
+        return false;
+    }
+    string.assign(3, u8'y');
+    if (string != u8"yyy" || string.c_str()[string.size()] != u8'\0') {
+        return false;
+    }
+    U8String grown{};
+    grown.assign(5, u8'z');
+    if (grown != u8"zzzzz" || grown.c_str()[grown.size()] != u8'\0') {
+        return false;
+    }
+    grown.assign(0, u8'x');
+    return grown.is_empty() && grown.c_str()[0] == u8'\0';
 }
 
 static_assert(test_assign_growth_and_range());
@@ -85,7 +102,79 @@ constexpr auto test_string_const_reverse_iterators() noexcept -> bool {
 
 static_assert(test_string_const_reverse_iterators());
 
+[[nodiscard]]
+constexpr auto test_string_queries() noexcept -> bool {
+    U8String const string{u8"abc\0abc"};
+    U8StringView const bc{u8"bc"};
+    char8_t const* const pointer{u8"bcX"};
+    if (!string.starts_with(U8StringView{u8"ab"}) || !string.starts_with(u8'a') || !string.ends_with(bc) ||
+        !string.ends_with(u8'c') || !string.contains(bc) || !string.contains(u8'\0') || !string.contains(pointer + 3) ||
+        string.contains(pointer)) {
+        return false;
+    }
+    if (string.find(bc) != 1 || string.find(u8'a', 1) != 4 || string.find(u8"bc", 2) != 5 ||
+        string.find(pointer, 2, 2) != 5 || string.rfind(bc) != 5 || string.rfind(u8'a') != 4 ||
+        string.rfind(u8"bc", 4) != 1 || string.rfind(pointer, 4, 2) != 1) {
+        return false;
+    }
+    if (string.find_first_of(bc) != 1 || string.find_first_of(u8'b', 2) != 5 || string.find_first_of(u8"bc", 2) != 2 ||
+        string.find_first_of(pointer, 2, 1) != 5 || string.find_last_of(bc) != 6 ||
+        string.find_last_of(u8'b', 4) != 1 || string.find_last_of(u8"bc", 4) != 2 ||
+        string.find_last_of(pointer, 4, 1) != 1) {
+        return false;
+    }
+    if (string.find_first_not_of(bc) != 0 || string.find_first_not_of(u8'a') != 1 ||
+        string.find_first_not_of(u8"abc") != 3 || string.find_first_not_of(pointer, 1, 2) != 3 ||
+        string.find_last_not_of(bc) != 4 || string.find_last_not_of(u8'c') != 5 ||
+        string.find_last_not_of(u8"abc") != 3 || string.find_last_not_of(pointer, 6, 2) != 4) {
+        return false;
+    }
+    U8String const empty{};
+    U8StringView const empty_view{};
+    return empty.starts_with(empty_view) && empty.ends_with(empty_view) && empty.contains(empty_view) &&
+           !empty.starts_with(u8'a') && !empty.ends_with(u8'a') && !empty.contains(u8'a') &&
+           empty.find(empty_view) == 0 && empty.rfind(empty_view) == 0 && empty.find_first_of(bc) == U8String::npos &&
+           empty.find_last_of(bc) == U8String::npos && empty.find_first_not_of(bc) == U8String::npos &&
+           empty.find_last_not_of(bc) == U8String::npos && string.find(bc, string.size()) == U8String::npos &&
+           string.find(bc, U8String::npos) == U8String::npos &&
+           string.find(empty_view, string.size()) == string.size() &&
+           string.find(empty_view, U8String::npos) == U8String::npos && string.rfind(empty_view) == string.size() &&
+           string.rfind(u8'z') == U8String::npos && string.find_first_of(empty_view) == U8String::npos &&
+           string.find_last_of(empty_view) == U8String::npos && string.find_first_not_of(empty_view) == 0 &&
+           string.find_last_not_of(empty_view) == 6;
+}
+
+static_assert(test_string_queries());
+
+[[nodiscard]]
+constexpr auto test_string_c_str_prefix_suffix() noexcept -> bool {
+    U8String const string{u8"abc\0abc"};
+    U8String const empty{};
+    U8String const short_string{u8"abc"};
+    char8_t const* const prefix{u8"ab"};
+    char8_t const* const suffix{u8"bc"};
+    char8_t const* const empty_c_str{u8""};
+    char8_t const* const terminated{u8"abc\0ignored"};
+    return string.starts_with(prefix) && string.ends_with(suffix) && !string.starts_with(suffix) &&
+           !string.ends_with(prefix) && string.starts_with(empty_c_str) && string.ends_with(empty_c_str) &&
+           empty.starts_with(empty_c_str) && empty.ends_with(empty_c_str) && !empty.starts_with(prefix) &&
+           !empty.ends_with(suffix) && string.starts_with(terminated) && string.ends_with(terminated) &&
+           string.starts_with(u8"ab") && string.ends_with(u8"bc") && short_string.starts_with(u8"abc\0ignored") &&
+           short_string.ends_with(u8"abc\0ignored") && !short_string.starts_with(U8StringView{u8"abc\0ignored"}) &&
+           !short_string.ends_with(U8StringView{u8"abc\0ignored"});
+}
+
+static_assert(test_string_c_str_prefix_suffix());
+
 TEST_SUITE("container_string") {
+    TEST_CASE("c string prefix and suffix") {
+        CHECK(test_string_c_str_prefix_suffix());
+    }
+
+    TEST_CASE("queries") {
+        CHECK(test_string_queries());
+    }
+
     TEST_CASE("const reverse iterators") {
         CHECK(test_string_const_reverse_iterators());
     }
@@ -93,7 +182,7 @@ TEST_SUITE("container_string") {
         U8String empty_string;
         empty_string.clear();
         empty_string.assign(U8StringView{});
-        empty_string.assign_characters(0);
+        empty_string.assign(0, u8'\0');
         U8String moved_empty_string{::std::move(empty_string)};
         if (!empty_string.is_empty() || empty_string.c_str()[0] != u8'\0' || !moved_empty_string.is_empty() ||
             moved_empty_string.c_str()[0] != u8'\0') {
@@ -214,7 +303,7 @@ TEST_SUITE("container_string") {
         CHECK(empty_string.capacity() == 0);
         empty_string.clear();
         empty_string.assign(U8StringView{});
-        empty_string.assign_characters(0);
+        empty_string.assign(0, u8'\0');
         U8String moved_empty_string{::std::move(empty_string)};
         U8String assigned_empty_string{u8"not empty"};
         assigned_empty_string = ::std::move(moved_empty_string);
