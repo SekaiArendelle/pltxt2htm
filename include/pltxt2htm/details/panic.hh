@@ -34,6 +34,15 @@ template<U8LiteralString expression, U8LiteralString file_name, unsigned line, u
 [[__gnu__::__cold__]]
 #endif
 [[noreturn]]
+inline void panic() noexcept;
+
+} // namespace pltxt2htm::details
+
+#include "../container/impl/literal_string_def.inc"
+
+namespace pltxt2htm::details {
+
+template<U8LiteralString expression, U8LiteralString file_name, unsigned line, unsigned column, U8LiteralString msg>
 inline void panic() noexcept {
     constexpr auto to_be_printed = ::pltxt2htm::details::concat(
         U8LiteralString{u8"Program panicked because "}, expression,
