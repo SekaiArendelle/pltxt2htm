@@ -10,7 +10,7 @@
 #include "../../container/string.hh"
 #include "../../container/optional.hh"
 #include "../../container/string_view.hh"
-#include "../../details/literal_string.hh"
+#include "../../container/literal_string.hh"
 #include "../../details/utils.hh"
 #include "ast_decl.hh"
 #include "url_node_decl.hh"

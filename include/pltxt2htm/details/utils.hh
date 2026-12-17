@@ -11,9 +11,9 @@
 #include <cstdint>
 #include <ranges>
 #include <type_traits>
+#include "../container/literal_string.hh"
 #include "../container/string.hh"
 #include "../container/string_view.hh"
-#include "literal_string.hh"
 #include "ascii.hh"
 
 #include "macros/push_contracts.hh"
