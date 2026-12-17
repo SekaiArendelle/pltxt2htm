@@ -134,7 +134,7 @@ consteval auto shrink_string_literal_impl() noexcept {
     if constexpr (M >= str.size()) {
         return str;
     }
-    else if constexpr (str.storage[M] == 0) {
+    else if constexpr (str[M] == 0) {
         char8_t result[M + 1]{};
         ::std::reverse_copy(str.cbegin(), str.cbegin() + M, result);
         return U8LiteralString{result};
@@ -175,7 +175,7 @@ consteval void concat_memcpy(::pltxt2htm::details::is_literal_string auto const&
                              result_type& result) noexcept {
     auto const args_size = args.size();
     for (::std::size_t i{}; i < args_size; ++i) {
-        result.storage[i + index] = args.storage[i];
+        result[i + index] = args[i];
     }
     index += args_size;
 }
