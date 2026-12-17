@@ -1,4 +1,3 @@
-#define DOCTEST_CONFIG_IMPLEMENT
 #include <doctest_config.hh>
 
 #if defined(__linux__)
