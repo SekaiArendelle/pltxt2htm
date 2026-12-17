@@ -68,6 +68,8 @@ struct ConstantOptionalStorage {
 
     constexpr ~ConstantOptionalStorage() noexcept = default;
 
+    // Older Clang (< 24) constexpr evaluators reject destroying an anonymous union
+    // with a non-trivial variant before calling the enclosing destructor (llvm/llvm-project#197416).
     constexpr ~ConstantOptionalStorage() noexcept
         requires (!::std::is_trivially_destructible_v<T>)
     {
