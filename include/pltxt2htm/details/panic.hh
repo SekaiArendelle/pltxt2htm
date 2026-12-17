@@ -14,7 +14,7 @@
     #include <fast_io/fast_io.h>
 #endif
 #include <cstdio>
-#include "../container/literal_string.hh"
+#include "../container/impl/literal_string_decl.hh"
 #include "trap.hh"
 
 namespace pltxt2htm::details {
