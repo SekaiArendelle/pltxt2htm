@@ -1,6 +1,6 @@
 /**
  * @file constant_optional_decl.hh
- * @brief Declarations for container::ConstantOptional.
+ * @brief Declarations for details::ConstantOptional.
  * @details Include container/constant_optional.hh for the complete API, including
  *          the contract-checked value accessor.
  */
@@ -14,22 +14,16 @@
 
 #include "../optional.hh"
 
-namespace pltxt2htm::container {
+namespace pltxt2htm::details {
 
 template<typename T>
 class ConstantOptional;
-
-namespace details {
 
 template<typename T>
 inline constexpr bool is_constant_optional_v = false;
 
 template<typename T>
 inline constexpr bool is_constant_optional_v<ConstantOptional<T>> = true;
-
-// Keep Optional's raw-value comparison from treating this wrapper as a payload.
-template<typename T>
-inline constexpr bool is_optional_v<ConstantOptional<T>> = true;
 
 template<typename T>
 struct ConstantOptionalStorage {
@@ -40,7 +34,7 @@ struct ConstantOptionalStorage {
 
     bool contains_value;
 
-    constexpr ConstantOptionalStorage(NulloptType) noexcept
+    constexpr ConstantOptionalStorage(::pltxt2htm::container::NulloptType) noexcept
         : empty_storage{},
           contains_value{false} {
     }
@@ -83,13 +77,23 @@ struct ConstantOptionalStorage {
     }
 };
 
-} // namespace details
+} // namespace pltxt2htm::details
+
+namespace pltxt2htm::container::details {
+
+// Keep Optional's raw-value comparison from treating this wrapper as a payload.
+template<typename T>
+inline constexpr bool is_optional_v<::pltxt2htm::details::ConstantOptional<T>> = true;
+
+} // namespace pltxt2htm::container::details
+
+namespace pltxt2htm::details {
 
 /**
- * @brief Tests whether a type is a container::ConstantOptional specialization.
+ * @brief Tests whether a type is a details::ConstantOptional specialization.
  */
 template<typename T>
-concept is_constant_optional = details::is_constant_optional_v<::std::remove_cvref_t<T>>;
+concept is_constant_optional = is_constant_optional_v<::std::remove_cvref_t<T>>;
 
 /**
  * @brief An immutable optional value suitable for constant template parameters.
@@ -109,18 +113,18 @@ template<typename T>
 class ConstantOptional {
     static_assert(::std::is_object_v<T> && !::std::is_array_v<T>);
     static_assert(::std::same_as<T, ::std::remove_cv_t<T>>);
-    static_assert(!::std::same_as<T, NulloptType>);
+    static_assert(!::std::same_as<T, ::pltxt2htm::container::NulloptType>);
 
 public:
     using value_type = T;
     template<typename U>
-    using rebind = ::pltxt2htm::container::ConstantOptional<U>;
+    using rebind = ::pltxt2htm::details::ConstantOptional<U>;
 
     // Public only for structural typing; callers should use the query API.
-    details::ConstantOptionalStorage<T> const storage;
+    ConstantOptionalStorage<T> const storage;
 
-    constexpr ConstantOptional(NulloptType) noexcept
-        : storage{nullopt} {
+    constexpr ConstantOptional(::pltxt2htm::container::NulloptType) noexcept
+        : storage{::pltxt2htm::container::nullopt} {
     }
 
     constexpr ConstantOptional(T const& value) noexcept(::std::is_nothrow_copy_constructible_v<T>)
@@ -137,16 +141,20 @@ public:
 
     constexpr ConstantOptional(ConstantOptional&&) = default;
 
-    constexpr explicit ConstantOptional(Optional<T> const& value) noexcept(::std::is_nothrow_copy_constructible_v<T>)
+    constexpr explicit ConstantOptional(::pltxt2htm::container::Optional<T> const& value) noexcept(
+        ::std::is_nothrow_copy_constructible_v<T>)
         requires (::std::is_copy_constructible_v<T>)
-        : storage{value.has_value() ? details::ConstantOptionalStorage<T>{value.value()}
-                                    : details::ConstantOptionalStorage<T>{nullopt}} {
+        : storage{value.has_value()
+                      ? ConstantOptionalStorage<T>{value.value()}
+                      : ConstantOptionalStorage<T>{::pltxt2htm::container::nullopt}} {
     }
 
-    constexpr explicit ConstantOptional(Optional<T>&& value) noexcept(::std::is_nothrow_move_constructible_v<T>)
+    constexpr explicit ConstantOptional(::pltxt2htm::container::Optional<T>&& value) noexcept(
+        ::std::is_nothrow_move_constructible_v<T>)
         requires (::std::is_move_constructible_v<T>)
-        : storage{value.has_value() ? details::ConstantOptionalStorage<T>{::std::move(value).value()}
-                                    : details::ConstantOptionalStorage<T>{nullopt}} {
+        : storage{value.has_value()
+                      ? ConstantOptionalStorage<T>{::std::move(value).value()}
+                      : ConstantOptionalStorage<T>{::pltxt2htm::container::nullopt}} {
     }
 
     [[nodiscard]]
@@ -178,13 +186,13 @@ public:
      */
     [[nodiscard]]
     constexpr auto to_optional(this ConstantOptional const& self) noexcept(::std::is_nothrow_copy_constructible_v<T>)
-        -> Optional<T>
+        -> ::pltxt2htm::container::Optional<T>
         requires (::std::is_copy_constructible_v<T>)
     {
         if (self.has_value() == false) {
-            return nullopt;
+            return ::pltxt2htm::container::nullopt;
         }
-        return Optional<T>{self.storage.value_storage};
+        return ::pltxt2htm::container::Optional<T>{self.storage.value_storage};
     }
 
     [[nodiscard]]
@@ -202,7 +210,8 @@ public:
     }
 
     [[nodiscard]]
-    constexpr auto operator==(this ConstantOptional const& self, Optional<T> const& rhs) noexcept(
+    constexpr auto operator==(this ConstantOptional const& self,
+                              ::pltxt2htm::container::Optional<T> const& rhs) noexcept(
         noexcept(static_cast<bool>(self.storage.value_storage == rhs.value()))) -> bool
         requires (::std::equality_comparable<T>)
     {
@@ -220,17 +229,18 @@ public:
     constexpr auto operator==(this ConstantOptional const& self,
                               U const& rhs) noexcept(noexcept(static_cast<bool>(self.storage.value_storage == rhs)))
         -> bool
-        requires (!is_constant_optional<U> && !is_optional<U> &&
-                  !::std::same_as<::std::remove_cvref_t<U>, NulloptType> &&
+        requires (!is_constant_optional<U> && !::pltxt2htm::container::is_optional<U> &&
+                  !::std::same_as<::std::remove_cvref_t<U>, ::pltxt2htm::container::NulloptType> &&
                   requires(T const& value, U const& other) { static_cast<bool>(value == other); })
     {
         return self.has_value() && static_cast<bool>(self.storage.value_storage == rhs);
     }
 
     [[nodiscard]]
-    constexpr auto operator==(this ConstantOptional const& self, NulloptType) noexcept -> bool {
+    constexpr auto operator==(this ConstantOptional const& self,
+                              ::pltxt2htm::container::NulloptType) noexcept -> bool {
         return self.has_value() == false;
     }
 };
 
-} // namespace pltxt2htm::container
+} // namespace pltxt2htm::details

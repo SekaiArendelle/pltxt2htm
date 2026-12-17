@@ -1,13 +1,13 @@
 /**
  * @file constant_optional_def.inc
- * @brief Contract-checked definitions for container::ConstantOptional.
+ * @brief Contract-checked definitions for details::ConstantOptional.
  */
 
 #pragma once
 
 #include "../../details/macros/push_contracts.hh"
 
-namespace pltxt2htm::container {
+namespace pltxt2htm::details {
 
 template<typename T>
 constexpr auto ConstantOptional<T>::value(this auto&& self) noexcept -> decltype(auto) {
@@ -15,6 +15,6 @@ constexpr auto ConstantOptional<T>::value(this auto&& self) noexcept -> decltype
     return ::std::forward_like<decltype(self)>(self.storage.value_storage);
 }
 
-} // namespace pltxt2htm::container
+} // namespace pltxt2htm::details
 
 #include "../../details/macros/pop_contracts.hh"

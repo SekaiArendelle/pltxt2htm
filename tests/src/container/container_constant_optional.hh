@@ -14,7 +14,7 @@
 
 namespace pltxt2htm_test::constant_optional {
 
-using ::pltxt2htm::container::ConstantOptional;
+using ::pltxt2htm::details::ConstantOptional;
 using ::pltxt2htm::container::Optional;
 using ::pltxt2htm::container::nullopt;
 using IntConstantOptional = ConstantOptional<int>;
@@ -44,13 +44,13 @@ concept can_compare_constant_optionals = requires(Left const& left, Right const&
     { right == left } -> ::std::same_as<bool>;
 };
 
-static_assert(::pltxt2htm::container::is_constant_optional<IntConstantOptional>);
-static_assert(::pltxt2htm::container::is_constant_optional<IntConstantOptional const&>);
+static_assert(::pltxt2htm::details::is_constant_optional<IntConstantOptional>);
+static_assert(::pltxt2htm::details::is_constant_optional<IntConstantOptional const&>);
 static_assert(::pltxt2htm::container::is_optional<IntConstantOptional>);
 static_assert(can_compare_constant_optionals<IntConstantOptional, Optional<int>>);
 static_assert(!can_compare_constant_optionals<IntConstantOptional, Optional<long>>);
 static_assert(!can_compare_constant_optionals<IntConstantOptional, ConstantOptional<long>>);
-static_assert(!::pltxt2htm::container::is_constant_optional<Optional<int>>);
+static_assert(!::pltxt2htm::details::is_constant_optional<Optional<int>>);
 static_assert(::std::same_as<IntConstantOptional::value_type, int>);
 static_assert(::std::same_as<IntConstantOptional::rebind<double>, ConstantOptional<double>>);
 static_assert(!::std::default_initializable<IntConstantOptional>);
