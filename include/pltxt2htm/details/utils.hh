@@ -7,18 +7,14 @@
 
 #pragma once
 
-#include <limits>
 #include <cstddef>
 #include <cstdint>
 #include <ranges>
 #include <type_traits>
 #include "../container/string.hh"
-#include "../container/optional.hh"
 #include "../container/string_view.hh"
 #include "literal_string.hh"
 #include "ascii.hh"
-#include "../format/format.hh"
-#include "parser/decimal.hh"
 
 #include "macros/push_contracts.hh"
 #include "macros/push_macro_hygiene.hh"
@@ -90,104 +86,6 @@ constexpr bool is_prefix_match(::pltxt2htm::container::U8StringView str) noexcep
                 ...);
     }(::std::make_index_sequence<prefix_str.size()>{});
 #endif
-}
-
-/**
- * @brief Result of parsing an ASCII decimal value.
- */
-struct TryParseSizeTDecimalValueResult {
-    ::std::size_t end;
-    ::std::size_t value;
-};
-
-/**
- * @brief Parse an ASCII decimal value.
- * @details Stops at the first non-digit and rejects empty or overflowing values.
- *          Callers that need to skip a prefix should pass `str` pre-subviewed;
- *          the returned `end` is the run length relative to `str`.
- */
-[[nodiscard]]
-constexpr auto try_parse_size_t_decimal_value(::pltxt2htm::container::U8StringView str) noexcept
-    -> ::pltxt2htm::container::Optional<TryParseSizeTDecimalValueResult> {
-    ::std::size_t const str_size{str.size()};
-    ::std::size_t parsed_value{};
-    auto pos = ::std::size_t{0};
-    for (; pos < str_size; ++pos) {
-        auto const chr = str[pos];
-        if (::pltxt2htm::details::is_ascii_digit(chr) == false) {
-            break;
-        }
-        auto const digit = static_cast<::std::size_t>(chr - u8'0');
-        if (parsed_value > (::std::numeric_limits<::std::size_t>::max() - digit) / 10) {
-            return ::pltxt2htm::container::nullopt;
-        }
-        parsed_value = parsed_value * 10 + digit;
-    }
-    if (pos == 0) {
-        return ::pltxt2htm::container::nullopt;
-    }
-    return TryParseSizeTDecimalValueResult{.end = pos, .value = parsed_value};
-}
-
-/**
- * @brief Result of parsing a signed ASCII decimal value.
- */
-struct TryParsePtrdiffTDecimalValueResult {
-    ::std::size_t end;
-    ::std::ptrdiff_t value;
-};
-
-/**
- * @brief Parse a signed ASCII decimal value.
- * @details Accepts an optional leading U+002D '-' sign (negative values), stops at
- *          the first non-digit, and returns nullopt for empty or overflowing values.
- *          Callers that need to skip a prefix should pass `str` pre-subviewed.
- */
-[[nodiscard]]
-constexpr auto try_parse_ptrdiff_t_decimal_value(::pltxt2htm::container::U8StringView str) noexcept
-    -> ::pltxt2htm::container::Optional<TryParsePtrdiffTDecimalValueResult> {
-    using unsigned_type = ::std::make_unsigned_t<::std::ptrdiff_t>;
-
-    ::std::size_t const str_size{str.size()};
-    auto pos = ::std::size_t{0};
-    bool const negative = pos < str_size && str[pos] == u8'-';
-    if (negative) {
-        ++pos;
-    }
-
-    unsigned_type parsed_value{};
-    auto digit_pos = pos;
-    for (; digit_pos < str_size; ++digit_pos) {
-        auto const chr = str[digit_pos];
-        if (::pltxt2htm::details::is_ascii_digit(chr) == false) {
-            break;
-        }
-        auto const digit = static_cast<unsigned_type>(chr - u8'0');
-        if (parsed_value > (::std::numeric_limits<unsigned_type>::max() - digit) / 10) {
-            return ::pltxt2htm::container::nullopt;
-        }
-        parsed_value = parsed_value * 10 + digit;
-    }
-    if (digit_pos == pos) {
-        return ::pltxt2htm::container::nullopt;
-    }
-
-    auto const min_magnitude = static_cast<unsigned_type>(::std::numeric_limits<::std::ptrdiff_t>::max()) + 1;
-    if (parsed_value >
-        (negative ? min_magnitude : static_cast<unsigned_type>(::std::numeric_limits<::std::ptrdiff_t>::max()))) {
-        return ::pltxt2htm::container::nullopt;
-    }
-
-    ::std::ptrdiff_t value{};
-    if (negative) {
-        value = parsed_value == min_magnitude ? ::std::numeric_limits<::std::ptrdiff_t>::min()
-                                              : -static_cast<::std::ptrdiff_t>(parsed_value);
-    }
-    else {
-        value = static_cast<::std::ptrdiff_t>(parsed_value);
-    }
-
-    return TryParsePtrdiffTDecimalValueResult{.end = digit_pos, .value = value};
 }
 
 } // namespace pltxt2htm::details
