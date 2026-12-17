@@ -844,6 +844,7 @@ class HtmlSpan {
     };
 
     ::pltxt2htm::Ast subast;
+    // TODO Merge the storage structure of color into StyleStorage to further reduce the class's sizeof
     ::pltxt2htm::container::Optional<::pltxt2htm::Color> color;
     StyleStorage style;
 
