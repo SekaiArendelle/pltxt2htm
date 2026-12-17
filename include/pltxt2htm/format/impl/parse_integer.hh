@@ -43,20 +43,20 @@ constexpr auto try_parse_decimal(::pltxt2htm::container::U8StringView str) noexc
 
     auto const str_size = str.size();
     auto pos = ::std::size_t{0};
-    bool negative{};
-    if constexpr (::std::signed_integral<T>) {
-        if (pos < str_size && str[pos] == u8'-') {
-            negative = true;
-            ++pos;
-        }
+    // Only a signed T accepts a leading '-'. Both statements stay outside `if constexpr`
+    // so that const-correctness tools such as clang-tidy's misc-const-correctness see the
+    // writes in every instantiation (llvm/llvm-project#58778); `negative` remains false
+    // for an unsigned T, which is what the digit-start check below needs.
+    auto negative = bool{false};
+    auto digits_begin = pos;
+    if (pos < str_size && str[pos] == u8'-') {
+        negative = true;
+        digits_begin = ++pos;
     }
-    auto const digits_begin = pos;
-    auto limit = static_cast<unsigned_type>(::std::numeric_limits<T>::max());
-    if constexpr (::std::signed_integral<T>) {
-        if (negative) {
-            ++limit;
-        }
-    }
+    // The magnitude of a signed T's minimum is T's maximum plus one; unsigned T ignores
+    // `negative`, which only the signed-instantiation branch below can observe.
+    auto const limit = static_cast<unsigned_type>(::std::numeric_limits<T>::max()) +
+                       static_cast<unsigned_type>(::std::signed_integral<T> && negative ? 1 : 0);
     auto const cutoff = static_cast<unsigned_type>(limit / 10);
     auto const last_digit_limit = static_cast<unsigned_type>(limit % 10);
     auto magnitude = unsigned_type{0};
@@ -71,7 +71,8 @@ constexpr auto try_parse_decimal(::pltxt2htm::container::U8StringView str) noexc
         }
         magnitude = static_cast<unsigned_type>(magnitude * 10 + digit);
     }
-    if (pos == digits_begin) {
+    if (pos == digits_begin || (negative && !::std::signed_integral<T>)) {
+        // `-0` and `-1` are rejected for an unsigned T; `-` alone is rejected for every T.
         return ::pltxt2htm::container::nullopt;
     }
     if constexpr (::std::signed_integral<T>) {
