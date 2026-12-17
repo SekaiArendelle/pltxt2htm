@@ -7,7 +7,7 @@
 #include <pltxt2htm/inline_parser.hh>
 #include <pltxt2htm/parser.hh>
 #include <ranges>
-#include "precompile.hh"
+#include <precompile.hh>
 
 constexpr void assert_decoded(::pltxt2htm::container::U8StringView text, ::std::size_t consumed_size,
                               char32_t first_code_point, char32_t second_code_point = char32_t{}) {

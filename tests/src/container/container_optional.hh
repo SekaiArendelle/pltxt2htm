@@ -6,7 +6,7 @@
 #include <type_traits>
 #include <utility>
 
-#include "doctest_config.hh"
+#include <doctest_config.hh>
 #include "details/structs.hh"
 
 #include <pltxt2htm/container/non_zero.hh>

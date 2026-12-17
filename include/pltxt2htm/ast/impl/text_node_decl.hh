@@ -10,7 +10,7 @@
 #include <iterator>
 #include <utility>
 
-#include "../../details/inplace_string.hh"
+#include "../../container/inplace_vector.hh"
 #include "html_node_decl.hh"
 
 namespace pltxt2htm {

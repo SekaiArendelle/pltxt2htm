@@ -1,6 +1,6 @@
 #pragma once
 
-#include "doctest_config.hh"
+#include <doctest_config.hh>
 
 TEST_SUITE("pl_discussion_tag") {
     TEST_CASE("uppercase-payload-is-folded") {

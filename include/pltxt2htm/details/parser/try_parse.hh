@@ -13,9 +13,12 @@
 #include "../../container/optional.hh"
 #include "../../container/string_view.hh"
 #include "../utils.hh"
+#include "../../format/format.hh"
 #include "../../ast/ast.hh"
+#include "../../ast/font_size.hh"
 #include "../../ast/value_unit.hh"
 #include "../../ast/vertical_align_value.hh"
+#include "decimal.hh"
 #include "text_parsing.hh"
 #include "url_parsing.hh"
 #include "../macros/push_contracts.hh"
@@ -1028,12 +1031,12 @@ constexpr auto try_parse_size_tag(::pltxt2htm::container::U8StringView pltext) n
         return ::pltxt2htm::container::nullopt;
     }
     constexpr auto value_start = prefix_str.size() + 1;
-    auto opt_value = ::pltxt2htm::details::try_parse_double_decimal_value(pltext.subview(value_start));
+    auto opt_value = ::pltxt2htm::details::try_parse_font_size_decimal(pltext.subview(value_start));
     if (opt_value.has_value() == false) {
         return ::pltxt2htm::container::nullopt;
     }
     auto const value = opt_value.value();
-    auto value_end = value_start + value.end;
+    auto value_end = value_start + value.consumed;
     auto unit = ::pltxt2htm::Unit::px;
     if (value_end < pltext.size() && pltext[value_end] == u8'%') {
         unit = ::pltxt2htm::Unit::percent;
@@ -1071,7 +1074,7 @@ struct TryParseFontSizeValueResult {
 [[nodiscard]]
 constexpr auto try_parse_font_size_value(::pltxt2htm::container::U8StringView pltext) noexcept
     -> ::pltxt2htm::container::Optional<TryParseFontSizeValueResult> {
-    auto opt_decimal = ::pltxt2htm::details::try_parse_double_decimal_value(pltext);
+    auto opt_decimal = ::pltxt2htm::details::try_parse_font_size_decimal(pltext);
     if (opt_decimal.has_value() == false) {
         return ::pltxt2htm::container::nullopt;
     }
@@ -1079,7 +1082,7 @@ constexpr auto try_parse_font_size_value(::pltxt2htm::container::U8StringView pl
     if (decimal.value == 0) {
         return ::pltxt2htm::container::nullopt;
     }
-    auto pos = decimal.end;
+    auto pos = decimal.consumed;
     auto unit = ::pltxt2htm::Unit::px;
     if (pos < pltext.size() && pltext[pos] == u8'p') {
         ++pos;
@@ -1121,7 +1124,7 @@ struct TryParseSignedLengthValueResult {
 [[nodiscard]]
 constexpr auto try_parse_signed_length_value(::pltxt2htm::container::U8StringView pltext) noexcept
     -> ::pltxt2htm::container::Optional<TryParseSignedLengthValueResult> {
-    auto opt_decimal = ::pltxt2htm::details::try_parse_ptrdiff_t_decimal_value(pltext);
+    auto opt_decimal = ::pltxt2htm::format::try_parse_decimal<::std::ptrdiff_t>(pltext);
     if (opt_decimal.has_value() == false) {
         return ::pltxt2htm::container::nullopt;
     }
@@ -1129,7 +1132,7 @@ constexpr auto try_parse_signed_length_value(::pltxt2htm::container::U8StringVie
     if (decimal.value == 0) {
         return ::pltxt2htm::container::nullopt;
     }
-    auto pos = decimal.end;
+    auto pos = decimal.consumed;
     auto unit = ::pltxt2htm::Unit::px;
     if (pos < pltext.size() && pltext[pos] == u8'p') {
         ++pos;
@@ -1299,12 +1302,12 @@ struct TryParseMarginValueResult {
 [[nodiscard]]
 constexpr auto try_parse_margin_value(::pltxt2htm::container::U8StringView pltext) noexcept
     -> ::pltxt2htm::container::Optional<TryParseMarginValueResult> {
-    auto opt_value = ::pltxt2htm::details::try_parse_size_t_decimal_value(pltext);
+    auto opt_value = ::pltxt2htm::format::try_parse_decimal<::std::size_t>(pltext);
     if (opt_value.has_value() == false) {
         return ::pltxt2htm::container::nullopt;
     }
     auto const parsed = opt_value.value();
-    auto value_end = parsed.end;
+    auto value_end = parsed.consumed;
     auto unit = ::pltxt2htm::Unit::px;
     if (value_end < pltext.size() && pltext[value_end] == u8'p') {
         ++value_end;
@@ -2660,7 +2663,7 @@ constexpr auto try_parse_ol_tag(::pltxt2htm::container::U8StringView pltext) noe
         ::pltxt2htm::container::U8StringView const attr_val{pltext.data() + val_start, pos - val_start};
         ++pos; // skip closing quote
 
-        auto opt_value = ::pltxt2htm::details::try_parse_size_t_decimal_value(attr_val);
+        auto opt_value = ::pltxt2htm::format::try_parse_decimal<::std::size_t>(attr_val);
         if (opt_value.has_value() == false) {
             return ::pltxt2htm::container::nullopt;
         }

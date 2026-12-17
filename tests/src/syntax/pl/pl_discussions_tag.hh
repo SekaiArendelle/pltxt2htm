@@ -1,6 +1,6 @@
 #pragma once
 
-#include "doctest_config.hh"
+#include <doctest_config.hh>
 
 TEST_SUITE("pl_discussions_tag") {
     // web backend escapes the list-entry tag (per feature request, escaping is acceptable)

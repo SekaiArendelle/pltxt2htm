@@ -14,7 +14,7 @@
 
 #include <pltxt2htm/container/inplace_vector.hh>
 
-#include "doctest_config.hh"
+#include <doctest_config.hh>
 #include "details/concepts.hh"
 #include "details/structs.hh"
 

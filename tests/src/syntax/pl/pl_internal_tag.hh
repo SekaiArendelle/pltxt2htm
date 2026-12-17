@@ -1,6 +1,6 @@
 #pragma once
 
-#include "doctest_config.hh"
+#include <doctest_config.hh>
 
 TEST_SUITE("pl_internal_tag") {
     // ---- plunity backend: <internal=value> is output verbatim ----

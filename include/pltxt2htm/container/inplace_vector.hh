@@ -12,4 +12,5 @@
 #pragma once
 
 #include "impl/inplace_vector_decl.hh"
+#include "optional.hh"
 #include "impl/inplace_vector_def.inc"

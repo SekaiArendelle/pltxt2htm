@@ -222,7 +222,7 @@ BENCHMARK_REGISTER_F(MicroFixture, FastIoStringPushBack_NoReserve)->Arg(1024)->A
 
 BENCHMARK_DEFINE_F(MicroFixture, BasicStringAssign)(benchmark::State& st) {
     ::pltxt2htm::container::U8String source{as_size(st)};
-    source.assign_characters(as_size(st), u8'x');
+    source.assign(as_size(st), u8'x');
     ::pltxt2htm::container::U8String target;
     target.reserve(as_size(st));
     for (auto _ : st) {

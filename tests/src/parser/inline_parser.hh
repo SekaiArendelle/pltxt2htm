@@ -1,6 +1,6 @@
 #pragma once
 
-#include "doctest_config.hh"
+#include <doctest_config.hh>
 
 // The inline parser turns inline pl-text into an AST; `inline_pltxt4unittest` renders that
 // AST with the unit-test backend. These cases pin the inline frame lifecycle end to end -

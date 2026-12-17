@@ -2,7 +2,7 @@
 
 Development tooling and code generators for `pltxt2htm`. The Pixi tasks are defined in [`pixi.toml`](../pixi.toml) under the `scripts` feature and run in the `scripts` environment, which supplies Python, Clang, and the LLVM tools.
 
-Run all commands below from the repository root.
+Named Pixi tasks can be run from any directory within the repository. Direct commands such as `pixi run -e scripts clang-format` resolve relative paths from the current working directory.
 
 ## Code formatting
 
@@ -33,7 +33,7 @@ If you do need it locally (for example, when CI keeps failing on a specific file
 pixi run -e scripts run-clang-tidy
 ```
 
-Configuration is in [`.clang-tidy`](../.clang-tidy) at the project root. The script configures each sub-project (`examples`, `cmd`, `c`, or as given) into `<sub>/build-tidy` with `-DCMAKE_EXPORT_COMPILE_COMMANDS=ON` and runs clang-tidy on every translation unit in the resulting compile database, so the flags match the real build. Re-run after adding source files; pass `--refresh` to force a re-configure (e.g. after editing `CMakeLists.txt`). Machine-specific flags go through the standard `CXXFLAGS` environment variable, for example in a POSIX shell:
+Configuration is in [`.clang-tidy`](../.clang-tidy) at the project root. The script configures each sub-project (`examples`, `cli`, `c`, or as given) into `<sub>/build-tidy` with `-DCMAKE_EXPORT_COMPILE_COMMANDS=ON` and runs clang-tidy on every translation unit in the resulting compile database, so the flags match the real build. Re-run after adding source files; pass `--refresh` to force a re-configure (e.g. after editing `CMakeLists.txt`). Machine-specific flags go through the standard `CXXFLAGS` environment variable, for example in a POSIX shell:
 
 ```sh
 CXXFLAGS=-stdlib=libc++ pixi run -e scripts run-clang-tidy
@@ -48,22 +48,27 @@ pixi run -e scripts windows-symbols
 pixi run -e scripts windows-symbols-check
 ```
 
-For a quick check of one DLL, pass `--library kernel32` (or `ntdll` / `dbghelp`); the default checks every library:
+For a quick check of one DLL, pass `--library kernel32` (or `ntdll` / `dbghelp` / `user32` / `d2d1` / `dwrite`); the default checks every library:
 
 ```sh
-pixi run -e scripts python scripts/gen_windows_symbols.py --library kernel32 --check
+pixi run -e scripts windows-symbols-check --library kernel32
 ```
 
 The CI job uses a dedicated Docker image; see [`docker/windows-symbols/README.md`](./docker/windows-symbols/README.md) for the Docker commands and image details.
 
 ## Generated files
 
-Regenerate the version files and the HTML named-character-reference table:
+Regenerate the version files, the embedded Dragonbox cache binary, and the
+HTML named-character-reference table:
 
 ```sh
 pixi run -e scripts gen-version
+pixi run -e scripts gen-dragonbox-cache
 pixi run -e scripts gen-html-named-character-references
 ```
+
+The Dragonbox cache binary is derived from
+`include/pltxt2htm/format/impl/dragonbox_cache_fallback.hh`.
 
 ## Ignore files
 

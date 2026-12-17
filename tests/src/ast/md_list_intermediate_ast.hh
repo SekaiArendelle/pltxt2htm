@@ -1,6 +1,6 @@
 #pragma once
 
-#include "doctest_config.hh"
+#include <doctest_config.hh>
 
 #include <pltxt2htm/details/parser/md_list.hh>
 

@@ -9,7 +9,7 @@
 
 #include <pltxt2htm/container/non_zero.hh>
 
-#include "doctest_config.hh"
+#include <doctest_config.hh>
 
 #include <pltxt2htm/details/macros/push_macro_hygiene.hh>
 
