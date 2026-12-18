@@ -81,22 +81,11 @@ constexpr auto is_idempotent_background_color(::pltxt2htm::Color const& color) n
 class OptimizerContextWithoutInfo {};
 
 /**
- * @brief Context for optimizer tags with a string attribute (e.g., color=red).
+ * @brief Context for optimizer tags with a text or object ID attribute.
  */
 class OptimizerContextWithEqualSignTagInfo {
 public:
-    union {
-        ::pltxt2htm::container::U8StringView id;
-        ::pltxt2htm::Color color;
-    };
-
-    constexpr OptimizerContextWithEqualSignTagInfo(::pltxt2htm::container::U8StringView id_) noexcept
-        : id(id_) {
-    }
-
-    constexpr OptimizerContextWithEqualSignTagInfo(::pltxt2htm::Color color_) noexcept
-        : color(color_) {
-    }
+    ::pltxt2htm::container::U8StringView id;
 };
 
 /**
@@ -126,12 +115,12 @@ public:
 };
 
 /**
- * @brief Context for optimizer frames that remember a background-color.
- * @details Shared data structure for the HTML &lt;mark&gt; frame and the Unity TMP &lt;mark&gt; frame.
+ * @brief Context for optimizer frames that remember a color.
+ * @details Shared by the Unity color tag and the HTML/TMP mark tags.
  */
-class OptimizerContextWithBackgroundColorInfo {
+class OptimizerContextWithColorInfo {
 public:
-    ::pltxt2htm::Color background_color;
+    ::pltxt2htm::Color color;
 };
 
 /**
@@ -145,10 +134,10 @@ public:
     union {
         OptimizerContextWithoutInfo without_info;
         OptimizerContextWithEqualSignTagInfo equal_sign_tag;
+        OptimizerContextWithColorInfo color_info;
         OptimizerContextWithUnitySizeTagInfo unity_size_tag;
         OptimizerContextWithUnityVoffsetTagInfo unity_voffset_tag;
         OptimizerContextWithHtmlSpanInfo html_span_info;
-        OptimizerContextWithBackgroundColorInfo background_color_info;
     };
 
     ::pltxt2htm::NodeKind kind; ///< Type of the current nested tag context
@@ -179,9 +168,9 @@ public:
           kind{::pltxt2htm::NodeKind::html_span} {
     }
 
-    constexpr OptimizerContextVariant(OptimizerContextWithBackgroundColorInfo&& background_color_info_context,
+    constexpr OptimizerContextVariant(OptimizerContextWithColorInfo&& color_info_context,
                                       ::pltxt2htm::NodeKind const kind_) noexcept
-        : background_color_info{::std::move(background_color_info_context)},
+        : color_info{::std::move(color_info_context)},
           kind{kind_} {
     }
 
@@ -190,8 +179,6 @@ public:
     constexpr OptimizerContextVariant(OptimizerContextVariant&& other) noexcept
         : kind{other.kind} {
         switch (this->kind) /* -Werror=switch */ {
-        case ::pltxt2htm::NodeKind::unity_color:
-            [[fallthrough]];
         case ::pltxt2htm::NodeKind::pl_experiment:
             [[fallthrough]];
         case ::pltxt2htm::NodeKind::pl_experiments:
@@ -220,11 +207,12 @@ public:
             ::std::construct_at(::std::addressof(this->html_span_info), ::std::move(other.html_span_info));
             return;
         }
+        case ::pltxt2htm::NodeKind::unity_color:
+            [[fallthrough]];
         case ::pltxt2htm::NodeKind::html_mark:
             [[fallthrough]];
         case ::pltxt2htm::NodeKind::unity_mark: {
-            ::std::construct_at(::std::addressof(this->background_color_info),
-                                ::std::move(other.background_color_info));
+            ::std::construct_at(::std::addressof(this->color_info), ::std::move(other.color_info));
             return;
         }
         case ::pltxt2htm::NodeKind::group:
@@ -409,7 +397,7 @@ public:
     static_assert(::std::is_trivially_destructible_v<decltype(unity_size_tag)>);
     static_assert(::std::is_trivially_destructible_v<decltype(unity_voffset_tag)>);
     static_assert(::std::is_trivially_destructible_v<decltype(html_span_info)>);
-    static_assert(::std::is_trivially_destructible_v<decltype(background_color_info)>);
+    static_assert(::std::is_trivially_destructible_v<decltype(color_info)>);
 
     constexpr ~OptimizerContextVariant() noexcept = default;
 
@@ -482,8 +470,8 @@ public:
     }
 
     constexpr OptimizerFrame(::pltxt2htm::Ast* ast_, Iter&& iter_, ::pltxt2htm::NodeKind const nested_tag_type_,
-                             OptimizerContextWithBackgroundColorInfo&& background_color_info_context_) noexcept
-        : context_data{::std::move(background_color_info_context_), nested_tag_type_},
+                             OptimizerContextWithColorInfo&& color_info_context_) noexcept
+        : context_data{::std::move(color_info_context_), nested_tag_type_},
           ast(ast_),
           iter{iter_} {
     }
@@ -507,16 +495,10 @@ public:
     [[nodiscard]]
     constexpr auto get_equal_sign_tag_id(this auto&& self) noexcept -> decltype(auto) {
         auto&& context_data_ref = self.context_data;
-        pltxt2htm_assert(::pltxt2htm::details::is_equal_sign_tag_type(context_data_ref.kind),
+        pltxt2htm_assert(::pltxt2htm::details::is_equal_sign_tag_text_type(context_data_ref.kind) ||
+                             ::pltxt2htm::details::is_object_id_tag_type(context_data_ref.kind),
                          u8"context kind mismatch");
         return ::std::forward_like<decltype(self)>(context_data_ref.equal_sign_tag.id);
-    }
-
-    [[nodiscard]]
-    constexpr auto get_equal_sign_tag_color(this OptimizerFrame<Iter> const& self) noexcept -> ::pltxt2htm::Color {
-        auto&& context_data_ref = self.context_data;
-        pltxt2htm_assert(context_data_ref.kind == ::pltxt2htm::NodeKind::unity_color, u8"context kind mismatch");
-        return context_data_ref.equal_sign_tag.color;
     }
 
     [[nodiscard]]
@@ -559,12 +541,13 @@ public:
     }
 
     [[nodiscard]]
-    constexpr auto get_background_color(this auto const& self) noexcept -> ::pltxt2htm::Color {
+    constexpr auto get_color(this OptimizerFrame<Iter> const& self) noexcept -> ::pltxt2htm::Color {
         auto&& context_data_ref = self.context_data;
-        pltxt2htm_assert(context_data_ref.kind == ::pltxt2htm::NodeKind::html_mark ||
+        pltxt2htm_assert(context_data_ref.kind == ::pltxt2htm::NodeKind::unity_color ||
+                             context_data_ref.kind == ::pltxt2htm::NodeKind::html_mark ||
                              context_data_ref.kind == ::pltxt2htm::NodeKind::unity_mark,
                          u8"context kind mismatch");
-        return context_data_ref.background_color_info.background_color;
+        return context_data_ref.color_info.color;
     }
 };
 
@@ -688,7 +671,7 @@ entry:
                 // <color=red>text<color=red>text</color>test</color> -> <color=red>texttexttext</color>
                 auto const is_different_tag = bool{[nested_tag_type, &call_stack, &active_node] constexpr noexcept {
                     if (nested_tag_type == ::pltxt2htm::NodeKind::unity_color) {
-                        return active_node.get_color() != call_stack.current_frame().get_equal_sign_tag_color();
+                        return active_node.get_color() != call_stack.current_frame().get_color();
                     }
                     if (nested_tag_type == ::pltxt2htm::NodeKind::pl_a) {
                         static constexpr auto anchor_color_literal = ::pltxt2htm::PlA::get_color_literal();
@@ -706,8 +689,8 @@ entry:
                         continue;
                     }
                     call_stack.push_frame(::pltxt2htm::details::OptimizerFrame<typename ::pltxt2htm::Ast::iterator>(
-                        ::std::addressof(subast), ::pltxt2htm::NodeKind::unity_color, subast.begin(),
-                        ::pltxt2htm::details::OptimizerContextWithEqualSignTagInfo{active_node.get_color()}));
+                        ::std::addressof(subast), subast.begin(), ::pltxt2htm::NodeKind::unity_color,
+                        ::pltxt2htm::details::OptimizerContextWithColorInfo{active_node.get_color()}));
 #if __cpp_break_label >= 202611L
                     continue entry;
 #else
@@ -824,7 +807,7 @@ entry:
                     }
                 }
                 if (nested_tag_type == ::pltxt2htm::NodeKind::unity_color) {
-                    auto const parent_color = call_stack.current_frame().get_equal_sign_tag_color();
+                    auto const parent_color = call_stack.current_frame().get_color();
                     auto const& node_color = active_node.get_color();
                     auto const& node_fs = active_node.get_font_size();
                     auto const& node_va = active_node.get_vertical_align();
@@ -919,7 +902,7 @@ entry:
                             ::pltxt2htm::Color::try_parse(::pltxt2htm::container::U8StringView{anchor_color_literal})
                                 .value()
                                 .color;
-                        return unity_anchor_color != call_stack.current_frame().get_equal_sign_tag_color();
+                        return unity_anchor_color != call_stack.current_frame().get_color();
                     }
                     if (nested_tag_type == ::pltxt2htm::NodeKind::html_span) {
                         auto const parent_color = call_stack.current_frame().get_html_span_color();
@@ -1520,14 +1503,14 @@ entry:
                     }
                     call_stack.push_frame(::pltxt2htm::details::OptimizerFrame<typename ::pltxt2htm::Ast::iterator>(
                         ::std::addressof(subast), subast.begin(), ::pltxt2htm::NodeKind::html_mark,
-                        ::pltxt2htm::details::OptimizerContextWithBackgroundColorInfo{node_background_color}));
+                        ::pltxt2htm::details::OptimizerContextWithColorInfo{node_background_color}));
 #if __cpp_break_label >= 202611L
                     continue entry;
 #else
                     goto entry;
 #endif
                 }
-                if (node_background_color == call_stack.current_frame().get_background_color() &&
+                if (node_background_color == call_stack.current_frame().get_color() &&
                     ::pltxt2htm::details::is_idempotent_background_color(node_background_color)) {
                     node = ::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::Group>(::std::move(subast));
                     ++current_iter;
@@ -1540,7 +1523,7 @@ entry:
                 }
                 call_stack.push_frame(::pltxt2htm::details::OptimizerFrame<typename ::pltxt2htm::Ast::iterator>(
                     ::std::addressof(subast), subast.begin(), ::pltxt2htm::NodeKind::html_mark,
-                    ::pltxt2htm::details::OptimizerContextWithBackgroundColorInfo{node_background_color}));
+                    ::pltxt2htm::details::OptimizerContextWithColorInfo{node_background_color}));
 #if __cpp_break_label >= 202611L
                 continue entry;
 #else
@@ -1559,14 +1542,14 @@ entry:
                     }
                     call_stack.push_frame(::pltxt2htm::details::OptimizerFrame<typename ::pltxt2htm::Ast::iterator>(
                         ::std::addressof(subast), subast.begin(), ::pltxt2htm::NodeKind::unity_mark,
-                        ::pltxt2htm::details::OptimizerContextWithBackgroundColorInfo{node_background_color}));
+                        ::pltxt2htm::details::OptimizerContextWithColorInfo{node_background_color}));
 #if __cpp_break_label >= 202611L
                     continue entry;
 #else
                     goto entry;
 #endif
                 }
-                if (node_background_color == call_stack.current_frame().get_background_color() &&
+                if (node_background_color == call_stack.current_frame().get_color() &&
                     ::pltxt2htm::details::is_idempotent_background_color(node_background_color)) {
                     node = ::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::Group>(::std::move(subast));
                     ++current_iter;
@@ -1579,7 +1562,7 @@ entry:
                 }
                 call_stack.push_frame(::pltxt2htm::details::OptimizerFrame<typename ::pltxt2htm::Ast::iterator>(
                     ::std::addressof(subast), subast.begin(), ::pltxt2htm::NodeKind::unity_mark,
-                    ::pltxt2htm::details::OptimizerContextWithBackgroundColorInfo{node_background_color}));
+                    ::pltxt2htm::details::OptimizerContextWithColorInfo{node_background_color}));
 #if __cpp_break_label >= 202611L
                 continue entry;
 #else
