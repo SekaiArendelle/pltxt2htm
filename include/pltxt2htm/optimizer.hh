@@ -694,7 +694,8 @@ entry:
                         static constexpr auto anchor_color_literal = ::pltxt2htm::PlA::get_color_literal();
                         static constexpr auto anchor_color =
                             ::pltxt2htm::Color::try_init(::pltxt2htm::container::U8StringView{anchor_color_literal})
-                                .value();
+                                .value()
+                                .color;
                         return active_node.get_color() != anchor_color;
                     }
                     return true; // Different tag types, so not the same
@@ -839,7 +840,8 @@ entry:
                     static constexpr auto anchor_color_literal = ::pltxt2htm::PlA::get_color_literal();
                     static constexpr auto anchor_color =
                         ::pltxt2htm::Color::try_init(::pltxt2htm::container::U8StringView{anchor_color_literal})
-                            .value();
+                            .value()
+                            .color;
                     auto const& node_color = active_node.get_color();
                     auto const& node_fs = active_node.get_font_size();
                     auto const& node_va = active_node.get_vertical_align();
@@ -907,14 +909,16 @@ entry:
                     static constexpr auto anchor_color_literal = ::pltxt2htm::PlA::get_color_literal();
                     static constexpr auto anchor_color =
                         ::pltxt2htm::Color::try_init(::pltxt2htm::container::U8StringView{anchor_color_literal})
-                            .value();
+                            .value()
+                            .color;
                     if (nested_tag_type == ::pltxt2htm::NodeKind::pl_a) {
                         return false;
                     }
                     if (nested_tag_type == ::pltxt2htm::NodeKind::unity_color) {
                         static constexpr auto unity_anchor_color =
                             ::pltxt2htm::Color::try_init(::pltxt2htm::container::U8StringView{anchor_color_literal})
-                                .value();
+                                .value()
+                                .color;
                         return unity_anchor_color != call_stack.current_frame().get_equal_sign_tag_color();
                     }
                     if (nested_tag_type == ::pltxt2htm::NodeKind::html_span) {

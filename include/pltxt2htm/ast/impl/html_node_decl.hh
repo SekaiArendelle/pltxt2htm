@@ -578,7 +578,8 @@ class HtmlMark {
     ::pltxt2htm::Color background_color;
 
 public:
-    static constexpr ::pltxt2htm::Color default_background_color{::pltxt2htm::Color::try_init(u8"#FFFF00").value()};
+    static constexpr ::pltxt2htm::Color default_background_color{
+        ::pltxt2htm::Color::try_init(u8"#FFFF00").value().color};
 
     constexpr explicit HtmlMark(::pltxt2htm::Ast&& subast_,
                                 ::pltxt2htm::Color background_color_ = default_background_color) noexcept;

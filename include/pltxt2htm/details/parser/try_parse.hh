@@ -935,46 +935,6 @@ constexpr auto try_parse_object_id_tag(::pltxt2htm::container::U8StringView plte
                                      .id = ::std::move(opt_id).value()};
 }
 
-struct TryParseColorValueResult {
-    ::pltxt2htm::container::NonZeroUsize end;
-    ::pltxt2htm::Color color;
-};
-
-/**
- * @brief Parse a color value and return its relative end and parsed value within `pltext`.
- * @details `pltext` must start at the value (the caller subviews it); the returned end is
- *          relative to `pltext`, so the caller re-adds its absolute offset.
- */
-[[nodiscard]]
-constexpr auto try_parse_color_value(::pltxt2htm::container::U8StringView pltext) noexcept
-    -> ::pltxt2htm::container::Optional<TryParseColorValueResult> {
-    if (pltext.is_empty()) {
-        return ::pltxt2htm::container::nullopt;
-    }
-    if (pltext[0] != u8'#') {
-        auto const end = ::pltxt2htm::details::find_value_end<::pltxt2htm::details::is_ascii_alpha>(pltext);
-        if (end == 0) {
-            return ::pltxt2htm::container::nullopt;
-        }
-        auto opt_color = ::pltxt2htm::Color::try_init(pltext.subview(0, end));
-        if (opt_color.has_value() == false) {
-            return ::pltxt2htm::container::nullopt;
-        }
-        return TryParseColorValueResult{.end = ::pltxt2htm::container::NonZeroUsize::from(end),
-                                        .color = ::std::move(opt_color).value()};
-    }
-
-    auto const hex_size =
-        ::pltxt2htm::details::find_value_end<::pltxt2htm::details::is_ascii_hexdigit>(pltext.subview(1));
-    auto const value_size = hex_size + 1;
-    auto opt_color = ::pltxt2htm::Color::try_init(pltext.subview(0, value_size));
-    if (opt_color.has_value() == false) {
-        return ::pltxt2htm::container::nullopt;
-    }
-    return TryParseColorValueResult{.end = ::pltxt2htm::container::NonZeroUsize::from(value_size),
-                                    .color = ::std::move(opt_color).value()};
-}
-
 /**
  * @brief Result of parsing a `<color=...>` tag.
  */
@@ -997,12 +957,12 @@ constexpr auto try_parse_color_tag(::pltxt2htm::container::U8StringView pltext) 
         return ::pltxt2htm::container::nullopt;
     }
     constexpr auto value_start = prefix_str.size() + 1;
-    auto opt_value = ::pltxt2htm::details::try_parse_color_value(pltext.subview(value_start));
+    auto opt_value = ::pltxt2htm::Color::try_init(pltext.subview(value_start));
     if (opt_value.has_value() == false) {
         return ::pltxt2htm::container::nullopt;
     }
     auto&& parsed_color = opt_value.value();
-    auto const value_end = parsed_color.end.get() + value_start;
+    auto const value_end = parsed_color.size + value_start;
     auto opt_close = ::pltxt2htm::details::try_parse_equal_sign_tag_suffix(pltext.subview(value_end));
     if (opt_close.has_value() == false) {
         return ::pltxt2htm::container::nullopt;
@@ -1822,12 +1782,12 @@ constexpr auto try_parse_span_style(::pltxt2htm::container::U8StringView pltext,
                 return ::pltxt2htm::container::nullopt;
             }
             auto const value_start = p;
-            auto opt_color_value = ::pltxt2htm::details::try_parse_color_value(pltext.subview(value_start));
+            auto opt_color_value = ::pltxt2htm::Color::try_init(pltext.subview(value_start));
             if (opt_color_value.has_value() == false) {
                 return ::pltxt2htm::container::nullopt;
             }
             auto&& parsed_color = opt_color_value.value();
-            auto const value_end = parsed_color.end.get() + value_start;
+            auto const value_end = parsed_color.size + value_start;
             p = value_end;
             auto opt_delimiter_pos =
                 ::pltxt2htm::details::try_parse_span_style_property_suffix(pltext.subview(p), quote);
@@ -2012,7 +1972,7 @@ struct TryParseMarkStyleResult {
 /**
  * @brief Parse the CSS declarations inside a mark style attribute value.
  * @details Only the lowercase "background-color" CSS property is accepted; its value must
- *          match the strict color grammar of try_parse_color_value. Any other property,
+ *          parse as a color and be followed by the required delimiter. Any other property,
  *          a duplicate "background-color", or an empty value causes parse failure.
  * @param[in] pltext The input text view starting at the first style declaration character.
  * @param[in] quote The quote character that terminates the style value.
@@ -2078,12 +2038,12 @@ constexpr auto try_parse_mark_style(::pltxt2htm::container::U8StringView pltext,
             return ::pltxt2htm::container::nullopt;
         }
         auto const value_start = p;
-        auto opt_color_value = ::pltxt2htm::details::try_parse_color_value(pltext.subview(value_start));
+        auto opt_color_value = ::pltxt2htm::Color::try_init(pltext.subview(value_start));
         if (opt_color_value.has_value() == false) {
             return ::pltxt2htm::container::nullopt;
         }
         auto&& parsed_color = opt_color_value.value();
-        auto const value_end = parsed_color.end.get() + value_start;
+        auto const value_end = parsed_color.size + value_start;
         p = value_end;
         auto opt_delimiter_pos = ::pltxt2htm::details::try_parse_span_style_property_suffix(pltext.subview(p), quote);
         if (opt_delimiter_pos.has_value() == false) {
@@ -2232,12 +2192,12 @@ constexpr auto try_parse_mark_equal_sign_tag(::pltxt2htm::container::U8StringVie
         return ::pltxt2htm::container::nullopt;
     }
     constexpr ::std::size_t value_start{4};
-    auto opt_color_value = ::pltxt2htm::details::try_parse_color_value(pltext.subview(value_start));
+    auto opt_color_value = ::pltxt2htm::Color::try_init(pltext.subview(value_start));
     if (opt_color_value.has_value() == false) {
         return ::pltxt2htm::container::nullopt;
     }
     auto&& parsed_color = opt_color_value.value();
-    auto const value_end = parsed_color.end.get() + value_start;
+    auto const value_end = parsed_color.size + value_start;
     auto opt_close = ::pltxt2htm::details::try_parse_equal_sign_tag_suffix(pltext.subview(value_end));
     if (opt_close.has_value() == false) {
         return ::pltxt2htm::container::nullopt;

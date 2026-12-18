@@ -15,8 +15,11 @@
 #include "../container/optional.hh"
 #include "../container/string.hh"
 #include "../container/string_view.hh"
+#include "../details/ascii.hh"
 
 namespace pltxt2htm {
+
+struct ColorInitResult;
 
 /**
  * @brief An sRGB color, stored as a packed `0xRRGGBBAA` integer.
@@ -223,56 +226,12 @@ public:
     constexpr Color() noexcept = default;
 
     /**
-     * @brief Parse a CSS named color, `transparent`, or a 3/4/6/8-digit hexadecimal color.
-     * @return The parsed color, or nullopt if the spelling is not supported.
+     * @brief Parse a CSS color prefix: a named color, `transparent`, or a hexadecimal color.
+     * @return The parsed color and number of consumed characters, or nullopt if no color starts the input.
      */
     [[nodiscard]]
     static constexpr auto try_init(::pltxt2htm::container::U8StringView value) noexcept
-        -> ::pltxt2htm::container::Optional<Color> {
-        if (value.is_empty() == false && value[0] == u8'#') {
-            auto const digits = value.subview(1);
-            auto const digit_count = digits.size();
-            if (digit_count != 3 && digit_count != 4 && digit_count != 6 && digit_count != 8) {
-                return ::pltxt2htm::container::nullopt;
-            }
-            auto const short_form = digit_count == 3 || digit_count == 4;
-            auto const has_alpha = digit_count == 4 || digit_count == 8;
-            auto const channel_count = has_alpha ? 4U : 3U;
-            ::std::uint32_t rgba_value{};
-            for (::std::size_t index{}; index < channel_count; ++index) {
-                auto const high = Color::hex_digit(digits[short_form ? index : index * 2]);
-                if (high == 0xFFU) {
-                    return ::pltxt2htm::container::nullopt;
-                }
-                auto channel = static_cast<::std::uint8_t>(high << 4);
-                if (short_form) {
-                    channel = static_cast<::std::uint8_t>(channel | high);
-                }
-                else {
-                    auto const low = Color::hex_digit(digits[index * 2 + 1]);
-                    if (low == 0xFFU) {
-                        return ::pltxt2htm::container::nullopt;
-                    }
-                    channel = static_cast<::std::uint8_t>(channel | low);
-                }
-                rgba_value = (rgba_value << 8) | channel;
-            }
-            if (has_alpha == false) {
-                rgba_value = (rgba_value << 8) | 0xFFU;
-            }
-            return Color{rgba_value};
-        }
-
-        if (Color::equal_ascii_case_insensitive(value, ::pltxt2htm::container::U8StringView{u8"transparent"})) {
-            return Color{0x00000000U};
-        }
-        for (auto const& named_color : named_colors) {
-            if (Color::equal_ascii_case_insensitive(value, named_color.name)) {
-                return Color{named_color.rgba};
-            }
-        }
-        return ::pltxt2htm::container::nullopt;
-    }
+        -> ::pltxt2htm::container::Optional<ColorInitResult>;
 
     /**
      * @brief Construct an opaque sRGB color from red, green, and blue channels.
@@ -321,5 +280,75 @@ public:
     [[nodiscard]]
     constexpr auto operator==(this Color const& self, Color const& other) noexcept -> bool = default;
 };
+
+struct ColorInitResult {
+    ::std::size_t size;
+    Color color;
+};
+
+constexpr auto Color::try_init(::pltxt2htm::container::U8StringView value) noexcept
+    -> ::pltxt2htm::container::Optional<ColorInitResult> {
+    if (value.is_empty()) {
+        return ::pltxt2htm::container::nullopt;
+    }
+
+    if (value[0] == u8'#') {
+        ::std::uint8_t digits[8]{};
+        ::std::size_t digit_count{};
+        while (digit_count < 8 && digit_count + 1 < value.size()) {
+            auto const digit = Color::hex_digit(value[digit_count + 1]);
+            if (digit == 0xFFU) {
+                break;
+            }
+            digits[digit_count] = digit;
+            ++digit_count;
+        }
+        if (digit_count == 8 && digit_count + 1 < value.size() && Color::hex_digit(value[digit_count + 1]) != 0xFFU) {
+            return ::pltxt2htm::container::nullopt;
+        }
+        if (digit_count != 3 && digit_count != 4 && digit_count != 6 && digit_count != 8) {
+            return ::pltxt2htm::container::nullopt;
+        }
+
+        bool const short_form = digit_count == 3 || digit_count == 4;
+        bool const has_alpha = digit_count == 4 || digit_count == 8;
+        auto const channel_count = has_alpha ? 4U : 3U;
+        ::std::uint32_t rgba_value{};
+        for (::std::size_t index{}; index < channel_count; ++index) {
+            auto channel = static_cast<::std::uint8_t>(digits[short_form ? index : index * 2] << 4);
+            if (short_form) {
+                channel = static_cast<::std::uint8_t>(channel | digits[index]);
+            }
+            else {
+                channel = static_cast<::std::uint8_t>(channel | digits[index * 2 + 1]);
+            }
+            rgba_value = (rgba_value << 8) | channel;
+        }
+        if (has_alpha == false) {
+            rgba_value = (rgba_value << 8) | 0xFFU;
+        }
+        return ColorInitResult{.size = digit_count + 1, .color = Color{rgba_value}};
+    }
+
+    constexpr auto transparent_name = ::pltxt2htm::container::U8StringView{u8"transparent"};
+    if (value.size() >= transparent_name.size() &&
+        Color::equal_ascii_case_insensitive(value.subview(0, transparent_name.size()), transparent_name) &&
+        (value.size() == transparent_name.size() ||
+         ::pltxt2htm::details::is_ascii_alpha(value[transparent_name.size()]) == false)) {
+        return ColorInitResult{.size = transparent_name.size(), .color = Color{0x00000000U}};
+    }
+    for (auto const& named_color : named_colors) {
+        auto const name_size = named_color.name.size();
+        if (value.size() < name_size ||
+            Color::equal_ascii_case_insensitive(value.subview(0, name_size), named_color.name) == false) {
+            continue;
+        }
+        if (value.size() > name_size && ::pltxt2htm::details::is_ascii_alpha(value[name_size])) {
+            continue;
+        }
+        return ColorInitResult{.size = name_size, .color = Color{named_color.rgba}};
+    }
+    return ::pltxt2htm::container::nullopt;
+}
 
 } // namespace pltxt2htm

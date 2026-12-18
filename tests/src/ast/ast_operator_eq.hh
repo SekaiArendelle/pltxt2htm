@@ -491,9 +491,9 @@ TEST_SUITE("ast_operator_eq") {
         ::pltxt2htm::Ast ast_b{};
 
         auto const a = ::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::UnityColor>(
-            ::std::move(ast_a), ::pltxt2htm::Color::try_init(u8"red").value());
+            ::std::move(ast_a), ::pltxt2htm::Color::try_init(u8"red").value().color);
         auto const b = ::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::UnityColor>(
-            ::std::move(ast_b), ::pltxt2htm::Color::try_init(u8"#FF0000").value());
+            ::std::move(ast_b), ::pltxt2htm::Color::try_init(u8"#FF0000").value().color);
         CHECK(a == b);
     }
 
@@ -502,9 +502,9 @@ TEST_SUITE("ast_operator_eq") {
         ::pltxt2htm::Ast ast_b{};
 
         auto const a = ::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::UnityColor>(
-            ::std::move(ast_a), ::pltxt2htm::Color::try_init(u8"red").value());
+            ::std::move(ast_a), ::pltxt2htm::Color::try_init(u8"red").value().color);
         auto const b = ::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::UnityColor>(
-            ::std::move(ast_b), ::pltxt2htm::Color::try_init(u8"blue").value());
+            ::std::move(ast_b), ::pltxt2htm::Color::try_init(u8"blue").value().color);
         CHECK_FALSE(a == b);
     }
 
