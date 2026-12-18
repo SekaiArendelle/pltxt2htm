@@ -962,7 +962,7 @@ constexpr auto try_parse_color_tag(::pltxt2htm::container::U8StringView pltext) 
         return ::pltxt2htm::container::nullopt;
     }
     auto&& parsed_color = opt_value.value();
-    auto const value_end = parsed_color.size + value_start;
+    auto const value_end = parsed_color.advance_count + value_start;
     auto opt_close = ::pltxt2htm::details::try_parse_equal_sign_tag_suffix(pltext.subview(value_end));
     if (opt_close.has_value() == false) {
         return ::pltxt2htm::container::nullopt;
@@ -1787,7 +1787,7 @@ constexpr auto try_parse_span_style(::pltxt2htm::container::U8StringView pltext,
                 return ::pltxt2htm::container::nullopt;
             }
             auto&& parsed_color = opt_color_value.value();
-            auto const value_end = parsed_color.size + value_start;
+            auto const value_end = parsed_color.advance_count + value_start;
             p = value_end;
             auto opt_delimiter_pos =
                 ::pltxt2htm::details::try_parse_span_style_property_suffix(pltext.subview(p), quote);
@@ -2043,7 +2043,7 @@ constexpr auto try_parse_mark_style(::pltxt2htm::container::U8StringView pltext,
             return ::pltxt2htm::container::nullopt;
         }
         auto&& parsed_color = opt_color_value.value();
-        auto const value_end = parsed_color.size + value_start;
+        auto const value_end = parsed_color.advance_count + value_start;
         p = value_end;
         auto opt_delimiter_pos = ::pltxt2htm::details::try_parse_span_style_property_suffix(pltext.subview(p), quote);
         if (opt_delimiter_pos.has_value() == false) {
@@ -2197,7 +2197,7 @@ constexpr auto try_parse_mark_equal_sign_tag(::pltxt2htm::container::U8StringVie
         return ::pltxt2htm::container::nullopt;
     }
     auto&& parsed_color = opt_color_value.value();
-    auto const value_end = parsed_color.size + value_start;
+    auto const value_end = parsed_color.advance_count + value_start;
     auto opt_close = ::pltxt2htm::details::try_parse_equal_sign_tag_suffix(pltext.subview(value_end));
     if (opt_close.has_value() == false) {
         return ::pltxt2htm::container::nullopt;

@@ -9,7 +9,7 @@ TEST_SUITE("color") {
     TEST_CASE("color-init-parses-prefix-and-returns-relative-size") {
         auto value = ::pltxt2htm::Color::try_init(::pltxt2htm::container::U8StringView{u8"red>tail"});
         REQUIRE(value.has_value());
-        CHECK(value.value().size == 3);
+        CHECK(value.value().advance_count == 3);
         CHECK(value.value().color.get_rgba() == 0xFF0000FFU);
     }
 

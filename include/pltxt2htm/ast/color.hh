@@ -282,7 +282,7 @@ public:
 };
 
 struct ColorInitResult {
-    ::std::size_t size;
+    ::std::size_t advance_count;
     Color color;
 };
 
@@ -327,7 +327,7 @@ constexpr auto Color::try_init(::pltxt2htm::container::U8StringView value) noexc
         if (has_alpha == false) {
             rgba_value = (rgba_value << 8) | 0xFFU;
         }
-        return ColorInitResult{.size = digit_count + 1, .color = Color{rgba_value}};
+        return ColorInitResult{.advance_count = digit_count + 1, .color = Color{rgba_value}};
     }
 
     constexpr auto transparent_name = ::pltxt2htm::container::U8StringView{u8"transparent"};
@@ -335,7 +335,7 @@ constexpr auto Color::try_init(::pltxt2htm::container::U8StringView value) noexc
         Color::equal_ascii_case_insensitive(value.subview(0, transparent_name.size()), transparent_name) &&
         (value.size() == transparent_name.size() ||
          ::pltxt2htm::details::is_ascii_alpha(value[transparent_name.size()]) == false)) {
-        return ColorInitResult{.size = transparent_name.size(), .color = Color{0x00000000U}};
+        return ColorInitResult{.advance_count = transparent_name.size(), .color = Color{0x00000000U}};
     }
     for (auto const& named_color : named_colors) {
         auto const name_size = named_color.name.size();
@@ -346,7 +346,7 @@ constexpr auto Color::try_init(::pltxt2htm::container::U8StringView value) noexc
         if (value.size() > name_size && ::pltxt2htm::details::is_ascii_alpha(value[name_size])) {
             continue;
         }
-        return ColorInitResult{.size = name_size, .color = Color{named_color.rgba}};
+        return ColorInitResult{.advance_count = name_size, .color = Color{named_color.rgba}};
     }
     return ::pltxt2htm::container::nullopt;
 }
