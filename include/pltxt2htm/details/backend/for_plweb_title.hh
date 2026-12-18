@@ -116,11 +116,9 @@ entry:
             case ::pltxt2htm::NodeKind::html_span: {
                 auto const& active_node = node.as_html_span();
                 auto const& span_color_optional = active_node.get_color();
-                auto const span_color = span_color_optional.has_value() ? span_color_optional.value().to_hex_string()
-                                                                        : ::pltxt2htm::container::U8String{};
                 auto const& span_font_size = active_node.get_font_size();
                 auto const& span_vertical_align = active_node.get_vertical_align();
-                bool const has_color = !span_color.is_empty();
+                bool const has_color = span_color_optional.has_value();
                 bool const has_font_size = span_font_size.has_value();
                 bool const has_vertical_align = span_vertical_align.has_value();
                 call_stack.push_frame(
@@ -131,15 +129,7 @@ entry:
                 result.append(u8"<span style=\"");
                 if (has_color) {
                     result.append(u8"color:");
-                    if constexpr (::pltxt2htm::details::contract_mode != ::pltxt2htm::details::Contracts::ignore) {
-                        ::pltxt2htm::container::U8String purified_color{};
-                        ::pltxt2htm::details::append_html_escaped_attribute_value(
-                            purified_color, ::pltxt2htm::container::U8StringView{span_color});
-                        pltxt2htm_assert(
-                            purified_color == span_color,
-                            u8"Color value contains characters that cannot be directly used in HTML attributes.");
-                    }
-                    result.append(span_color);
+                    result.append(span_color_optional.value().to_hex_string());
                     result.push_back(u8';');
                 }
                 if (has_font_size) {

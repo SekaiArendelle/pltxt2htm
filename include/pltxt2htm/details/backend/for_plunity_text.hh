@@ -15,7 +15,6 @@
 #include "../../ast/vertical_align_value.hh"
 #include "../../ast/font_size.hh"
 #include "frame_context.hh"
-#include "html_escape.hh"
 #include "../../format/format.hh"
 #include "../literal_string_match.hh"
 #include "../contracts.hh"
@@ -593,14 +592,6 @@ entry:
                 call_stack.push_frame(BackendFrame(active_node.get_subast(), ::pltxt2htm::NodeKind::html_mark));
                 auto const mark_background_color = active_node.get_background_color().to_hex_string();
                 result.append(u8"<mark=");
-                if constexpr (::pltxt2htm::details::contract_mode != ::pltxt2htm::details::Contracts::ignore) {
-                    ::pltxt2htm::container::U8String purified_color{};
-                    ::pltxt2htm::details::append_html_escaped_attribute_value(
-                        purified_color, ::pltxt2htm::container::U8StringView{mark_background_color});
-                    pltxt2htm_assert(purified_color == mark_background_color,
-                                     u8"Color value contains characters that cannot be directly used in Unity "
-                                     u8"rich-text tags.");
-                }
                 result.append(mark_background_color);
                 result.append(u8">");
 #if __cpp_break_label >= 202611L
@@ -614,14 +605,6 @@ entry:
                 call_stack.push_frame(BackendFrame(active_node.get_subast(), ::pltxt2htm::NodeKind::unity_mark));
                 auto const mark_background_color = active_node.get_background_color().to_hex_string();
                 result.append(u8"<mark=");
-                if constexpr (::pltxt2htm::details::contract_mode != ::pltxt2htm::details::Contracts::ignore) {
-                    ::pltxt2htm::container::U8String purified_color{};
-                    ::pltxt2htm::details::append_html_escaped_attribute_value(
-                        purified_color, ::pltxt2htm::container::U8StringView{mark_background_color});
-                    pltxt2htm_assert(purified_color == mark_background_color,
-                                     u8"Color value contains characters that cannot be directly used in Unity "
-                                     u8"rich-text tags.");
-                }
                 result.append(mark_background_color);
                 result.append(u8">");
 #if __cpp_break_label >= 202611L
