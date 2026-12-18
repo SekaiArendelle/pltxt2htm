@@ -185,7 +185,7 @@ class Color {
         NamedColor{.name = u8"yellowgreen", .rgba = 0x9ACD32FFU},
     };
 
-    ::std::uint32_t rgba{0x000000FFU};
+    ::std::uint32_t rgba;
 
     [[nodiscard]]
     static constexpr auto hex_digit(char8_t const chr) noexcept -> ::std::uint8_t {
@@ -224,8 +224,6 @@ class Color {
     }
 
 public:
-    constexpr Color() noexcept = default;
-
     /**
      * @brief Parse a CSS color keyword or hexadecimal color prefix.
      * @return The parsed color and number of consumed characters, or nullopt if no color starts the input.
