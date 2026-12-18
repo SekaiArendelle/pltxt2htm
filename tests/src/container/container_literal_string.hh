@@ -3,7 +3,7 @@
 #include <cstddef>
 
 #include <pltxt2htm/container/literal_string.hh>
-#include <pltxt2htm/details/utils.hh>
+#include <pltxt2htm/details/literal_string_match.hh>
 
 #include <doctest_config.hh>
 

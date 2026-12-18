@@ -12,7 +12,7 @@
 #include "../../container/non_zero.hh"
 #include "../../container/optional.hh"
 #include "../../container/string_view.hh"
-#include "../utils.hh"
+#include "../literal_string_match.hh"
 #include "../../format/format.hh"
 #include "../../ast/ast.hh"
 #include "../../ast/font_size.hh"
