@@ -16,7 +16,7 @@
 #include "../../container/optional.hh"
 #include "../call_stack.hh"
 #include "../../container/string_view.hh"
-#include "../utils.hh"
+#include "../literal_string_match.hh"
 #include "../../ast/ast.hh"
 #include "../../ast/node_kind.hh"
 

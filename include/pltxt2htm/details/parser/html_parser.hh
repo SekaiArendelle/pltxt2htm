@@ -13,7 +13,7 @@
 #include "../../container/string_view.hh"
 #include "../../ast/node_kind.hh"
 #include "../../ast/ast.hh"
-#include "../utils.hh"
+#include "../literal_string_match.hh"
 #include "frame_context.hh"
 #include "try_parse.hh"
 #include "html_list.hh"

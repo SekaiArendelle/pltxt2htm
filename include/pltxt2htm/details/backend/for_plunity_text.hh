@@ -17,7 +17,7 @@
 #include "frame_context.hh"
 #include "html_escape.hh"
 #include "../../format/format.hh"
-#include "../utils.hh"
+#include "../literal_string_match.hh"
 #include "../contracts.hh"
 #include "../macros/push_contracts.hh"
 

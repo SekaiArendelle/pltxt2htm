@@ -11,7 +11,7 @@
 #include "../../container/string_view.hh"
 #include "../../container/optional.hh"
 #include "list_ast.hh"
-#include "../utils.hh"
+#include "../literal_string_match.hh"
 #include "../../format/format.hh"
 #include "../macros/push_contracts.hh"
 

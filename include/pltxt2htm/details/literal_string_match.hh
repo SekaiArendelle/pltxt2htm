@@ -1,8 +1,7 @@
 /**
- * @file utils.hh
- * @brief Utility functions and helpers for pltxt2htm
- * @details Provides various utility functions for string manipulation,
- *          type conversions, and parsing operations
+ * @file literal_string_match.hh
+ * @brief Match compile-time string literals against UTF-8 string views.
+ * @details Supports prefix and exact matching with ASCII case-insensitive comparison.
  */
 
 #pragma once
