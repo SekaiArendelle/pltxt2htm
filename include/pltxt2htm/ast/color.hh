@@ -334,6 +334,9 @@ constexpr auto Color::try_init(::pltxt2htm::container::U8StringView value) noexc
     for (auto const& color_keyword : color_keywords) {
         auto const name_size = color_keyword.name.size();
         if (value.size() < name_size ||
+            // TODO Consider switching to using is_exact_match,
+            //      and maybe even applying the idea of a trie,
+            //      generating a program that matches color_keywords at compile time.
             Color::equal_ascii_case_insensitive(value.subview(0, name_size), color_keyword.name) == false) {
             continue;
         }
