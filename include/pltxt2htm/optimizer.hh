@@ -23,6 +23,7 @@ namespace pltxt2htm {
 
 namespace details {
 
+// TODO These scattered functions should be integrated into the Ast abstraction system as methods.
 /**
  * @brief Whether a relative font-size declaration has an identity scale factor.
  */
@@ -516,6 +517,7 @@ public:
         return context_data_ref.unity_voffset_tag.value;
     }
 
+    // TODO Change to the style of as_subclass
     [[nodiscard]]
     constexpr auto get_html_span_color(this auto const& self) noexcept
         -> ::pltxt2htm::container::Optional<::pltxt2htm::Color> {
