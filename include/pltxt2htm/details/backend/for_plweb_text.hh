@@ -16,7 +16,7 @@
 #include "html_escape.hh"
 #include "../../format/format.hh"
 #include "../contracts.hh"
-#include "../utils.hh"
+#include "../literal_string_match.hh"
 #include "../macros/push_contracts.hh"
 
 namespace pltxt2htm::details {

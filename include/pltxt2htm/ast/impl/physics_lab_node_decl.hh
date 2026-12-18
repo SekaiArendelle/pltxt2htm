@@ -11,7 +11,7 @@
 #include "../../container/optional.hh"
 #include "../../container/string_view.hh"
 #include "../../container/literal_string.hh"
-#include "../../details/utils.hh"
+#include "../../details/literal_string_match.hh"
 #include "ast_decl.hh"
 #include "url_node_decl.hh"
 #include "../node_kind.hh"

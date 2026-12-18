@@ -15,7 +15,7 @@
 #include "../../container/string.hh"
 #include "../../container/string_view.hh"
 #include "../../container/vector.hh"
-#include "../utils.hh"
+#include "../literal_string_match.hh"
 #include "../macros/push_contracts.hh"
 
 namespace pltxt2htm::details {

@@ -16,7 +16,7 @@
 #include "container/optional.hh"
 #include "ast/node_kind.hh"
 #include "ast/ast.hh"
-#include "details/utils.hh"
+#include "details/literal_string_match.hh"
 #include "details/parser/frame_context.hh"
 #include "details/parser/non_nestable_tag.hh"
 #include "details/parser/try_parse.hh"
