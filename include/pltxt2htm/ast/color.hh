@@ -19,7 +19,7 @@
 
 namespace pltxt2htm {
 
-struct ColorInitResult;
+struct ColorTryParseResult;
 
 /**
  * @brief An sRGB color, stored as a packed `0xRRGGBBAA` integer.
@@ -232,7 +232,7 @@ public:
      */
     [[nodiscard]]
     static constexpr auto try_parse(::pltxt2htm::container::U8StringView value) noexcept
-        -> ::pltxt2htm::container::Optional<ColorInitResult>;
+        -> ::pltxt2htm::container::Optional<ColorTryParseResult>;
 
     /**
      * @brief Construct an opaque sRGB color from red, green, and blue channels.
@@ -282,13 +282,13 @@ public:
     constexpr auto operator==(this Color const& self, Color const& other) noexcept -> bool = default;
 };
 
-struct ColorInitResult {
+struct ColorTryParseResult {
     ::std::size_t advance_count;
     Color color;
 };
 
 constexpr auto Color::try_parse(::pltxt2htm::container::U8StringView value) noexcept
-    -> ::pltxt2htm::container::Optional<ColorInitResult> {
+    -> ::pltxt2htm::container::Optional<ColorTryParseResult> {
     if (value.is_empty()) {
         return ::pltxt2htm::container::nullopt;
     }
@@ -328,7 +328,7 @@ constexpr auto Color::try_parse(::pltxt2htm::container::U8StringView value) noex
         if (has_alpha == false) {
             rgba_value = (rgba_value << 8) | 0xFFU;
         }
-        return ColorInitResult{.advance_count = digit_count + 1, .color = Color{rgba_value}};
+        return ColorTryParseResult{.advance_count = digit_count + 1, .color = Color{rgba_value}};
     }
 
     for (auto const& color_keyword : color_keywords) {
@@ -343,7 +343,7 @@ constexpr auto Color::try_parse(::pltxt2htm::container::U8StringView value) noex
         if (value.size() > name_size && ::pltxt2htm::details::is_ascii_alpha(value[name_size])) {
             continue;
         }
-        return ColorInitResult{.advance_count = name_size, .color = Color{color_keyword.rgba}};
+        return ColorTryParseResult{.advance_count = name_size, .color = Color{color_keyword.rgba}};
     }
     return ::pltxt2htm::container::nullopt;
 }

@@ -98,7 +98,7 @@ using ::pltxt2htm::ValueWithUnit;
 using ::pltxt2htm::FontSize;
 
 using ::pltxt2htm::Color;
-using ::pltxt2htm::ColorInitResult;
+using ::pltxt2htm::ColorTryParseResult;
 
 // vertical-align keywords and value
 using ::pltxt2htm::VerticalAlignKeyword;
