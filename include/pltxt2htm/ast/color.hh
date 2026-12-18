@@ -1,8 +1,8 @@
 /**
  * @file color.hh
  * @brief A validated CSS/TMP color value stored as packed RGBA.
- * @details Color syntax accepts CSS named colors (case-insensitively), `transparent`, and
- *          #RGB, #RGBA, #RRGGBB, or #RRGGBBAA hexadecimal literals. Named colors are
+ * @details Color syntax accepts CSS color keywords (case-insensitively) and
+ *          #RGB, #RGBA, #RRGGBB, or #RRGGBBAA hexadecimal literals. Color keywords are
  *          normalized to their standard sRGB values so backends can serialize a spelling
  *          supported by their target renderer.
  */
@@ -23,7 +23,7 @@ struct ColorInitResult;
 
 /**
  * @brief An sRGB color, stored as a packed `0xRRGGBBAA` integer.
- * @details The CSS named-color set and `transparent` are normalized to sRGB RGBA values. This makes differently
+ * @details Supported color keywords are normalized to sRGB RGBA values. This makes differently
  *          spelled colors compare by value and lets each backend emit a target-appropriate representation.
  *          Hexadecimal input accepts 3/4/6/8 digits.
  */
@@ -33,7 +33,7 @@ class Color {
         ::std::uint32_t rgba;
     };
 
-    static constexpr auto named_colors = ::pltxt2htm::container::Array{
+    static constexpr auto color_keywords = ::pltxt2htm::container::Array{
         NamedColor{.name = u8"aliceblue", .rgba = 0xF0F8FFFFU},
         NamedColor{.name = u8"antiquewhite", .rgba = 0xFAEBD7FFU},
         NamedColor{.name = u8"aqua", .rgba = 0x00FFFFFFU},
@@ -175,6 +175,7 @@ class Color {
         NamedColor{.name = u8"teal", .rgba = 0x008080FFU},
         NamedColor{.name = u8"thistle", .rgba = 0xD8BFD8FFU},
         NamedColor{.name = u8"tomato", .rgba = 0xFF6347FFU},
+        NamedColor{.name = u8"transparent", .rgba = 0x00000000U},
         NamedColor{.name = u8"turquoise", .rgba = 0x40E0D0FFU},
         NamedColor{.name = u8"violet", .rgba = 0xEE82EEFFU},
         NamedColor{.name = u8"wheat", .rgba = 0xF5DEB3FFU},
@@ -226,7 +227,7 @@ public:
     constexpr Color() noexcept = default;
 
     /**
-     * @brief Parse a CSS color prefix: a named color, `transparent`, or a hexadecimal color.
+     * @brief Parse a CSS color keyword or hexadecimal color prefix.
      * @return The parsed color and number of consumed characters, or nullopt if no color starts the input.
      */
     [[nodiscard]]
@@ -330,23 +331,16 @@ constexpr auto Color::try_init(::pltxt2htm::container::U8StringView value) noexc
         return ColorInitResult{.advance_count = digit_count + 1, .color = Color{rgba_value}};
     }
 
-    constexpr auto transparent_name = ::pltxt2htm::container::U8StringView{u8"transparent"};
-    if (value.size() >= transparent_name.size() &&
-        Color::equal_ascii_case_insensitive(value.subview(0, transparent_name.size()), transparent_name) &&
-        (value.size() == transparent_name.size() ||
-         ::pltxt2htm::details::is_ascii_alpha(value[transparent_name.size()]) == false)) {
-        return ColorInitResult{.advance_count = transparent_name.size(), .color = Color{0x00000000U}};
-    }
-    for (auto const& named_color : named_colors) {
-        auto const name_size = named_color.name.size();
+    for (auto const& color_keyword : color_keywords) {
+        auto const name_size = color_keyword.name.size();
         if (value.size() < name_size ||
-            Color::equal_ascii_case_insensitive(value.subview(0, name_size), named_color.name) == false) {
+            Color::equal_ascii_case_insensitive(value.subview(0, name_size), color_keyword.name) == false) {
             continue;
         }
         if (value.size() > name_size && ::pltxt2htm::details::is_ascii_alpha(value[name_size])) {
             continue;
         }
-        return ColorInitResult{.advance_count = name_size, .color = Color{named_color.rgba}};
+        return ColorInitResult{.advance_count = name_size, .color = Color{color_keyword.rgba}};
     }
     return ::pltxt2htm::container::nullopt;
 }
