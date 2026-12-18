@@ -693,7 +693,7 @@ entry:
                     if (nested_tag_type == ::pltxt2htm::NodeKind::pl_a) {
                         static constexpr auto anchor_color_literal = ::pltxt2htm::PlA::get_color_literal();
                         static constexpr auto anchor_color =
-                            ::pltxt2htm::Color::try_init(::pltxt2htm::container::U8StringView{anchor_color_literal})
+                            ::pltxt2htm::Color::try_parse(::pltxt2htm::container::U8StringView{anchor_color_literal})
                                 .value()
                                 .color;
                         return active_node.get_color() != anchor_color;
@@ -839,7 +839,7 @@ entry:
                 if (nested_tag_type == ::pltxt2htm::NodeKind::pl_a) {
                     static constexpr auto anchor_color_literal = ::pltxt2htm::PlA::get_color_literal();
                     static constexpr auto anchor_color =
-                        ::pltxt2htm::Color::try_init(::pltxt2htm::container::U8StringView{anchor_color_literal})
+                        ::pltxt2htm::Color::try_parse(::pltxt2htm::container::U8StringView{anchor_color_literal})
                             .value()
                             .color;
                     auto const& node_color = active_node.get_color();
@@ -908,7 +908,7 @@ entry:
                 auto const is_different_tag = bool{[nested_tag_type, &call_stack] constexpr noexcept {
                     static constexpr auto anchor_color_literal = ::pltxt2htm::PlA::get_color_literal();
                     static constexpr auto anchor_color =
-                        ::pltxt2htm::Color::try_init(::pltxt2htm::container::U8StringView{anchor_color_literal})
+                        ::pltxt2htm::Color::try_parse(::pltxt2htm::container::U8StringView{anchor_color_literal})
                             .value()
                             .color;
                     if (nested_tag_type == ::pltxt2htm::NodeKind::pl_a) {
@@ -916,7 +916,7 @@ entry:
                     }
                     if (nested_tag_type == ::pltxt2htm::NodeKind::unity_color) {
                         static constexpr auto unity_anchor_color =
-                            ::pltxt2htm::Color::try_init(::pltxt2htm::container::U8StringView{anchor_color_literal})
+                            ::pltxt2htm::Color::try_parse(::pltxt2htm::container::U8StringView{anchor_color_literal})
                                 .value()
                                 .color;
                         return unity_anchor_color != call_stack.current_frame().get_equal_sign_tag_color();

@@ -21,7 +21,7 @@ TEST_SUITE("html_span_storage") {
     static_assert(sizeof(void*) != 8 || sizeof(::pltxt2htm::PlTxtNode) == 64);
 
     TEST_CASE("color-presence-is-distinct-from-transparent") {
-        auto const transparent = ::pltxt2htm::Color::try_init(u8"transparent").value().color;
+        auto const transparent = ::pltxt2htm::Color::try_parse(u8"transparent").value().color;
         auto const span = ::pltxt2htm::HtmlSpan{::pltxt2htm::Ast{}, OptionalColor{transparent},
                                                 ::pltxt2htm::container::nullopt, ::pltxt2htm::container::nullopt};
         REQUIRE(span.get_color().has_value());

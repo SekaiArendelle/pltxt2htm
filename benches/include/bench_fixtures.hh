@@ -154,7 +154,7 @@ inline auto build_nested_color_ast(::std::size_t depth) -> ::pltxt2htm::Ast {
         ::pltxt2htm::Ast sub;
         sub.push_back(::std::move(inner));
         inner = ::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::UnityColor>(
-            ::std::move(sub), ::pltxt2htm::Color::try_init(u8"red").value().color);
+            ::std::move(sub), ::pltxt2htm::Color::try_parse(u8"red").value().color);
     }
     ::pltxt2htm::Ast ast;
     ast.push_back(::std::move(inner));
@@ -167,7 +167,7 @@ inline auto build_adjacent_color_ast(::std::size_t count) -> ::pltxt2htm::Ast {
         ::pltxt2htm::Ast sub;
         sub.push_back(::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::Text>(u8't'));
         ast.push_back(::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::UnityColor>(
-            ::std::move(sub), ::pltxt2htm::Color::try_init(u8"red").value().color));
+            ::std::move(sub), ::pltxt2htm::Color::try_parse(u8"red").value().color));
     }
     return ast;
 }
@@ -189,7 +189,7 @@ inline auto build_mixed_redundant_ast(::std::size_t depth) -> ::pltxt2htm::Ast {
             ::pltxt2htm::Ast sub;
             sub.push_back(::std::move(inner));
             inner = ::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::UnityColor>(
-                ::std::move(sub), ::pltxt2htm::Color::try_init(u8"red").value().color);
+                ::std::move(sub), ::pltxt2htm::Color::try_parse(u8"red").value().color);
         }
     }
     ::pltxt2htm::Ast ast;
@@ -204,7 +204,7 @@ inline auto build_html_span_ast(::std::size_t count) -> ::pltxt2htm::Ast {
         sub.push_back(::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::Text>(u8't'));
         ast.push_back(::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::HtmlSpan>(
             ::std::move(sub),
-            ::pltxt2htm::Color::try_init(u8"red").value().color,
+            ::pltxt2htm::Color::try_parse(u8"red").value().color,
             ::pltxt2htm::container::nullopt,
             ::pltxt2htm::container::nullopt));
     }

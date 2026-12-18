@@ -957,7 +957,7 @@ constexpr auto try_parse_color_tag(::pltxt2htm::container::U8StringView pltext) 
         return ::pltxt2htm::container::nullopt;
     }
     constexpr auto value_start = prefix_str.size() + 1;
-    auto opt_value = ::pltxt2htm::Color::try_init(pltext.subview(value_start));
+    auto opt_value = ::pltxt2htm::Color::try_parse(pltext.subview(value_start));
     if (opt_value.has_value() == false) {
         return ::pltxt2htm::container::nullopt;
     }
@@ -1782,7 +1782,7 @@ constexpr auto try_parse_span_style(::pltxt2htm::container::U8StringView pltext,
                 return ::pltxt2htm::container::nullopt;
             }
             auto const value_start = p;
-            auto opt_color_value = ::pltxt2htm::Color::try_init(pltext.subview(value_start));
+            auto opt_color_value = ::pltxt2htm::Color::try_parse(pltext.subview(value_start));
             if (opt_color_value.has_value() == false) {
                 return ::pltxt2htm::container::nullopt;
             }
@@ -2038,7 +2038,7 @@ constexpr auto try_parse_mark_style(::pltxt2htm::container::U8StringView pltext,
             return ::pltxt2htm::container::nullopt;
         }
         auto const value_start = p;
-        auto opt_color_value = ::pltxt2htm::Color::try_init(pltext.subview(value_start));
+        auto opt_color_value = ::pltxt2htm::Color::try_parse(pltext.subview(value_start));
         if (opt_color_value.has_value() == false) {
             return ::pltxt2htm::container::nullopt;
         }
@@ -2192,7 +2192,7 @@ constexpr auto try_parse_mark_equal_sign_tag(::pltxt2htm::container::U8StringVie
         return ::pltxt2htm::container::nullopt;
     }
     constexpr ::std::size_t value_start{4};
-    auto opt_color_value = ::pltxt2htm::Color::try_init(pltext.subview(value_start));
+    auto opt_color_value = ::pltxt2htm::Color::try_parse(pltext.subview(value_start));
     if (opt_color_value.has_value() == false) {
         return ::pltxt2htm::container::nullopt;
     }

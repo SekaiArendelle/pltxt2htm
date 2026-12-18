@@ -231,7 +231,7 @@ public:
      * @return The parsed color and number of consumed characters, or nullopt if no color starts the input.
      */
     [[nodiscard]]
-    static constexpr auto try_init(::pltxt2htm::container::U8StringView value) noexcept
+    static constexpr auto try_parse(::pltxt2htm::container::U8StringView value) noexcept
         -> ::pltxt2htm::container::Optional<ColorInitResult>;
 
     /**
@@ -287,7 +287,7 @@ struct ColorInitResult {
     Color color;
 };
 
-constexpr auto Color::try_init(::pltxt2htm::container::U8StringView value) noexcept
+constexpr auto Color::try_parse(::pltxt2htm::container::U8StringView value) noexcept
     -> ::pltxt2htm::container::Optional<ColorInitResult> {
     if (value.is_empty()) {
         return ::pltxt2htm::container::nullopt;
