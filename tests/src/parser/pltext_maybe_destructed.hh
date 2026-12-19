@@ -10,7 +10,7 @@ TEST_SUITE("pltext_maybe_destructed") {
     }
     TEST_CASE("blockquote-with-color") {
         auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(u8"> <color=red>test</color>");
-        auto const& answer = u8"<blockquote><span style=\"color:red;\">test</span></blockquote>";
+        auto const& answer = u8"<blockquote><span style=\"color:#FF0000;\">test</span></blockquote>";
         CHECK(html == answer);
     }
     TEST_CASE("blockquote-with-experiment") {

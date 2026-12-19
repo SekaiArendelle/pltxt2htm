@@ -31,7 +31,7 @@ TEST_SUITE("html_parser") {
     }
     TEST_CASE("mark-background-override") {
         auto html = ::pltxt2htm_test::pltxt4htmlunittest(u8"<mark style=\"background-color:red\">text</mark>");
-        auto const& answer = u8"<mark style=\"background-color:red;\">text</mark>";
+        auto const& answer = u8"<mark style=\"background-color:#FF0000;\">text</mark>";
         CHECK(html == answer);
     }
     TEST_CASE("mark-color-style-rejected") {
@@ -106,7 +106,7 @@ TEST_SUITE("html_parser") {
     }
     TEST_CASE("span-style-preserved") {
         auto html = ::pltxt2htm_test::pltxt4htmlunittest(u8"<span style=\"color:red;\">text</span>");
-        auto const& answer = u8"<span style=\"color:red;\">text</span>";
+        auto const& answer = u8"<span style=\"color:#FF0000;\">text</span>";
         CHECK(html == answer);
     }
     TEST_CASE("inline-code-passthrough") {
@@ -349,7 +349,7 @@ TEST_SUITE("html_parser") {
         auto html = ::pltxt2htm_test::pltxt4htmlunittest(
             u8"<p><span style=\"color:red\"><a href=\"https://example.com\"><code>text");
         auto const& answer =
-            u8"<p style=\"text-align:left\"><span style=\"color:red;\"><a "
+            u8"<p style=\"text-align:left\"><span style=\"color:#FF0000;\"><a "
             u8"href=\"https://example.com\"><code>text</code></a></span></p>";
         CHECK(html == answer);
     }
@@ -420,7 +420,8 @@ TEST_SUITE("html_parser") {
             u8"<del></x></del><em></x></em><strong></x></strong><code></x></code><pre></x></pre>"
             u8"<blockquote></x></blockquote>");
         auto const& answer =
-            u8"<span style=\"color:red;\">&lt;/x&gt;</span><a href=\"https://example.com\">&lt;/x&gt;</a>"
+            u8"<span style=\"color:#FF0000;\">&lt;/x&gt;</span><a href=\"https://example.com\">&lt;/x&gt;</a>"
+
             u8"<p "
             u8"style=\"text-align:left\">&lt;/x&gt;</p><h1>&lt;/x&gt;</h1><h2>&lt;/x&gt;</h2><h3>&lt;/x&gt;</"
             u8"h3><h4>&lt;/x&gt;</h4>"

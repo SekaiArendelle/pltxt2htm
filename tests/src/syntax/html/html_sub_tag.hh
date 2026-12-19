@@ -27,13 +27,13 @@ TEST_SUITE("html_sub_tag") {
 
     TEST_CASE("properly-nested-color") {
         auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(u8"<sub><color=red>text</color></sub>");
-        auto const& answer = u8"<sub><span style=\"color:red;\">text</span></sub>";
+        auto const& answer = u8"<sub><span style=\"color:#FF0000;\">text</span></sub>";
         CHECK(html == answer);
     }
 
     TEST_CASE("mismatched-close-order") {
         auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(u8"<sub><color=red>text</sub></color>");
-        auto const& answer = u8"<sub><span style=\"color:red;\">text&lt;/sub&gt;</span></sub>";
+        auto const& answer = u8"<sub><span style=\"color:#FF0000;\">text&lt;/sub&gt;</span></sub>";
         CHECK(html == answer);
     }
 

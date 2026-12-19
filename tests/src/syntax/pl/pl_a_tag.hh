@@ -31,7 +31,7 @@ TEST_SUITE("pl_a_tag") {
 
     TEST_CASE("adjacent-color-sibling") {
         auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(u8"<a>text</a><color=red>text</color>");
-        auto const& answer = u8"<span style=\"color:#0000AA;\">text</span><span style=\"color:red;\">text</span>";
+        auto const& answer = u8"<span style=\"color:#0000AA;\">text</span><span style=\"color:#FF0000;\">text</span>";
         CHECK(html == answer);
     }
 
@@ -43,7 +43,7 @@ TEST_SUITE("pl_a_tag") {
 
     TEST_CASE("inner-color-overrides-a") {
         auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(u8"<A><color=red>text</color></A>");
-        auto const& answer = u8"<span style=\"color:red;\">text</span>";
+        auto const& answer = u8"<span style=\"color:#FF0000;\">text</span>";
         CHECK(html == answer);
     }
 
@@ -67,7 +67,7 @@ TEST_SUITE("pl_a_tag") {
 
     TEST_CASE("different-color-kept") {
         auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(u8"<a>t<color=red>ex</color>t</a>");
-        auto const& answer = u8"<span style=\"color:#0000AA;\">t<span style=\"color:red;\">ex</span>t</span>";
+        auto const& answer = u8"<span style=\"color:#0000AA;\">t<span style=\"color:#FF0000;\">ex</span>t</span>";
         CHECK(html == answer);
     }
 

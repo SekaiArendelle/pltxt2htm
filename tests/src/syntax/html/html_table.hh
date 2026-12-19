@@ -44,7 +44,7 @@ TEST_SUITE("html_table") {
 
     TEST_CASE("nested-color-in-cell") {
         auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(u8"<table><tr><td><color=red>red</color></td></tr></table>");
-        auto const& answer = u8"<table><tr><td><span style=\"color:red;\">red</span></td></tr></table>";
+        auto const& answer = u8"<table><tr><td><span style=\"color:#FF0000;\">red</span></td></tr></table>";
         CHECK(html == answer);
     }
 
