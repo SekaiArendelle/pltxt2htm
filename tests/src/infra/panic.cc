@@ -1,36 +1,35 @@
+// Disable stacktrace before doctest_config.hh can include any library headers.
+// Its dynamic file/line/function output would break the exact diagnostic comparison.
+#ifdef PLTXT2HTM_ENABLE_STACKTRACE
+    #undef PLTXT2HTM_ENABLE_STACKTRACE
+#endif
+
+// The child must reach the default trap handler, without doctest reporting the signal.
+#define DOCTEST_CONFIG_NO_POSIX_SIGNALS
+#include <doctest_config.hh>
+
 #if !defined(_WIN32) && __has_include(<unistd.h>) && __has_include(<sys/wait.h>)
 
     #include <unistd.h>
     #include <sys/wait.h>
 
-    #include <cstdio>
-
-    // Ensure stacktrace is disabled: stacktrace output is dynamic (file/line/function names
-    // depend on the runtime environment), which would break the exact string comparison below.
-    #ifdef PLTXT2HTM_ENABLE_STACKTRACE
-        #undef PLTXT2HTM_ENABLE_STACKTRACE
-    #endif
-
     #include <pltxt2htm/details/panic.hh>
-    #include <precompile.hh>
 
-namespace {
-
-void test_panic_basic() noexcept {
+TEST_CASE("panic prints the exact diagnostic and terminates" * doctest::test_suite("panic")) {
     int pipe_fds[2]{};
-    if (::pipe(pipe_fds) == -1) [[unlikely]] {
-        ::std::fprintf(stderr, "pipe() failed\n");
-        ::pltxt2htm::details::trap();
-    }
+    REQUIRE(::pipe(pipe_fds) == 0);
 
     auto pid = ::fork();
     if (pid == -1) [[unlikely]] {
-        ::std::fprintf(stderr, "fork() failed\n");
-        ::pltxt2htm::details::trap();
+        ::close(pipe_fds[0]);
+        ::close(pipe_fds[1]);
+        REQUIRE(pid != -1);
     }
     else if (pid == 0) {
         ::close(pipe_fds[0]);
-        ::dup2(pipe_fds[1], STDERR_FILENO);
+        if (::dup2(pipe_fds[1], STDERR_FILENO) == -1) {
+            ::_exit(127);
+        }
         ::close(pipe_fds[1]);
 
         ::pltxt2htm::details::panic<::pltxt2htm::details::U8LiteralString{u8"test_expression"},
@@ -41,9 +40,10 @@ void test_panic_basic() noexcept {
     ::close(pipe_fds[1]);
 
     int wait_status{};
-    ::waitpid(pid, ::std::addressof(wait_status), 0);
+    auto const waited = ::waitpid(pid, ::std::addressof(wait_status), 0);
 
-    pltxt2htm_test_assert_true(WIFSIGNALED(wait_status));
+    CHECK(waited == pid);
+    CHECK(WIFSIGNALED(wait_status));
 
     char8_t buffer[4096]{};
     ::std::size_t total_read{};
@@ -56,7 +56,7 @@ void test_panic_basic() noexcept {
     }
     ::close(pipe_fds[0]);
 
-    pltxt2htm_test_assert_true(total_read > 0);
+    REQUIRE(total_read > 0);
 
     constexpr auto expected_ls = ::pltxt2htm::details::concat(
         ::pltxt2htm::details::U8LiteralString{u8"Program panicked because "},
@@ -76,22 +76,18 @@ void test_panic_basic() noexcept {
         ::pltxt2htm::details::U8LiteralString{u8"test message"}, ::pltxt2htm::details::U8LiteralString{u8"\"\n\0"});
     auto output = ::pltxt2htm::container::U8StringView{buffer, total_read};
     auto expected = ::pltxt2htm::container::U8StringView{expected_ls.cdata(), expected_ls.size()};
-    pltxt2htm_test_assert_true(output == expected);
-}
-
-} // namespace
-
-int main() noexcept {
-    test_panic_basic();
-    return 0;
+    CHECK(output == expected);
 }
 
 #else
 
-    #warning "Skipping test_panic.cc because the platform does not support fork and pipe"
-
-int main() noexcept {
-    return 0;
+TEST_CASE("panic death test requires fork and pipe" * doctest::test_suite("panic") * doctest::skip()) {
 }
 
 #endif
+
+int main(int argc, char** argv) {
+    doctest::Context context;
+    context.applyCommandLine(argc, argv);
+    return context.run();
+}

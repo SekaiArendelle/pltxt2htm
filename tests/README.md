@@ -29,6 +29,14 @@ integration-test runner. Each case header must directly include only
 `support/precompile/include/precompile.hh`, which the configuration header includes.
 Keep focused helper tests outside these case globs, such as under `src/ast/`.
 
+Platform-independent infra cases under `src/infra/*.hh` are assembled into
+`doctest_infra`. Compile-time checks stay as `static_assert`s. The Linux syscall,
+Windows symbol and panic cases keep separate doctest executables to preserve their
+platform headers and configuration. The panic runner disables stacktrace output
+before including library headers and disables doctest's POSIX signal handlers so
+the child process's trap and exact diagnostic can be checked directly. Unsupported
+platform cases are reported as skipped by doctest.
+
 ## enable sanitizer:
 
 With pixi (pass the sanitizer name as a positional task argument):
