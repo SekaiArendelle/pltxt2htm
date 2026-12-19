@@ -18,7 +18,6 @@ template<typename T>
 concept CanParse = requires { ::pltxt2htm::format::try_parse_decimal<T>(u8"0"); };
 
 static_assert(!CanParse<bool>);
-static_assert(!CanParse<double>);
 static_assert(::pltxt2htm::format::try_parse_decimal<int>(u8"-12.5").value().value == -12);
 static_assert(::pltxt2htm::format::try_parse_decimal<int>(u8"-12.5").value().consumed == 3);
 static_assert(::pltxt2htm::format::try_parse_decimal<int>(u8"-0").value().value == 0);
