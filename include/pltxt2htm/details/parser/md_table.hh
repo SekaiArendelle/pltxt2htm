@@ -12,7 +12,7 @@
 #include "../../container/vector.hh"
 #include "../../container/string_view.hh"
 #include "../../container/optional.hh"
-#include "../utils.hh"
+#include "../literal_string_match.hh"
 #include "../../ast/node_kind.hh"
 #include "table_ast.hh"
 #include "../macros/push_contracts.hh"

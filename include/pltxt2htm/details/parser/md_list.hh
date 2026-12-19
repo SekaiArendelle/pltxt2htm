@@ -11,7 +11,8 @@
 #include "../../container/string_view.hh"
 #include "../../container/optional.hh"
 #include "list_ast.hh"
-#include "../utils.hh"
+#include "../literal_string_match.hh"
+#include "../../format/format.hh"
 #include "../macros/push_contracts.hh"
 
 namespace pltxt2htm::details {
@@ -174,7 +175,7 @@ constexpr auto is_valid_md_ol_list_hierarchy(::pltxt2htm::container::U8StringVie
     if (pltext_size < 4) {
         return ::pltxt2htm::container::nullopt;
     }
-    auto const opt_number = ::pltxt2htm::details::try_parse_size_t_decimal_value(pltext.subview(space_hierarchy));
+    auto const opt_number = ::pltxt2htm::format::try_parse_decimal<::std::size_t>(pltext.subview(space_hierarchy));
     if (opt_number.has_value() == false) {
         return ::pltxt2htm::container::nullopt;
     }

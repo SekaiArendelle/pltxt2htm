@@ -16,7 +16,7 @@
 #include "ast/font_size.hh"
 #include "ast/value_unit.hh"
 #include "ast/vertical_align_value.hh"
-#include "details/utils.hh"
+#include "details/literal_string_match.hh"
 #include "details/macros/push_contracts.hh"
 
 namespace pltxt2htm {

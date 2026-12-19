@@ -2957,4 +2957,13 @@ DOCTEST_GCC_SUPPRESS_WARNING_POP
 
 DOCTEST_SUPPRESS_COMMON_WARNINGS_POP
 
+// Local compatibility: TEST_CASE/TEST_SUITE expand __COUNTER__ in the including translation
+// unit after the warning push/pop above has ended, which newer Clang versions diagnose as a
+// C2y extension.
+#if defined(__clang__)
+#if __has_warning("-Wc2y-extensions")
+#pragma clang diagnostic ignored "-Wc2y-extensions"
+#endif
+#endif
+
 #endif // DOCTEST_LIBRARY_INCLUDED

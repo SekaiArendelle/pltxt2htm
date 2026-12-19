@@ -12,7 +12,7 @@
 #include "../../container/string.hh"
 #include "../../container/string_view.hh"
 #include "../utf8.hh"
-#include "../utils.hh"
+#include "../literal_string_match.hh"
 #include "character_reference.hh"
 
 namespace pltxt2htm::details {
