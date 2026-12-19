@@ -7,10 +7,10 @@
 
 #include <cstddef>
 #include "../../ast/ast.hh"
+#include "../../ast/impl/url_node_decl.hh"
 #include "../../container/string_view.hh"
 #include "../utf8.hh"
 #include "character_reference.hh"
-#include "url_parsing.hh"
 
 namespace pltxt2htm::details {
 
@@ -47,7 +47,7 @@ namespace pltxt2htm::details {
         case u8'H':
             [[fallthrough]];
         case u8'h': {
-            if (::pltxt2htm::details::try_parse_url_scheme(text.subview(index)).has_value()) {
+            if (::pltxt2htm::Url::scheme_size(text.subview(index)) != 0) {
                 return index;
             }
             break;
