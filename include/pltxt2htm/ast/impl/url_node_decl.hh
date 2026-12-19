@@ -5,14 +5,22 @@
 
 #pragma once
 
+#include <cstddef>
+#include <cstdint>
 #include <utility>
 
-#include "../../container/string.hh"
+#include "../../container/non_zero.hh"
 #include "../../container/optional.hh"
+#include "../../container/string.hh"
 #include "../../container/string_view.hh"
-#include "../../details/parser/url_parsing.hh"
+#include "../../details/ascii.hh"
+#include "../../details/literal_string_match.hh"
+#include "../../details/parser/character_reference.hh"
+#include "../../details/utf8.hh"
 
 namespace pltxt2htm {
+
+struct UrlTryParseResult;
 
 /**
  * @brief URL node
@@ -22,78 +30,279 @@ class Url {
     ::pltxt2htm::container::U8String url_str;
 
     /**
-     * @brief Construct from a URL already validated and encoded by try_init.
+     * @brief Construct from a validated and encoded URL.
      */
     constexpr explicit Url(::pltxt2htm::container::U8String&& url) noexcept
         : url_str(::std::move(url)) {
     }
 
-public:
     /**
-     * @brief Validate a complete URL and create its semantic, percent-encoded representation.
-     * @return A URL on success, or nullopt if any URL component is invalid.
+     * @brief Check the supported top-level domains for URL parsing.
+     * @details The list is intentionally limited to common public suffixes.
      */
     [[nodiscard]]
-    static constexpr auto try_init(::pltxt2htm::container::U8StringView url) noexcept
-        -> ::pltxt2htm::container::Optional<Url> {
-        auto const opt_scheme_end = ::pltxt2htm::details::try_parse_url_scheme(url);
-        auto const scheme_end = opt_scheme_end.has_value() ? opt_scheme_end.value().get() : ::std::size_t{};
-        auto const opt_auth_end = ::pltxt2htm::details::try_parse_url_authority(url.subview(scheme_end));
-        if (opt_auth_end.has_value() == false) {
+    static constexpr auto has_allowed_tld(::pltxt2htm::container::U8StringView domain) noexcept -> bool {
+        // Legacy gTLDs.
+        return domain.ends_with(u8".com") || domain.ends_with(u8".net") || domain.ends_with(u8".org") ||
+               domain.ends_with(u8".edu") || domain.ends_with(u8".gov") || domain.ends_with(u8".info") ||
+               domain.ends_with(u8".biz") || domain.ends_with(u8".name") || domain.ends_with(u8".mobi") ||
+               domain.ends_with(u8".pro") ||
+               // Popular newer gTLDs.
+               domain.ends_with(u8".xyz") || domain.ends_with(u8".top") || domain.ends_with(u8".site") ||
+               domain.ends_with(u8".online") || domain.ends_with(u8".store") || domain.ends_with(u8".tech") ||
+               domain.ends_with(u8".club") || domain.ends_with(u8".live") || domain.ends_with(u8".link") ||
+               domain.ends_with(u8".app") || domain.ends_with(u8".dev") || domain.ends_with(u8".page") ||
+               domain.ends_with(u8".blog") ||
+               // Frequently used ccTLDs (East Asia first, then the rest of the world).
+               domain.ends_with(u8".cn") || domain.ends_with(u8".jp") || domain.ends_with(u8".kr") ||
+               domain.ends_with(u8".hk") || domain.ends_with(u8".tw") || domain.ends_with(u8".sg") ||
+               domain.ends_with(u8".in") || domain.ends_with(u8".io") || domain.ends_with(u8".ai") ||
+               domain.ends_with(u8".us") || domain.ends_with(u8".uk") || domain.ends_with(u8".ca") ||
+               domain.ends_with(u8".mx") || domain.ends_with(u8".br") || domain.ends_with(u8".au") ||
+               domain.ends_with(u8".nz") || domain.ends_with(u8".de") || domain.ends_with(u8".fr") ||
+               domain.ends_with(u8".it") || domain.ends_with(u8".es") || domain.ends_with(u8".nl") ||
+               domain.ends_with(u8".be") || domain.ends_with(u8".at") || domain.ends_with(u8".ch") ||
+               domain.ends_with(u8".se") || domain.ends_with(u8".no") || domain.ends_with(u8".dk") ||
+               domain.ends_with(u8".fi") || domain.ends_with(u8".pl") || domain.ends_with(u8".pt") ||
+               domain.ends_with(u8".cz") || domain.ends_with(u8".ru") || domain.ends_with(u8".eu") ||
+               // ccTLDs widely reused outside their home countries (tech community, podcasts, etc.).
+               domain.ends_with(u8".co") || domain.ends_with(u8".me") || domain.ends_with(u8".cc") ||
+               domain.ends_with(u8".tv") || domain.ends_with(u8".sh") || domain.ends_with(u8".gg") ||
+               domain.ends_with(u8".so") || domain.ends_with(u8".to") || domain.ends_with(u8".fm") ||
+               domain.ends_with(u8".li") || domain.ends_with(u8".ly") || domain.ends_with(u8".is") ||
+               domain.ends_with(u8".im") || domain.ends_with(u8".la");
+    }
+
+    /**
+     * @brief Parse a domain at the start of the view.
+     * @return The domain length, or nullopt if a label or top-level domain is invalid.
+     */
+    [[nodiscard]]
+    static constexpr auto try_parse_domain(::pltxt2htm::container::U8StringView pltext) noexcept
+        -> ::pltxt2htm::container::Optional<::pltxt2htm::container::NonZeroUsize> {
+        ::std::size_t const pltext_size{pltext.size()};
+        ::std::size_t current_index{};
+        bool label_has_char{};
+        bool label_ended_with_hyphen{};
+        while (current_index < pltext_size) {
+            auto const chr = pltext[current_index];
+            if (::pltxt2htm::details::is_ascii_alpha(chr) || ::pltxt2htm::details::is_ascii_digit(chr)) {
+                label_has_char = true;
+                label_ended_with_hyphen = false;
+            }
+            else if (chr == u8'-') {
+                if (label_has_char == false) {
+                    return ::pltxt2htm::container::nullopt;
+                }
+                label_ended_with_hyphen = true;
+            }
+            else if (chr == u8'.') {
+                if (label_has_char == false || label_ended_with_hyphen) {
+                    return ::pltxt2htm::container::nullopt;
+                }
+                label_has_char = false;
+                label_ended_with_hyphen = false;
+            }
+            else {
+                break;
+            }
+            ++current_index;
+        }
+
+        if (label_has_char == false || label_ended_with_hyphen) {
             return ::pltxt2htm::container::nullopt;
         }
-        auto const auth_end = scheme_end + opt_auth_end.value().get();
-        auto const path_end = auth_end + ::pltxt2htm::details::try_parse_url_path_unicode(url.subview(auth_end));
-        if (path_end != url.size()) {
+        auto const domain = pltext.subview(0, current_index);
+        if (Url::has_allowed_tld(domain) == false) {
             return ::pltxt2htm::container::nullopt;
         }
-        ::std::size_t const url_size{url.size()};
-        ::pltxt2htm::container::U8String url_str{};
-        url_str.reserve(url_size);
-        for (::std::size_t index{}; index < url_size; ++index) {
+        return ::pltxt2htm::container::NonZeroUsize::from(current_index);
+    }
+
+    /**
+     * @brief Parse a port at the start of the view.
+     * @return The port length, or nullopt if the port or its following delimiter is invalid.
+     */
+    [[nodiscard]]
+    static constexpr auto try_parse_port(::pltxt2htm::container::U8StringView pltext) noexcept
+        -> ::pltxt2htm::container::Optional<::pltxt2htm::container::NonZeroUsize> {
+        ::std::size_t const pltext_size{pltext.size()};
+        ::std::uint_least32_t port{};
+        ::std::size_t current_index{};
+        ::std::size_t port_size{};
+        while (current_index < pltext_size) {
+            auto const chr = pltext[current_index];
+            if (::pltxt2htm::details::is_ascii_digit(chr) == false) {
+                break;
+            }
+            port = port * 10 + static_cast<::std::uint_least32_t>(chr - u8'0');
+            ++current_index;
+            ++port_size;
+            if (port_size > 5) {
+                return ::pltxt2htm::container::nullopt;
+            }
+        }
+        if (port_size == 0 || port > 65535) {
+            return ::pltxt2htm::container::nullopt;
+        }
+        if (current_index < pltext_size) {
+            auto const next_chr = pltext[current_index];
+            if (next_chr != u8'/' && next_chr != u8'?' && next_chr != u8'#') {
+                return ::pltxt2htm::container::nullopt;
+            }
+        }
+        return ::pltxt2htm::container::NonZeroUsize::from(current_index);
+    }
+
+    /**
+     * @brief Find the end of a path, query, or fragment, including non-ASCII bytes.
+     */
+    template<bool ascii_only>
+    [[nodiscard]]
+    static constexpr auto path_size(::pltxt2htm::container::U8StringView path) noexcept -> ::std::size_t {
+        if (path.is_empty()) {
+            return 0;
+        }
+        auto const first = path[0];
+        if (first != u8'/' && first != u8'?' && first != u8'#') {
+            return 0;
+        }
+        ::std::size_t size{};
+        while (size < path.size()) {
+            auto const chr = path[size];
+            if (chr < u8'!' || chr == u8'<' || chr == u8'>' || chr == u8'"' || (ascii_only && chr > u8'~')) {
+                break;
+            }
+            ++size;
+        }
+        return size;
+    }
+
+    template<bool ascii_only>
+    [[nodiscard]]
+    static constexpr auto parse_size(::pltxt2htm::container::U8StringView value) noexcept
+        -> ::pltxt2htm::container::Optional<::std::size_t> {
+        auto const scheme_length = Url::scheme_size(value);
+        auto const authority = value.subview(scheme_length);
+        auto const domain_length = Url::try_parse_domain(authority);
+        if (domain_length.has_value() == false) {
+            return ::pltxt2htm::container::nullopt;
+        }
+
+        auto authority_length = domain_length.value().get();
+        auto const after_domain = authority.subview(authority_length);
+        if (after_domain.is_empty() == false && after_domain[0] == u8':') {
+            auto const port_length = Url::try_parse_port(after_domain.subview(1));
+            if (port_length.has_value() == false) {
+                return ::pltxt2htm::container::nullopt;
+            }
+            authority_length += 1 + port_length.value().get();
+        }
+
+        return scheme_length + authority_length + Url::path_size<ascii_only>(authority.subview(authority_length));
+    }
+
+    static constexpr void append_percent_encoded_byte(::pltxt2htm::container::U8String& result, char8_t byte) noexcept {
+        result.push_back(u8'%');
+        auto const hi = static_cast<unsigned>(byte) >> 4;
+        auto const lo = static_cast<unsigned>(byte) & 0x0F;
+        result.push_back(static_cast<char8_t>(hi < 10 ? u8'0' + hi : u8'A' + (hi - 10)));
+        result.push_back(static_cast<char8_t>(lo < 10 ? u8'0' + lo : u8'A' + (lo - 10)));
+    }
+
+    static constexpr void append_code_point(::pltxt2htm::container::U8String& result, char32_t code_point) noexcept {
+        if (code_point < char32_t{0x80}) {
+            auto const chr = static_cast<char8_t>(code_point);
+            if (chr < u8'!' || chr > u8'~' || chr == u8'\'' || chr == u8'<' || chr == u8'>' || chr == u8'"') {
+                Url::append_percent_encoded_byte(result, chr);
+            }
+            else {
+                result.push_back(chr);
+            }
+            return;
+        }
+
+        auto const encoded = ::pltxt2htm::details::encode_utf8_code_point(code_point);
+        for (::std::size_t index{}; index < encoded.size; ++index) {
+            Url::append_percent_encoded_byte(result, encoded.code_units[index]);
+        }
+    }
+
+    [[nodiscard]]
+    static constexpr auto encode(::pltxt2htm::container::U8StringView url) noexcept
+        -> ::pltxt2htm::container::U8String {
+        ::pltxt2htm::container::U8String result{};
+        result.reserve(url.size());
+        for (::std::size_t index{}; index < url.size(); ++index) {
             auto const chr = url[index];
             if (chr == u8'&') {
                 auto const reference = ::pltxt2htm::details::try_decode_character_reference(url.subview(index));
                 if (reference.has_value()) {
                     auto const& decoded = reference.value();
-                    ::pltxt2htm::details::append_code_point_to_url(url_str, decoded.first_code_point);
+                    Url::append_code_point(result, decoded.first_code_point);
                     if (decoded.has_second_code_point()) {
-                        ::pltxt2htm::details::append_code_point_to_url(url_str, decoded.second_code_point);
+                        Url::append_code_point(result, decoded.second_code_point);
                     }
                     index += decoded.consumed_size - 1;
                     continue;
                 }
             }
-            if (chr > u8'~') {
-                // non-ASCII byte (e.g. UTF-8 CJK): percent-encode it so tag URLs keep the raw characters
-                ::pltxt2htm::details::append_percent_encoded_url_byte(url_str, chr);
+            if (chr > u8'~' || chr == u8'\'' || chr == u8'"' || chr == u8'<' || chr == u8'>') {
+                Url::append_percent_encoded_byte(result, chr);
                 continue;
             }
-            switch (chr) {
-            case u8'\'': {
-                url_str.append(u8"%27");
-                break;
-            }
-            case u8'\"': {
-                url_str.append(u8"%22");
-                break;
-            }
-            case u8'<': {
-                url_str.append(u8"%3C");
-                break;
-            }
-            case u8'>': {
-                url_str.append(u8"%3E");
-                break;
-            }
-            default: {
-                url_str.push_back(chr);
-                break;
-            }
-            }
+            result.push_back(chr);
         }
-        return Url{::std::move(url_str)};
+        return result;
     }
+
+    template<bool ascii_only>
+    [[nodiscard]]
+    static constexpr auto try_parse_impl(::pltxt2htm::container::U8StringView value) noexcept
+        -> ::pltxt2htm::container::Optional<UrlTryParseResult>;
+
+public:
+    /**
+     * @brief Return the length of a leading supported scheme, or zero if none matches.
+     */
+    [[nodiscard]]
+    static constexpr auto scheme_size(::pltxt2htm::container::U8StringView value) noexcept -> ::std::size_t {
+        if (::pltxt2htm::details::is_prefix_match<u8"http">(value) == false) {
+            return 0;
+        }
+        auto const after_http = value.subview(4);
+        if (::pltxt2htm::details::is_prefix_match<u8"://">(after_http)) {
+            return 7;
+        }
+        if (::pltxt2htm::details::is_prefix_match<u8"s://">(after_http)) {
+            return 8;
+        }
+        return 0;
+    }
+
+    /**
+     * @brief Parse a URL prefix and return its semantic, percent-encoded value and input length.
+     * @details A port must be followed by '/', '?', '#', or the end of the view.
+     * @return The parsed URL, or nullopt if no URL starts the input.
+     */
+    [[nodiscard]]
+    static constexpr auto try_parse(::pltxt2htm::container::U8StringView value) noexcept
+        -> ::pltxt2htm::container::Optional<UrlTryParseResult>;
+
+    /**
+     * @brief Parse a URL prefix whose path contains only ASCII bytes.
+     */
+    [[nodiscard]]
+    static constexpr auto try_parse_ascii(::pltxt2htm::container::U8StringView value) noexcept
+        -> ::pltxt2htm::container::Optional<UrlTryParseResult>;
+
+    /**
+     * @brief Validate a complete URL and create its semantic, percent-encoded representation.
+     * @return A URL on success, or nullopt if any part of the input is invalid.
+     */
+    [[nodiscard]]
+    static constexpr auto try_init(::pltxt2htm::container::U8StringView value) noexcept
+        -> ::pltxt2htm::container::Optional<Url>;
 
     constexpr Url(Url const&) noexcept = default;
     constexpr Url(Url&&) noexcept = default;
@@ -109,5 +318,40 @@ public:
         return self.url_str;
     }
 };
+
+struct UrlTryParseResult {
+    ::std::size_t advance_count;
+    Url url;
+};
+
+template<bool ascii_only>
+constexpr auto Url::try_parse_impl(::pltxt2htm::container::U8StringView value) noexcept
+    -> ::pltxt2htm::container::Optional<UrlTryParseResult> {
+    auto const size = Url::parse_size<ascii_only>(value);
+    if (size.has_value() == false) {
+        return ::pltxt2htm::container::nullopt;
+    }
+    auto const advance_count = size.value();
+    return UrlTryParseResult{.advance_count = advance_count, .url = Url{Url::encode(value.subview(0, advance_count))}};
+}
+
+constexpr auto Url::try_parse(::pltxt2htm::container::U8StringView value) noexcept
+    -> ::pltxt2htm::container::Optional<UrlTryParseResult> {
+    return Url::try_parse_impl<false>(value);
+}
+
+constexpr auto Url::try_parse_ascii(::pltxt2htm::container::U8StringView value) noexcept
+    -> ::pltxt2htm::container::Optional<UrlTryParseResult> {
+    return Url::try_parse_impl<true>(value);
+}
+
+constexpr auto Url::try_init(::pltxt2htm::container::U8StringView value) noexcept
+    -> ::pltxt2htm::container::Optional<Url> {
+    auto const size = Url::parse_size<false>(value);
+    if (size.has_value() == false || size.value() != value.size()) {
+        return ::pltxt2htm::container::nullopt;
+    }
+    return Url{Url::encode(value)};
+}
 
 } // namespace pltxt2htm

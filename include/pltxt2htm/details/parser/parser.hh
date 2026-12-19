@@ -788,9 +788,9 @@ entry:
                     return ::pltxt2htm::details::is_url_link_tag_type(frame.get_nested_tag_type());
                 })};
                 if (in_url_link_frame == false) {
-                    auto&& [consumed_size, url_obj] = opt_url.value();
+                    auto&& [advance_count, url_obj] = opt_url.value();
                     result.push_back(::pltxt2htm::PlTxtNode::template emplace<decltype(url_obj)>(::std::move(url_obj)));
-                    current_index += consumed_size;
+                    current_index += advance_count;
                     continue;
                 }
             }

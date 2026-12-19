@@ -20,7 +20,6 @@
 #include "../../ast/vertical_align_value.hh"
 #include "decimal.hh"
 #include "text_parsing.hh"
-#include "url_parsing.hh"
 #include "../macros/push_contracts.hh"
 
 /**
@@ -3840,129 +3839,60 @@ constexpr auto try_parse_html_a_tag(::pltxt2htm::container::U8StringView pltext)
     return TryParseHtmlATagResult{pos + 1, ::std::move(opt_url.value()), internal};
 }
 
-struct TryParseUrlResult {
-    ::std::size_t consumed_size;
-    ::pltxt2htm::Url url;
-};
-
 /**
- * @brief Parse an auto-detected bare URL (http/https) with context guards.
- *
- * Detects a URL starting with `http://` or `https://` at `current_index`.
- *
- * Only `http://`/`https://` schemes are accepted.  Bare domains (e.g. `example.com`) are
- * intentionally not supported because the parser calls this function at every character
- * position - allowing domain scans without a scheme prefix would reintroduce O(n^2)
- * behaviour on long lines without whitespace.
- *
- * Contract mode follows PLTXT2HTM_CONTRACTS.
- * @param[in] pltext The input text view starting at the URL to parse.
- * @return Parsed URL payload on success; nullopt if no valid auto-link is found.
+ * @brief Parse an auto-detected bare URL with a supported scheme and an ASCII path.
+ * @details Bare domains are not detected because this function is called at every character
+ *          position. Non-ASCII path bytes remain available to the surrounding text parser.
  */
 [[nodiscard]]
 constexpr auto try_parse_auto_url(::pltxt2htm::container::U8StringView pltext) noexcept
-    -> ::pltxt2htm::container::Optional<TryParseUrlResult> {
-    auto opt_scheme_end = ::pltxt2htm::details::try_parse_url_scheme(pltext);
-    if (opt_scheme_end.has_value() == false) {
+    -> ::pltxt2htm::container::Optional<::pltxt2htm::UrlTryParseResult> {
+    if (::pltxt2htm::Url::scheme_size(pltext) == 0) {
         return ::pltxt2htm::container::nullopt;
     }
-    auto const scheme_end = opt_scheme_end.value().get();
-    auto opt_auth_end = ::pltxt2htm::details::try_parse_url_authority(pltext.subview(scheme_end));
-    if (opt_auth_end.has_value() == false) {
-        return ::pltxt2htm::container::nullopt;
-    }
-    auto const auth_end = opt_auth_end.value().get() + scheme_end;
-
-    auto const path_end = ::pltxt2htm::details::try_parse_url_path_simple(pltext.subview(auth_end)) + auth_end;
-    auto opt_url = ::pltxt2htm::Url::try_init(pltext.subview(0, path_end));
-    if (opt_url.has_value() == false) {
-        return ::pltxt2htm::container::nullopt;
-    }
-    return TryParseUrlResult{.consumed_size = path_end, .url = ::std::move(opt_url.value())};
+    return ::pltxt2htm::Url::try_parse_ascii(pltext);
 }
 
-struct TryParseMdUrlResult {
-    ::std::size_t consumed_size;
-    ::pltxt2htm::Url url;
-};
-
+/**
+ * @brief Parse a Markdown URL ending at the first closing parenthesis.
+ * @details Markdown destinations may contain bytes that must be percent-encoded before
+ *          URL parsing. The returned count always refers to the original input.
+ */
 [[nodiscard]]
 constexpr auto try_parse_md_url(::pltxt2htm::container::U8StringView pltext) noexcept
-    -> ::pltxt2htm::container::Optional<TryParseMdUrlResult> {
-    ::std::size_t const pltext_size{pltext.size()};
-    // First attempt: authority + path with `)` as terminator, then verify `)` follows
-    auto const opt_scheme_end = ::pltxt2htm::details::try_parse_url_scheme(pltext);
-    auto const scheme_end = opt_scheme_end.has_value() ? opt_scheme_end.value().get() : ::std::size_t{};
-    auto opt_auth_end = ::pltxt2htm::details::try_parse_url_authority(pltext.subview(scheme_end));
-    if (opt_auth_end.has_value()) {
-        auto const auth_end = opt_auth_end.value().get() + scheme_end;
-        bool const has_path_start = auth_end < pltext_size && (pltext[auth_end] == u8'/' || pltext[auth_end] == u8'?' ||
-                                                               pltext[auth_end] == u8'#');
-        bool const ends_after_authority = auth_end < pltext_size && pltext[auth_end] == u8')';
-        if (has_path_start || ends_after_authority) {
-            ::std::size_t path_end{auth_end};
-            while (path_end < pltext_size) {
-                auto const chr = pltext[path_end];
-                if (chr == u8')') {
-                    break;
-                }
-                if (chr < u8'!' || chr > u8'~' || chr == u8'<' || chr == u8'>' || chr == u8'\"') {
-                    break;
-                }
-                ++path_end;
-            }
-            if (path_end < pltext_size && pltext[path_end] == u8')') {
-                auto const url_vw = pltext.subview(0, path_end);
-                auto opt_url = ::pltxt2htm::Url::try_init(url_vw);
-                if (opt_url.has_value()) {
-                    return TryParseMdUrlResult{.consumed_size = path_end, .url = ::std::move(opt_url.value())};
-                }
-            }
-        }
+    -> ::pltxt2htm::container::Optional<::pltxt2htm::UrlTryParseResult> {
+    ::std::size_t raw_size{};
+    while (raw_size < pltext.size() && pltext[raw_size] != u8')') {
+        ++raw_size;
+    }
+    if (raw_size == pltext.size()) {
+        return ::pltxt2htm::container::nullopt;
     }
 
-    // Fallback: locate the closing parenthesis and encode the URL in one pass.
+    auto const raw_url = pltext.subview(0, raw_size);
+    auto parsed = ::pltxt2htm::Url::try_init(raw_url);
+    if (parsed.has_value()) {
+        return ::pltxt2htm::UrlTryParseResult{.advance_count = raw_size, .url = ::std::move(parsed.value())};
+    }
+
     ::pltxt2htm::container::U8String encoded{};
-    ::std::size_t raw_len{};
-    for (; raw_len < pltext_size; ++raw_len) {
-        auto const chr = pltext[raw_len];
-        if (chr == u8')') {
-            break;
-        }
-        if (chr >= u8'!' && chr <= u8'~' && chr != u8'<' && chr != u8'>' && chr != u8'\"') {
+    for (::std::size_t index{}; index < raw_size; ++index) {
+        auto const chr = raw_url[index];
+        if (chr >= u8'!' && chr <= u8'~' && chr != u8'<' && chr != u8'>' && chr != u8'"') {
             encoded.push_back(chr);
         }
         else {
+            constexpr auto hex_digits = ::pltxt2htm::container::U8StringView{u8"0123456789ABCDEF"};
             encoded.push_back(u8'%');
-            auto const hi = static_cast<unsigned>(chr) >> 4;
-            auto const lo = static_cast<unsigned>(chr) & 0x0F;
-            encoded.push_back(hi < 10 ? u8'0' + hi : u8'A' + (hi - 10));
-            encoded.push_back(lo < 10 ? u8'0' + lo : u8'A' + (lo - 10));
+            encoded.push_back(hex_digits[static_cast<unsigned>(chr) >> 4]);
+            encoded.push_back(hex_digits[static_cast<unsigned>(chr) & 0x0FU]);
         }
     }
-    pltxt2htm_assert(raw_len <= pltext_size, u8"raw_len should not exceed pltext size");
-    if (raw_len == pltext_size) {
+    parsed = ::pltxt2htm::Url::try_init(::pltxt2htm::container::U8StringView{encoded});
+    if (parsed.has_value() == false) {
         return ::pltxt2htm::container::nullopt;
     }
-    auto const encoded_vw = ::pltxt2htm::container::U8StringView{encoded};
-    auto const opt_retry_scheme_end = ::pltxt2htm::details::try_parse_url_scheme(encoded_vw);
-    auto const retry_scheme_end =
-        opt_retry_scheme_end.has_value() ? opt_retry_scheme_end.value().get() : ::std::size_t{};
-    auto opt_retry_auth = ::pltxt2htm::details::try_parse_url_authority(encoded_vw.subview(retry_scheme_end));
-    if (opt_retry_auth.has_value() == false) {
-        return ::pltxt2htm::container::nullopt;
-    }
-    auto const retry_auth_end = opt_retry_auth.value().get() + retry_scheme_end;
-    auto const retry_path_end =
-        ::pltxt2htm::details::try_parse_url_path_simple(encoded_vw.subview(retry_auth_end)) + retry_auth_end;
-    if (retry_path_end != encoded_vw.size()) {
-        return ::pltxt2htm::container::nullopt;
-    }
-    auto opt_url = ::pltxt2htm::Url::try_init(encoded_vw);
-    if (opt_url.has_value() == false) {
-        return ::pltxt2htm::container::nullopt;
-    }
-    return TryParseMdUrlResult{.consumed_size = raw_len, .url = ::std::move(opt_url.value())};
+    return ::pltxt2htm::UrlTryParseResult{.advance_count = raw_size, .url = ::std::move(parsed.value())};
 }
 
 struct TryParseMdLinkResult {
@@ -4032,7 +3962,7 @@ constexpr auto try_parse_md_link(::pltxt2htm::container::U8StringView pltext) no
         return ::pltxt2htm::container::nullopt;
     }
     auto&& md_url_result = opt_md_url.value();
-    current_index += md_url_result.consumed_size;
+    current_index += md_url_result.advance_count;
     if (current_index >= pltext_size || pltext[current_index] != u8')') {
         return ::pltxt2htm::container::nullopt;
     }
@@ -4110,7 +4040,7 @@ constexpr auto try_parse_md_image(::pltxt2htm::container::U8StringView pltext) n
         return ::pltxt2htm::container::nullopt;
     }
     auto&& md_url_result = opt_md_url.value();
-    current_index += md_url_result.consumed_size;
+    current_index += md_url_result.advance_count;
     if (current_index >= pltext_size || pltext[current_index] != u8')') {
         return ::pltxt2htm::container::nullopt;
     }
