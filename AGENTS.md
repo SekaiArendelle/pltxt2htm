@@ -44,7 +44,7 @@ Each sub-project builds independently with CMake; see its `README.md`.
 
 ## Mandatory rules
 
-- **Git and remote writes require per-prompt authorization.** Each action needs explicit authorization in the current user prompt. Authorization never carries over. This includes staging, committing, pushing, and opening PRs or issues.
+- **Git and remote writes require per-prompt authorization.** Stage, commit, push, or open PRs/issues only when explicitly requested.
 - **The git index is human-owned shared state.** Leave unexpected staged changes alone; mention them in your summary without stopping or asking.
 - **Stop and report misguided requests.** For false premises, wrong directions, or incorrect/harmful changes, give concrete evidence (paths, code, tests) and propose a correction. Do not silently comply or reinterpret the request. If only the approach is unclear, proceed or ask a focused question.
 
