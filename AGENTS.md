@@ -44,7 +44,7 @@ Each sub-project builds independently with CMake; see its `README.md`.
 
 ## Mandatory rules
 
-- **Git writes require explicit human instruction.** Do not stage, commit, push, open PRs/issues, or perform other repository/remote write operations without it.
+- **Git and remote writes require per-prompt authorization.** Stage, commit, push, or open PRs/issues only when explicitly requested.
 - **The git index is human-owned shared state.** Leave unexpected staged changes alone; mention them in your summary without stopping or asking.
 - **Stop and report misguided requests.** For false premises, wrong directions, or incorrect/harmful changes, give concrete evidence (paths, code, tests) and propose a correction. Do not silently comply or reinterpret the request. If only the approach is unclear, proceed or ask a focused question.
 
@@ -52,9 +52,9 @@ Each sub-project builds independently with CMake; see its `README.md`.
 
 1. **Code** – Follow [Coding conventions](#coding-conventions).
 2. **Format** – Format changed code following [Formatting](#formatting).
-3. **Test** – Run the tests for the module you touched, then the full suite; see [Tests and static analysis](#tests-and-static-analysis).
+3. **Test** – Follow [Tests and static analysis](#tests-and-static-analysis).
 4. **Review** – For substantive code changes, follow [Independent read-only review](#independent-read-only-review).
-5. **Submit** – Follow [Submission](#submission), subject to the [git-write restriction](#mandatory-rules).
+5. **Report** – Follow [Submission](#submission).
 
 ## Coding conventions
 
@@ -107,13 +107,13 @@ Keep core headers lightweight and cross-platform:
 
 ## Formatting
 
-After code changes, follow the [Code formatting](./scripts/README.md#code-formatting) instructions.
+After code changes, follow [Code formatting](./scripts/README.md#code-formatting). Format only code changed in the current prompt and preserve existing edits.
 
 ## Tests and static analysis
 
 ### Test strategy
 
-After code changes, run the affected tests. Iterate with the relevant Pixi task or module tests, then run the full suite before submitting.
+After code changes, run affected tests, then the full `tests/` suite with a supported compiler. Run affected binding tests as applicable. Documentation-only changes and read-only reviews need no tests. Report any checks you could not run.
 
 **Check cost:** Coverage is slowest; clean rebuilds are slower than incremental builds.
 
@@ -140,7 +140,7 @@ The primary agent must validate findings, fix confirmed issues, and rerun affect
 
 ## Submission
 
-Follow the [git-write restriction](#mandatory-rules); provide a patch or approach sketch (see [CONTRIBUTING.md](./CONTRIBUTING.md)).
+Report changes and verification results. Follow the [Git write rules](#mandatory-rules). See [CONTRIBUTING.md](./CONTRIBUTING.md) for patches and contribution guidance.
 
 ### Commit messages
 
