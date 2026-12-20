@@ -41,7 +41,17 @@ static_assert(!can_form_non_zero<unsigned const>);
 static_assert(!::std::default_initializable<NonZeroUsize>);
 static_assert(!::std::is_aggregate_v<NonZeroUsize>);
 static_assert(!::std::is_constructible_v<NonZeroUsize, ::std::size_t>);
-static_assert(!::std::is_convertible_v<NonZeroUsize, ::std::size_t>);
+static_assert(::std::is_convertible_v<NonZeroUsize, ::std::size_t>);
+static_assert(::std::is_convertible_v<::pltxt2htm::container::NonZeroU8, ::std::uint8_t>);
+static_assert(::std::is_convertible_v<::pltxt2htm::container::NonZeroU8, ::std::uint32_t>);
+static_assert(::std::is_convertible_v<::pltxt2htm::container::NonZeroU8, ::std::uint64_t>);
+static_assert(!::std::is_convertible_v<::pltxt2htm::container::NonZeroU8, ::std::int32_t>);
+static_assert(!::std::is_convertible_v<::pltxt2htm::container::NonZeroU8, ::std::int64_t>);
+static_assert(!::std::is_convertible_v<::pltxt2htm::container::NonZeroU64, ::std::uint32_t>);
+static_assert(!::std::is_convertible_v<::pltxt2htm::container::NonZeroU64, ::std::int64_t>);
+static_assert(!::std::is_convertible_v<::pltxt2htm::container::NonZeroU8, bool>);
+static_assert(::std::is_convertible_v<::pltxt2htm::container::NonZero<char16_t>, char32_t>);
+static_assert(!::std::is_convertible_v<::pltxt2htm::container::NonZero<char32_t>, char16_t>);
 static_assert(can_compare_non_zero_with<unsigned char>);
 static_assert(can_compare_non_zero_with<unsigned short>);
 static_assert(can_compare_non_zero_with<unsigned>);
@@ -85,5 +95,18 @@ consteval auto test_constexpr_non_zero() noexcept -> bool {
 }
 
 static_assert(test_constexpr_non_zero());
+
+consteval auto test_non_zero_conversions() noexcept -> bool {
+    auto const u8_value = ::pltxt2htm::container::NonZeroU8::from(200);
+    auto const u64_value = ::pltxt2htm::container::NonZeroU64::from(0x100000002ULL);
+    auto const c16_value = ::pltxt2htm::container::NonZero<char16_t>::from(u'a');
+    ::std::uint8_t const implicit_u8 = u8_value;
+    ::std::int32_t const converted_signed = static_cast<::std::int32_t>(u8_value);
+    ::std::uint32_t const narrowed = static_cast<::std::uint32_t>(u64_value);
+    return implicit_u8 == 200 && converted_signed == 200 && narrowed == 2 && static_cast<bool>(u8_value) &&
+           static_cast<::std::uint64_t>(u64_value) == 0x100000002ULL && static_cast<char32_t>(c16_value) == U'a';
+}
+
+static_assert(test_non_zero_conversions());
 
 #include <pltxt2htm/details/macros/pop_macro_hygiene.hh>
