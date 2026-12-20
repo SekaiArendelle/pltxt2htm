@@ -115,8 +115,8 @@ TEST_SUITE("copy_assignment") {
 
     // Assign a URL value.
     TEST_CASE("assign-url") {
-        auto const original = ::pltxt2htm::Url::try_parse_unicode(u8"https://example.com").value().url;
-        auto assigned = ::pltxt2htm::Url::try_parse_unicode(u8"https://example.org").value().url;
+        auto const original = ::pltxt2htm::Url::try_init_unicode(u8"https://example.com").value();
+        auto assigned = ::pltxt2htm::Url::try_init_unicode(u8"https://example.org").value();
         assigned = original;
         CHECK(assigned == original);
     }

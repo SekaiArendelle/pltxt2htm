@@ -217,6 +217,24 @@ public:
     static constexpr auto try_parse_unicode(::pltxt2htm::container::U8StringView value) noexcept
         -> ::pltxt2htm::container::Optional<UrlTryParseResult>;
 
+    /**
+     * @brief Parse an entire URL whose path stops before non-ASCII bytes.
+     * @details Equivalent to `try_parse_ascii` when the whole input is consumed.
+     * @return The URL on a complete match, or nullopt otherwise.
+     */
+    [[nodiscard]]
+    static constexpr auto try_init_ascii(::pltxt2htm::container::U8StringView value) noexcept
+        -> ::pltxt2htm::container::Optional<Url>;
+
+    /**
+     * @brief Parse an entire URL whose path accepts non-ASCII bytes.
+     * @details Equivalent to `try_parse_unicode` when the whole input is consumed.
+     * @return The URL on a complete match, or nullopt otherwise.
+     */
+    [[nodiscard]]
+    static constexpr auto try_init_unicode(::pltxt2htm::container::U8StringView value) noexcept
+        -> ::pltxt2htm::container::Optional<Url>;
+
     constexpr Url(Url const&) noexcept = default;
     constexpr Url(Url&&) noexcept = default;
     constexpr ~Url() noexcept = default;
@@ -355,6 +373,24 @@ constexpr auto Url::try_parse_unicode(::pltxt2htm::container::U8StringView value
         }
     }
     return UrlTryParseResult{.advance_count = prefix_length + path_length, .url = Url{::std::move(result)}};
+}
+
+constexpr auto Url::try_init_ascii(::pltxt2htm::container::U8StringView value) noexcept
+    -> ::pltxt2htm::container::Optional<Url> {
+    auto parsed = Url::try_parse_ascii(value);
+    if (parsed.has_value() == false || parsed.value().advance_count != value.size()) {
+        return ::pltxt2htm::container::nullopt;
+    }
+    return ::pltxt2htm::container::Optional<Url>{::std::move(parsed.value().url)};
+}
+
+constexpr auto Url::try_init_unicode(::pltxt2htm::container::U8StringView value) noexcept
+    -> ::pltxt2htm::container::Optional<Url> {
+    auto parsed = Url::try_parse_unicode(value);
+    if (parsed.has_value() == false || parsed.value().advance_count != value.size()) {
+        return ::pltxt2htm::container::nullopt;
+    }
+    return ::pltxt2htm::container::Optional<Url>{::std::move(parsed.value().url)};
 }
 
 } // namespace pltxt2htm

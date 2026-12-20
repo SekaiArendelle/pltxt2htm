@@ -3832,11 +3832,11 @@ constexpr auto try_parse_html_a_tag(::pltxt2htm::container::U8StringView pltext)
     if (pos >= pltext_size || pltext[pos] != u8'>') {
         return {};
     }
-    auto opt_url = ::pltxt2htm::Url::try_parse_unicode(attr_val);
-    if (opt_url.has_value() == false || opt_url.value().advance_count != attr_val.size()) {
+    auto opt_url = ::pltxt2htm::Url::try_init_unicode(attr_val);
+    if (opt_url.has_value() == false) {
         return TryParseHtmlATagResult{pos + 1};
     }
-    return TryParseHtmlATagResult{pos + 1, ::std::move(opt_url.value().url), internal};
+    return TryParseHtmlATagResult{pos + 1, ::std::move(opt_url.value()), internal};
 }
 
 /**
@@ -3870,9 +3870,9 @@ constexpr auto try_parse_md_url(::pltxt2htm::container::U8StringView pltext) noe
     }
 
     auto const raw_url = pltext.subview(0, raw_size);
-    auto parsed = ::pltxt2htm::Url::try_parse_unicode(raw_url);
-    if (parsed.has_value() && parsed.value().advance_count == raw_size) {
-        return ::pltxt2htm::UrlTryParseResult{.advance_count = raw_size, .url = ::std::move(parsed.value().url)};
+    auto parsed = ::pltxt2htm::Url::try_init_unicode(raw_url);
+    if (parsed.has_value()) {
+        return ::pltxt2htm::UrlTryParseResult{.advance_count = raw_size, .url = ::std::move(parsed.value())};
     }
 
     ::pltxt2htm::container::U8String encoded{};
@@ -3888,11 +3888,11 @@ constexpr auto try_parse_md_url(::pltxt2htm::container::U8StringView pltext) noe
             encoded.push_back(hex_digits[static_cast<unsigned>(chr) & 0x0FU]);
         }
     }
-    parsed = ::pltxt2htm::Url::try_parse_unicode(::pltxt2htm::container::U8StringView{encoded});
-    if (parsed.has_value() == false || parsed.value().advance_count != encoded.size()) {
+    parsed = ::pltxt2htm::Url::try_init_unicode(::pltxt2htm::container::U8StringView{encoded});
+    if (parsed.has_value() == false) {
         return ::pltxt2htm::container::nullopt;
     }
-    return ::pltxt2htm::UrlTryParseResult{.advance_count = raw_size, .url = ::std::move(parsed.value().url)};
+    return ::pltxt2htm::UrlTryParseResult{.advance_count = raw_size, .url = ::std::move(parsed.value())};
 }
 
 struct TryParseMdLinkResult {
