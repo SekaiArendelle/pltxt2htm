@@ -316,9 +316,9 @@ TEST_SUITE("ast_operator_eq") {
         text_b.emplace_back(::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::Text>(u8'a'));
 
         auto const a = ::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::MdLink>(
-            ::std::move(text_a), ::pltxt2htm::Url::try_init(u8"https://example.com").value());
+            ::std::move(text_a), ::pltxt2htm::Url::try_parse_unicode(u8"https://example.com").value().url);
         auto const b = ::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::MdLink>(
-            ::std::move(text_b), ::pltxt2htm::Url::try_init(u8"https://example.com").value());
+            ::std::move(text_b), ::pltxt2htm::Url::try_parse_unicode(u8"https://example.com").value().url);
         CHECK(a == b);
     }
 
@@ -331,9 +331,9 @@ TEST_SUITE("ast_operator_eq") {
         text_b.emplace_back(::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::Text>(u8'a'));
 
         auto const a = ::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::MdLink>(
-            ::std::move(text_a), ::pltxt2htm::Url::try_init(u8"https://example.com").value());
+            ::std::move(text_a), ::pltxt2htm::Url::try_parse_unicode(u8"https://example.com").value().url);
         auto const b = ::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::MdLink>(
-            ::std::move(text_b), ::pltxt2htm::Url::try_init(u8"https://example.org").value());
+            ::std::move(text_b), ::pltxt2htm::Url::try_parse_unicode(u8"https://example.org").value().url);
         CHECK_FALSE(a == b);
     }
 
@@ -413,9 +413,9 @@ TEST_SUITE("ast_operator_eq") {
         alt_b.append_code_point(U'a');
 
         auto const a = ::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::MdImage>(
-            ::std::move(alt_a), ::pltxt2htm::Url::try_init(u8"https://example.com").value());
+            ::std::move(alt_a), ::pltxt2htm::Url::try_parse_unicode(u8"https://example.com").value().url);
         auto const b = ::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::MdImage>(
-            ::std::move(alt_b), ::pltxt2htm::Url::try_init(u8"https://example.com").value());
+            ::std::move(alt_b), ::pltxt2htm::Url::try_parse_unicode(u8"https://example.com").value().url);
         CHECK(a == b);
     }
 
@@ -572,9 +572,9 @@ TEST_SUITE("ast_operator_eq") {
         ::pltxt2htm::Ast ast_b{};
 
         auto const a = ::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::PlExternal>(
-            ::std::move(ast_a), ::pltxt2htm::Url::try_init(u8"https://example.com").value());
+            ::std::move(ast_a), ::pltxt2htm::Url::try_parse_unicode(u8"https://example.com").value().url);
         auto const b = ::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::PlExternal>(
-            ::std::move(ast_b), ::pltxt2htm::Url::try_init(u8"https://example.com").value());
+            ::std::move(ast_b), ::pltxt2htm::Url::try_parse_unicode(u8"https://example.com").value().url);
         CHECK(a == b);
     }
 

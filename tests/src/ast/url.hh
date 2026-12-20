@@ -8,20 +8,12 @@
 
 static_assert(::std::is_aggregate_v<::pltxt2htm::UrlTryParseResult>);
 
-[[nodiscard]]
-constexpr auto url_init_is_constexpr() noexcept -> bool {
-    auto const url = ::pltxt2htm::Url::try_init(u8"x.cc");
-    return url.has_value() && ::pltxt2htm::container::U8StringView{url.value().as_string()} == u8"x.cc";
-}
-
-static_assert(url_init_is_constexpr());
-
 // Clang 23 and earlier can reject implicit constexpr destructors in anonymous unions.
 // https://github.com/llvm/llvm-project/pull/197416
 #if !defined(__clang__) || __clang_major__ > 23
 [[nodiscard]]
 constexpr auto url_parse_is_constexpr() noexcept -> bool {
-    auto const parsed = ::pltxt2htm::Url::try_parse(u8"x.cc");
+    auto const parsed = ::pltxt2htm::Url::try_parse_unicode(u8"x.cc");
     return parsed.has_value() && parsed.value().advance_count == 4 &&
            ::pltxt2htm::container::U8StringView{parsed.value().url.as_string()} == u8"x.cc";
 }
@@ -32,23 +24,36 @@ static_assert(url_parse_is_constexpr());
 TEST_SUITE("url") {
     TEST_CASE("parse-prefix-and-count-original-bytes") {
         constexpr auto prefix = ::pltxt2htm::container::U8StringView{u8"https://example.com/\u4E2D&amp;x"};
-        auto const parsed = ::pltxt2htm::Url::try_parse(u8"https://example.com/\u4E2D&amp;x rest");
+        auto const parsed = ::pltxt2htm::Url::try_parse_unicode(u8"https://example.com/\u4E2D&amp;x rest");
         REQUIRE(parsed.has_value());
         CHECK(parsed.value().advance_count == prefix.size());
         CHECK(::pltxt2htm::container::U8StringView{parsed.value().url.as_string()} ==
               u8"https://example.com/%E4%B8%AD&x");
-        CHECK_FALSE(::pltxt2htm::Url::try_init(u8"https://example.com/\u4E2D&amp;x rest").has_value());
     }
 
-    TEST_CASE("complete-urls-and-invalid-components") {
-        auto const parsed = ::pltxt2htm::Url::try_init(u8"example.com:65535/path'quote");
+    TEST_CASE("ascii-prefix-stops-before-non-ascii") {
+        constexpr auto prefix = ::pltxt2htm::container::U8StringView{u8"https://example.com/"};
+        auto const parsed = ::pltxt2htm::Url::try_parse_ascii(u8"https://example.com/\u4E2D&amp;x rest");
         REQUIRE(parsed.has_value());
-        CHECK(::pltxt2htm::container::U8StringView{parsed.value().as_string()} == u8"example.com:65535/path%27quote");
-        CHECK_FALSE(::pltxt2htm::Url::try_parse(u8"").has_value());
-        CHECK_FALSE(::pltxt2htm::Url::try_parse(u8"https://example.invalid").has_value());
-        CHECK_FALSE(::pltxt2htm::Url::try_parse(u8"https://example.com:65536/").has_value());
-        CHECK_FALSE(::pltxt2htm::Url::try_parse(u8"https://example.com:80x/").has_value());
-        CHECK_FALSE(::pltxt2htm::Url::try_init(u8"https://example.com/path>tail").has_value());
+        CHECK(parsed.value().advance_count == prefix.size());
+        CHECK(::pltxt2htm::container::U8StringView{parsed.value().url.as_string()} == u8"https://example.com/");
+    }
+
+    TEST_CASE("schemeless-urls-and-invalid-components") {
+        constexpr auto input = ::pltxt2htm::container::U8StringView{u8"example.com:65535/path'quote"};
+        auto const parsed = ::pltxt2htm::Url::try_parse_unicode(input);
+        REQUIRE(parsed.has_value());
+        CHECK(parsed.value().advance_count == input.size());
+        CHECK(::pltxt2htm::container::U8StringView{parsed.value().url.as_string()} ==
+              u8"example.com:65535/path%27quote");
+        CHECK_FALSE(::pltxt2htm::Url::try_parse_unicode(u8"").has_value());
+        CHECK_FALSE(::pltxt2htm::Url::try_parse_unicode(u8"https://example.invalid").has_value());
+        CHECK_FALSE(::pltxt2htm::Url::try_parse_unicode(u8"https://example.com:65536/").has_value());
+        CHECK_FALSE(::pltxt2htm::Url::try_parse_unicode(u8"https://example.com:80x/").has_value());
+        auto const prefix = ::pltxt2htm::Url::try_parse_unicode(u8"https://example.com/path>tail");
+        REQUIRE(prefix.has_value());
+        CHECK(prefix.value().advance_count ==
+              ::pltxt2htm::container::U8StringView{u8"https://example.com/path"}.size());
     }
 
     TEST_CASE("auto-links-stop-before-non-ascii-path-bytes") {
@@ -64,10 +69,10 @@ TEST_SUITE("url") {
     }
 
     TEST_CASE("port-prefix-requires-a-path-delimiter-or-end-of-input") {
-        auto const parsed = ::pltxt2htm::Url::try_parse(u8"https://example.com:80/path rest");
+        auto const parsed = ::pltxt2htm::Url::try_parse_unicode(u8"https://example.com:80/path rest");
         REQUIRE(parsed.has_value());
         CHECK(::pltxt2htm::container::U8StringView{parsed.value().url.as_string()} == u8"https://example.com:80/path");
-        CHECK_FALSE(::pltxt2htm::Url::try_parse(u8"https://example.com:80 rest").has_value());
+        CHECK_FALSE(::pltxt2htm::Url::try_parse_unicode(u8"https://example.com:80 rest").has_value());
     }
 
     TEST_CASE("markdown-destination-uses-original-length-after-encoding") {

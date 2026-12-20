@@ -154,54 +154,6 @@ class Url {
         return ::pltxt2htm::container::NonZeroUsize::from(current_index);
     }
 
-    /**
-     * @brief Find the end of a path, query, or fragment, including non-ASCII bytes.
-     */
-    template<bool ascii_only>
-    [[nodiscard]]
-    static constexpr auto path_size(::pltxt2htm::container::U8StringView path) noexcept -> ::std::size_t {
-        if (path.is_empty()) {
-            return 0;
-        }
-        auto const first = path[0];
-        if (first != u8'/' && first != u8'?' && first != u8'#') {
-            return 0;
-        }
-        ::std::size_t size{};
-        while (size < path.size()) {
-            auto const chr = path[size];
-            if (chr < u8'!' || chr == u8'<' || chr == u8'>' || chr == u8'"' || (ascii_only && chr > u8'~')) {
-                break;
-            }
-            ++size;
-        }
-        return size;
-    }
-
-    template<bool ascii_only>
-    [[nodiscard]]
-    static constexpr auto parse_size(::pltxt2htm::container::U8StringView value) noexcept
-        -> ::pltxt2htm::container::Optional<::std::size_t> {
-        auto const scheme_length = Url::scheme_size(value);
-        auto const authority = value.subview(scheme_length);
-        auto const domain_length = Url::try_parse_domain(authority);
-        if (domain_length.has_value() == false) {
-            return ::pltxt2htm::container::nullopt;
-        }
-
-        auto authority_length = domain_length.value().get();
-        auto const after_domain = authority.subview(authority_length);
-        if (after_domain.is_empty() == false && after_domain[0] == u8':') {
-            auto const port_length = Url::try_parse_port(after_domain.subview(1));
-            if (port_length.has_value() == false) {
-                return ::pltxt2htm::container::nullopt;
-            }
-            authority_length += 1 + port_length.value().get();
-        }
-
-        return scheme_length + authority_length + Url::path_size<ascii_only>(authority.subview(authority_length));
-    }
-
     static constexpr void append_percent_encoded_byte(::pltxt2htm::container::U8String& result, char8_t byte) noexcept {
         result.push_back(u8'%');
         auto const hi = static_cast<unsigned>(byte) >> 4;
@@ -228,39 +180,6 @@ class Url {
         }
     }
 
-    [[nodiscard]]
-    static constexpr auto encode(::pltxt2htm::container::U8StringView url) noexcept
-        -> ::pltxt2htm::container::U8String {
-        ::pltxt2htm::container::U8String result{};
-        result.reserve(url.size());
-        for (::std::size_t index{}; index < url.size(); ++index) {
-            auto const chr = url[index];
-            if (chr == u8'&') {
-                auto const reference = ::pltxt2htm::details::try_decode_character_reference(url.subview(index));
-                if (reference.has_value()) {
-                    auto const& decoded = reference.value();
-                    Url::append_code_point(result, decoded.first_code_point);
-                    if (decoded.has_second_code_point()) {
-                        Url::append_code_point(result, decoded.second_code_point);
-                    }
-                    index += decoded.consumed_size - 1;
-                    continue;
-                }
-            }
-            if (chr > u8'~' || chr == u8'\'' || chr == u8'"' || chr == u8'<' || chr == u8'>') {
-                Url::append_percent_encoded_byte(result, chr);
-                continue;
-            }
-            result.push_back(chr);
-        }
-        return result;
-    }
-
-    template<bool ascii_only>
-    [[nodiscard]]
-    static constexpr auto try_parse_impl(::pltxt2htm::container::U8StringView value) noexcept
-        -> ::pltxt2htm::container::Optional<UrlTryParseResult>;
-
 public:
     /**
      * @brief Return the length of a leading supported scheme, or zero if none matches.
@@ -281,28 +200,22 @@ public:
     }
 
     /**
-     * @brief Parse a URL prefix and return its semantic, percent-encoded value and input length.
+     * @brief Parse a URL prefix whose path stops before non-ASCII bytes.
      * @details A port must be followed by '/', '?', '#', or the end of the view.
      * @return The parsed URL, or nullopt if no URL starts the input.
-     */
-    [[nodiscard]]
-    static constexpr auto try_parse(::pltxt2htm::container::U8StringView value) noexcept
-        -> ::pltxt2htm::container::Optional<UrlTryParseResult>;
-
-    /**
-     * @brief Parse a URL prefix whose path contains only ASCII bytes.
      */
     [[nodiscard]]
     static constexpr auto try_parse_ascii(::pltxt2htm::container::U8StringView value) noexcept
         -> ::pltxt2htm::container::Optional<UrlTryParseResult>;
 
     /**
-     * @brief Validate a complete URL and create its semantic, percent-encoded representation.
-     * @return A URL on success, or nullopt if any part of the input is invalid.
+     * @brief Parse a URL prefix whose path accepts non-ASCII bytes.
+     * @details A port must be followed by '/', '?', '#', or the end of the view.
+     * @return The parsed URL, or nullopt if no URL starts the input.
      */
     [[nodiscard]]
-    static constexpr auto try_init(::pltxt2htm::container::U8StringView value) noexcept
-        -> ::pltxt2htm::container::Optional<Url>;
+    static constexpr auto try_parse_unicode(::pltxt2htm::container::U8StringView value) noexcept
+        -> ::pltxt2htm::container::Optional<UrlTryParseResult>;
 
     constexpr Url(Url const&) noexcept = default;
     constexpr Url(Url&&) noexcept = default;
@@ -324,34 +237,124 @@ struct UrlTryParseResult {
     Url url;
 };
 
-template<bool ascii_only>
-constexpr auto Url::try_parse_impl(::pltxt2htm::container::U8StringView value) noexcept
-    -> ::pltxt2htm::container::Optional<UrlTryParseResult> {
-    auto const size = Url::parse_size<ascii_only>(value);
-    if (size.has_value() == false) {
-        return ::pltxt2htm::container::nullopt;
-    }
-    auto const advance_count = size.value();
-    return UrlTryParseResult{.advance_count = advance_count, .url = Url{Url::encode(value.subview(0, advance_count))}};
-}
-
-constexpr auto Url::try_parse(::pltxt2htm::container::U8StringView value) noexcept
-    -> ::pltxt2htm::container::Optional<UrlTryParseResult> {
-    return Url::try_parse_impl<false>(value);
-}
-
 constexpr auto Url::try_parse_ascii(::pltxt2htm::container::U8StringView value) noexcept
     -> ::pltxt2htm::container::Optional<UrlTryParseResult> {
-    return Url::try_parse_impl<true>(value);
-}
-
-constexpr auto Url::try_init(::pltxt2htm::container::U8StringView value) noexcept
-    -> ::pltxt2htm::container::Optional<Url> {
-    auto const size = Url::parse_size<false>(value);
-    if (size.has_value() == false || size.value() != value.size()) {
+    auto const scheme_length = Url::scheme_size(value);
+    auto const authority = value.subview(scheme_length);
+    auto const domain_length = Url::try_parse_domain(authority);
+    if (domain_length.has_value() == false) {
         return ::pltxt2htm::container::nullopt;
     }
-    return Url{Url::encode(value)};
+
+    auto authority_length = domain_length.value().get();
+    auto const after_domain = authority.subview(authority_length);
+    if (after_domain.is_empty() == false && after_domain[0] == u8':') {
+        auto const port_length = Url::try_parse_port(after_domain.subview(1));
+        if (port_length.has_value() == false) {
+            return ::pltxt2htm::container::nullopt;
+        }
+        authority_length += 1 + port_length.value().get();
+    }
+
+    auto const prefix_length = scheme_length + authority_length;
+    ::pltxt2htm::container::U8String result{};
+    result.reserve(prefix_length);
+    result.append(value.data(), prefix_length);
+
+    auto const path = value.subview(prefix_length);
+    ::std::size_t path_length{};
+    if (path.is_empty() == false) {
+        auto const first = path[0];
+        if (first == u8'/' || first == u8'?' || first == u8'#') {
+            while (path_length < path.size()) {
+                auto const chr = path[path_length];
+                if (chr < u8'!' || chr == u8'<' || chr == u8'>' || chr == u8'"' || chr > u8'~') {
+                    break;
+                }
+                if (chr == u8'&') {
+                    auto const reference =
+                        ::pltxt2htm::details::try_decode_character_reference(path.subview(path_length));
+                    if (reference.has_value()) {
+                        auto const& decoded = reference.value();
+                        Url::append_code_point(result, decoded.first_code_point);
+                        if (decoded.has_second_code_point()) {
+                            Url::append_code_point(result, decoded.second_code_point);
+                        }
+                        path_length += decoded.consumed_size;
+                        continue;
+                    }
+                }
+                if (chr == u8'\'') {
+                    Url::append_percent_encoded_byte(result, chr);
+                }
+                else {
+                    result.push_back(chr);
+                }
+                ++path_length;
+            }
+        }
+    }
+    return UrlTryParseResult{.advance_count = prefix_length + path_length, .url = Url{::std::move(result)}};
+}
+
+constexpr auto Url::try_parse_unicode(::pltxt2htm::container::U8StringView value) noexcept
+    -> ::pltxt2htm::container::Optional<UrlTryParseResult> {
+    auto const scheme_length = Url::scheme_size(value);
+    auto const authority = value.subview(scheme_length);
+    auto const domain_length = Url::try_parse_domain(authority);
+    if (domain_length.has_value() == false) {
+        return ::pltxt2htm::container::nullopt;
+    }
+
+    auto authority_length = domain_length.value().get();
+    auto const after_domain = authority.subview(authority_length);
+    if (after_domain.is_empty() == false && after_domain[0] == u8':') {
+        auto const port_length = Url::try_parse_port(after_domain.subview(1));
+        if (port_length.has_value() == false) {
+            return ::pltxt2htm::container::nullopt;
+        }
+        authority_length += 1 + port_length.value().get();
+    }
+
+    auto const prefix_length = scheme_length + authority_length;
+    ::pltxt2htm::container::U8String result{};
+    result.reserve(prefix_length);
+    result.append(value.data(), prefix_length);
+
+    auto const path = value.subview(prefix_length);
+    ::std::size_t path_length{};
+    if (path.is_empty() == false) {
+        auto const first = path[0];
+        if (first == u8'/' || first == u8'?' || first == u8'#') {
+            while (path_length < path.size()) {
+                auto const chr = path[path_length];
+                if (chr < u8'!' || chr == u8'<' || chr == u8'>' || chr == u8'"') {
+                    break;
+                }
+                if (chr == u8'&') {
+                    auto const reference =
+                        ::pltxt2htm::details::try_decode_character_reference(path.subview(path_length));
+                    if (reference.has_value()) {
+                        auto const& decoded = reference.value();
+                        Url::append_code_point(result, decoded.first_code_point);
+                        if (decoded.has_second_code_point()) {
+                            Url::append_code_point(result, decoded.second_code_point);
+                        }
+                        path_length += decoded.consumed_size;
+                        continue;
+                    }
+                }
+                if (chr > u8'~' || chr == u8'\'') {
+                    Url::append_percent_encoded_byte(result, chr);
+                }
+                else {
+                    result.push_back(chr);
+                }
+                ++path_length;
+            }
+        }
+    }
+    return UrlTryParseResult{.advance_count = prefix_length + path_length, .url = Url{::std::move(result)}};
 }
 
 } // namespace pltxt2htm
