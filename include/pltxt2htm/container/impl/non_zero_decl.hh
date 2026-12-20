@@ -84,22 +84,20 @@ public:
     constexpr bool operator==(this NonZero const&, NonZero const&) noexcept = default;
 
     /**
-     * @brief Compare with a non-boolean unsigned integer.
+     * @brief Compare with an arithmetic value.
+     * @details Negative signed values compare unequal; all other comparisons follow the usual
+     *          arithmetic conversions.
      */
-    template<::std::unsigned_integral U>
-        requires (!::std::same_as<U, bool>)
+    template<typename U>
+        requires (::std::integral<U> || ::std::floating_point<U>)
     [[nodiscard]]
     constexpr auto operator==(this NonZero const& self, U value) noexcept -> bool {
-        return self.value_storage == value;
-    }
-
-    /**
-     * @brief Compare with a signed integer, treating every negative value as unequal.
-     */
-    template<::std::signed_integral U>
-    [[nodiscard]]
-    constexpr auto operator==(this NonZero const& self, U value) noexcept -> bool {
-        return value >= 0 && self.value_storage == static_cast<::std::make_unsigned_t<U>>(value);
+        if constexpr (::std::signed_integral<U>) {
+            return value >= 0 && self.value_storage == static_cast<::std::make_unsigned_t<U>>(value);
+        }
+        else {
+            return self.value_storage == value;
+        }
     }
 
     [[nodiscard]]

@@ -6,7 +6,16 @@ Clang 21/22 segfault building the module example: a modules PCM bug ("declaratio
 
 ## Tests
 
-`cxxmodule/tests/check_public_symbols` compares, via reflection, the public symbol surface visible through the classic header (`#include <pltxt2htm/pltxt2htm.hh>`) and through the module (`import pltxt2htm;`). The two views must be identical after excluding the namespaces that are not part of the module surface on both sides: the private `pltxt2htm::details` namespace and the `pltxt2htm::sys_*` platform namespaces (`sys_nt` / `sys_win32` / `sys_linux`), which remain plain headers usable alongside `import pltxt2htm;`.
+`check_public_symbols` verifies that `pltxt2htm.cppm` exports the public
+symbols intended to be available through `import pltxt2htm;`. It compares
+the lists of names visible through the module and through
+`<pltxt2htm/pltxt2htm.hh>` using C++26 reflection.
+
+The comparison excludes `details`, `sys_*`, and `format` namespaces.
+
+These tests cover module exports only. Existing functional tests remain
+in the top-level `tests/` directory and do not need to be duplicated
+or run through the module interface.
 
 ```sh
 pixi run -e cxxmodule-gcc test-cxxmodule
