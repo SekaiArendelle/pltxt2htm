@@ -1,7 +1,6 @@
 module;
 
 #include <pltxt2htm/pltxt2htm.hh>
-#include "pltxt2htm/ast/impl/url_node_decl.hh"
 
 export module pltxt2htm;
 
