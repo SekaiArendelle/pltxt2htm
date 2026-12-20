@@ -39,18 +39,18 @@ using pack_indexing_t =
 #else // ^^^ __cpp_pack_indexing >= 202311L / vvv __cpp_pack_indexing < 202311L
 template<::std::size_t I, typename First, typename... Rest>
     requires (I <= sizeof...(Rest))
-struct pack_indexing_before_cxx26 {
+struct PackIndexingBeforeCxx26 {
     using type = typename pack_indexing_before_cxx26<I - 1, Rest...>::type;
 };
 
 template<typename First, typename... Rest>
-struct pack_indexing_before_cxx26<0, First, Rest...> {
+struct PackIndexingBeforeCxx26<0, First, Rest...> {
     using type = First;
 };
 
 template<::std::size_t I, typename... Args>
     requires (I < sizeof...(Args))
-using pack_indexing_t = typename pack_indexing_before_cxx26<I, Args...>::type;
+using pack_indexing_t = typename PackIndexingBeforeCxx26<I, Args...>::type;
 #endif // ^^^ __cpp_pack_indexing < 202311L
 
 template<typename T>
