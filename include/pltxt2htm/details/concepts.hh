@@ -40,7 +40,7 @@ using pack_indexing_t =
 template<::std::size_t I, typename First, typename... Rest>
     requires (I <= sizeof...(Rest))
 struct PackIndexingBeforeCxx26 {
-    using type = typename pack_indexing_before_cxx26<I - 1, Rest...>::type;
+    using type = typename PackIndexingBeforeCxx26<I - 1, Rest...>::type;
 };
 
 template<typename First, typename... Rest>
