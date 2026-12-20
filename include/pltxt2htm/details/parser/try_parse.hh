@@ -3847,7 +3847,7 @@ constexpr auto try_parse_html_a_tag(::pltxt2htm::container::U8StringView pltext)
 [[nodiscard]]
 constexpr auto try_parse_auto_url(::pltxt2htm::container::U8StringView pltext) noexcept
     -> ::pltxt2htm::container::Optional<::pltxt2htm::UrlTryParseResult> {
-    if (::pltxt2htm::Url::scheme_size(pltext) == 0) {
+    if (::pltxt2htm::details::try_parse_url_scheme(pltext).has_value() == false) {
         return ::pltxt2htm::container::nullopt;
     }
     return ::pltxt2htm::Url::try_parse_ascii(pltext);

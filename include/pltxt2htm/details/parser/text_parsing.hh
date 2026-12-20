@@ -47,7 +47,7 @@ namespace pltxt2htm::details {
         case u8'H':
             [[fallthrough]];
         case u8'h': {
-            if (::pltxt2htm::Url::scheme_size(text.subview(index)) != 0) {
+            if (::pltxt2htm::details::try_parse_url_scheme(text.subview(index)).has_value()) {
                 return index;
             }
             break;

@@ -20,6 +20,30 @@
 
 namespace pltxt2htm {
 
+namespace details {
+
+/**
+ * @brief Parse a leading supported scheme and return its length.
+ * @return The scheme length, or nullopt when no supported scheme starts the input.
+ */
+[[nodiscard]]
+constexpr auto try_parse_url_scheme(::pltxt2htm::container::U8StringView value) noexcept
+    -> ::pltxt2htm::container::Optional<::pltxt2htm::container::NonZeroUsize> {
+    if (::pltxt2htm::details::is_prefix_match<u8"http">(value) == false) {
+        return ::pltxt2htm::container::nullopt;
+    }
+    auto const after_http = value.subview(4);
+    if (::pltxt2htm::details::is_prefix_match<u8"://">(after_http)) {
+        return ::pltxt2htm::container::NonZeroUsize::from(7);
+    }
+    if (::pltxt2htm::details::is_prefix_match<u8"s://">(after_http)) {
+        return ::pltxt2htm::container::NonZeroUsize::from(8);
+    }
+    return ::pltxt2htm::container::nullopt;
+}
+
+} // namespace details
+
 struct UrlTryParseResult;
 
 /**
@@ -182,24 +206,6 @@ class Url {
 
 public:
     /**
-     * @brief Return the length of a leading supported scheme, or zero if none matches.
-     */
-    [[nodiscard]]
-    static constexpr auto scheme_size(::pltxt2htm::container::U8StringView value) noexcept -> ::std::size_t {
-        if (::pltxt2htm::details::is_prefix_match<u8"http">(value) == false) {
-            return 0;
-        }
-        auto const after_http = value.subview(4);
-        if (::pltxt2htm::details::is_prefix_match<u8"://">(after_http)) {
-            return 7;
-        }
-        if (::pltxt2htm::details::is_prefix_match<u8"s://">(after_http)) {
-            return 8;
-        }
-        return 0;
-    }
-
-    /**
      * @brief Parse a URL prefix whose path stops before non-ASCII bytes.
      * @details A port must be followed by '/', '?', '#', or the end of the view.
      * @return The parsed URL, or nullopt if no URL starts the input.
@@ -257,7 +263,8 @@ struct UrlTryParseResult {
 
 constexpr auto Url::try_parse_ascii(::pltxt2htm::container::U8StringView value) noexcept
     -> ::pltxt2htm::container::Optional<UrlTryParseResult> {
-    auto const scheme_length = Url::scheme_size(value);
+    auto const opt_scheme_length = ::pltxt2htm::details::try_parse_url_scheme(value);
+    auto const scheme_length = opt_scheme_length.has_value() ? opt_scheme_length.value().get() : ::std::size_t{};
     auto const authority = value.subview(scheme_length);
     auto const domain_length = Url::try_parse_domain(authority);
     if (domain_length.has_value() == false) {
@@ -317,7 +324,8 @@ constexpr auto Url::try_parse_ascii(::pltxt2htm::container::U8StringView value) 
 
 constexpr auto Url::try_parse_unicode(::pltxt2htm::container::U8StringView value) noexcept
     -> ::pltxt2htm::container::Optional<UrlTryParseResult> {
-    auto const scheme_length = Url::scheme_size(value);
+    auto const opt_scheme_length = ::pltxt2htm::details::try_parse_url_scheme(value);
+    auto const scheme_length = opt_scheme_length.has_value() ? opt_scheme_length.value().get() : ::std::size_t{};
     auto const authority = value.subview(scheme_length);
     auto const domain_length = Url::try_parse_domain(authority);
     if (domain_length.has_value() == false) {

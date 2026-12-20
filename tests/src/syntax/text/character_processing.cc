@@ -47,10 +47,10 @@ static_assert(::pltxt2htm::details::is_unicode_scalar_value(char32_t{0x110000}) 
 static_assert(::pltxt2htm::details::is_ascii_control_code_point(char32_t{0x1F}));
 static_assert(::pltxt2htm::details::is_ascii_control_code_point(char32_t{0x7F}));
 static_assert(::pltxt2htm::details::is_ascii_control_code_point(U' ') == false);
-static_assert(::pltxt2htm::Url::scheme_size(u8"http://x") == 7);
-static_assert(::pltxt2htm::Url::scheme_size(u8"HTTPS://x") == 8);
-static_assert(::pltxt2htm::Url::scheme_size(u8"http:/") == 0);
-static_assert(::pltxt2htm::Url::scheme_size(u8"ftp://x") == 0);
+static_assert(::pltxt2htm::details::try_parse_url_scheme(u8"http://x").value().get() == 7);
+static_assert(::pltxt2htm::details::try_parse_url_scheme(u8"HTTPS://x").value().get() == 8);
+static_assert(::pltxt2htm::details::try_parse_url_scheme(u8"http:/").has_value() == false);
+static_assert(::pltxt2htm::details::try_parse_url_scheme(u8"ftp://x").has_value() == false);
 static_assert(::pltxt2htm::details::scan_plain_ascii_run(u8"plain text") == 5);
 static_assert(::pltxt2htm::details::scan_plain_ascii_run(u8"hello") == 5);
 static_assert(::pltxt2htm::details::scan_plain_ascii_run(u8"http://x") == 0);
