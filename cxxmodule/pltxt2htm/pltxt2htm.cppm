@@ -1,6 +1,7 @@
 module;
 
 #include <pltxt2htm/pltxt2htm.hh>
+#include "pltxt2htm/ast/impl/url_node_decl.hh"
 
 export module pltxt2htm;
 
@@ -105,16 +106,18 @@ using ::pltxt2htm::VerticalAlignKeyword;
 using ::pltxt2htm::VerticalAlignKind;
 using ::pltxt2htm::VerticalAlignValue;
 
-// ast2 types
+// ast types
 using ::pltxt2htm::PlTxtNode;
 using ::pltxt2htm::Ast;
+
+using ::pltxt2htm::UrlTryParseResult;
+using ::pltxt2htm::Url;
 
 // basic
 using ::pltxt2htm::Text;
 using ::pltxt2htm::InvalidUtf8;
 using ::pltxt2htm::Group;
 using ::pltxt2htm::CodeFence;
-using ::pltxt2htm::Url;
 using ::pltxt2htm::PlainText;
 
 using ::pltxt2htm::LineBreak;
