@@ -12,6 +12,7 @@
 #include <concepts>
 #include <cstddef>
 #include <cstdint>
+#include <limits>
 #include <type_traits>
 
 namespace pltxt2htm::container {
@@ -68,6 +69,17 @@ public:
     [[nodiscard]]
     constexpr auto get(this NonZero const& self) noexcept -> T;
 
+    /**
+     * @brief Convert to an integral type.
+     * @details Conversions to signed types and conversions that cannot represent every value of
+     *          @p T are explicit, so narrowing and sign-changing conversions never happen implicitly.
+     */
+    template<::std::integral U>
+    [[nodiscard]]
+    constexpr explicit(::std::signed_integral<U> ||
+                       (::std::numeric_limits<U>::digits <
+                        ::std::numeric_limits<T>::digits)) operator U(this NonZero const& self) noexcept;
+
     [[nodiscard]]
     constexpr bool operator==(this NonZero const&, NonZero const&) noexcept = default;
 
@@ -89,6 +101,13 @@ public:
     constexpr auto operator==(this NonZero const& self, U value) noexcept -> bool {
         return value >= 0 && self.value_storage == static_cast<::std::make_unsigned_t<U>>(value);
     }
+
+    [[nodiscard]]
+    constexpr bool operator==(this NonZero const&, bool) noexcept = delete;
+
+    template<::std::floating_point U>
+    [[nodiscard]]
+    constexpr bool operator==(this NonZero const&, U) noexcept = delete;
 };
 
 using NonZeroU8 = ::pltxt2htm::container::NonZero<::std::uint8_t>;
