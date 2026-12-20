@@ -5,6 +5,7 @@
 
 #pragma once
 
+#include <cstddef>
 #include <concepts>
 #include <ranges>
 #include <iterator>
