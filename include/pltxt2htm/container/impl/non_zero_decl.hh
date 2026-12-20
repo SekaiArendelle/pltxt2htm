@@ -99,13 +99,6 @@ public:
             return self.value_storage == value;
         }
     }
-
-    [[nodiscard]]
-    constexpr bool operator==(this NonZero const&, bool) noexcept = delete;
-
-    template<::std::floating_point U>
-    [[nodiscard]]
-    constexpr bool operator==(this NonZero const&, U) noexcept = delete;
 };
 
 using NonZeroU8 = ::pltxt2htm::container::NonZero<::std::uint8_t>;
