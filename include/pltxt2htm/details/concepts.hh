@@ -23,6 +23,35 @@ namespace pltxt2htm::details {
 template<typename T>
 using integral_promotion_t = decltype(+::std::declval<T>());
 
+#if __cpp_pack_indexing >= 202311L
+template<::std::size_t I, typename... Args>
+    requires (I < sizeof...(Args))
+using pack_indexing_t =
+    #if defined(__clang__)
+        #pragma clang diagnostic push
+        #pragma clang diagnostic ignored "-Wc++26-extensions"
+    #endif
+    Args...[I];
+    #if defined(__clang__)
+        #pragma clang diagnostic pop
+    #endif
+#else // ^^^ __cpp_pack_indexing >= 202311L / vvv __cpp_pack_indexing < 202311L
+template<::std::size_t I, typename First, typename... Rest>
+    requires (I <= sizeof...(Rest))
+struct pack_indexing_before_cxx26 {
+    using type = typename pack_indexing_before_cxx26<I - 1, Rest...>::type;
+};
+
+template<typename First, typename... Rest>
+struct pack_indexing_before_cxx26<0, First, Rest...> {
+    using type = First;
+};
+
+template<::std::size_t I, typename... Args>
+    requires (I < sizeof...(Args))
+using pack_indexing_t = typename pack_indexing_before_cxx26<I, Args...>::type;
+#endif // ^^^ __cpp_pack_indexing < 202311L
+
 template<typename T>
 concept is_char_type = ::std::same_as<T, char> || ::std::same_as<T, wchar_t> || ::std::same_as<T, char8_t> ||
                        ::std::same_as<T, char16_t> || ::std::same_as<T, char32_t>;
