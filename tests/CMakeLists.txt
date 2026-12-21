@@ -215,9 +215,6 @@ foreach(TEST_SOURCE ${TEST_SOURCES})
             "${CMAKE_CURRENT_SOURCE_DIR}/src")
     else()
         target_link_libraries(${TEST_NAME} PRIVATE precompile)
-        if(TEST_NAME STREQUAL "panic")
-            target_link_libraries(${TEST_NAME} PRIVATE doctest::doctest)
-        endif()
     endif()
     # Tests are built as pltxt2htm itself, so external-only APIs must stay unavailable to them.
     # This runner stands in for downstream users and covers APIs unavailable to internal library code.
