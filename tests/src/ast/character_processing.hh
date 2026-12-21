@@ -123,43 +123,42 @@ TEST_SUITE("character_processing") {
         }
     }
 
-    TEST_CASE("utf8 decode valid sequences") {
-        {
-            auto const decoded = ::pltxt2htm::details::decode_utf8_code_point(u8"A");
-            CHECK(decoded.valid);
-            CHECK(decoded.consumed_size == 1);
-            CHECK(decoded.code_point == U'A');
-        }
-        {
-            auto const decoded = ::pltxt2htm::details::decode_utf8_code_point(u8"\u20AC");
-            CHECK(decoded.valid);
-            CHECK(decoded.consumed_size == 3);
-            CHECK(decoded.code_point == char32_t{0x20AC});
-        }
+    TEST_CASE("utf8 decode ascii") {
+        auto const decoded = ::pltxt2htm::details::decode_utf8_code_point(u8"A");
+        CHECK(decoded.valid);
+        CHECK(decoded.consumed_size == 1);
+        CHECK(decoded.code_point == U'A');
     }
 
-    TEST_CASE("utf8 decode rejects invalid sequences") {
-        {
-            constexpr auto bytes = ::pltxt2htm::container::to_array<char8_t>({0xE2, 0x82});
-            auto const decoded = ::pltxt2htm::details::decode_utf8_code_point(
-                ::pltxt2htm::container::U8StringView{bytes.data(), bytes.size()});
-            CHECK_FALSE(decoded.valid);
-            CHECK(decoded.consumed_size == 2);
-        }
-        {
-            constexpr auto bytes = ::pltxt2htm::container::to_array<char8_t>({0xF0, 0x90, 'A'});
-            auto const decoded = ::pltxt2htm::details::decode_utf8_code_point(
-                ::pltxt2htm::container::U8StringView{bytes.data(), bytes.size()});
-            CHECK_FALSE(decoded.valid);
-            CHECK(decoded.consumed_size == 2);
-        }
-        {
-            constexpr auto bytes = ::pltxt2htm::container::to_array<char8_t>({0xED, 0xA0, 0x80});
-            auto const decoded = ::pltxt2htm::details::decode_utf8_code_point(
-                ::pltxt2htm::container::U8StringView{bytes.data(), bytes.size()});
-            CHECK_FALSE(decoded.valid);
-            CHECK(decoded.consumed_size == 3);
-        }
+    TEST_CASE("utf8 decode multibyte sequence") {
+        auto const decoded = ::pltxt2htm::details::decode_utf8_code_point(u8"\u20AC");
+        CHECK(decoded.valid);
+        CHECK(decoded.consumed_size == 3);
+        CHECK(decoded.code_point == char32_t{0x20AC});
+    }
+
+    TEST_CASE("utf8 decode rejects truncated sequence") {
+        constexpr auto bytes = ::pltxt2htm::container::to_array<char8_t>({0xE2, 0x82});
+        auto const decoded = ::pltxt2htm::details::decode_utf8_code_point(
+            ::pltxt2htm::container::U8StringView{bytes.data(), bytes.size()});
+        CHECK_FALSE(decoded.valid);
+        CHECK(decoded.consumed_size == 2);
+    }
+
+    TEST_CASE("utf8 decode rejects invalid continuation") {
+        constexpr auto bytes = ::pltxt2htm::container::to_array<char8_t>({0xF0, 0x90, 'A'});
+        auto const decoded = ::pltxt2htm::details::decode_utf8_code_point(
+            ::pltxt2htm::container::U8StringView{bytes.data(), bytes.size()});
+        CHECK_FALSE(decoded.valid);
+        CHECK(decoded.consumed_size == 2);
+    }
+
+    TEST_CASE("utf8 decode rejects surrogate sequence") {
+        constexpr auto bytes = ::pltxt2htm::container::to_array<char8_t>({0xED, 0xA0, 0x80});
+        auto const decoded = ::pltxt2htm::details::decode_utf8_code_point(
+            ::pltxt2htm::container::U8StringView{bytes.data(), bytes.size()});
+        CHECK_FALSE(decoded.valid);
+        CHECK(decoded.consumed_size == 3);
     }
 
     TEST_CASE("utf8 encode rejects surrogates") {
@@ -274,14 +273,16 @@ TEST_SUITE("character_processing") {
         CHECK(::pltxt2htm_test::pltxt2fixedadv_htmld(u8"&#1;&#13;&#127;") == replacement);
     }
 
-    TEST_CASE("non-breaking space references are space tokens") {
+    TEST_CASE("non-breaking space references render as spaces") {
         // Physics-Lab treats U+0020 and U+00A0 as the same space token, including references.
         auto const& pltext = u8"a \u00A0&nbsp;&NonBreakingSpace;&#32;&#x20;&#160;&#xA0;b";
         auto const& answer = u8"a&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;b";
         CHECK(::pltxt2htm_test::pltxt2fixedadv_htmld(pltext) == answer);
         CHECK(::pltxt2htm_test::pltxt4htmlunittest(pltext) == answer);
         CHECK(::pltxt2htm_test::pltxt2common_htmld(pltext) == answer);
+    }
 
+    TEST_CASE("non-breaking space references parse as space tokens") {
         auto const ast = ::pltxt2htm::parse_pltxt(u8" \u00A0&nbsp;&NonBreakingSpace;&#32;&#x20;&#160;&#xA0;");
         REQUIRE(ast.size() == 8);
         for (auto const& node : ast) {
@@ -303,23 +304,23 @@ TEST_SUITE("character_processing") {
         CHECK(::pltxt2htm_test::pltxt2fixedadv_htmld(u8"&") == u8"&amp;");
     }
 
-    TEST_CASE("rendering html and reparsing preserves text semantics") {
-        {
-            auto const first_pass = ::pltxt2htm_test::pltxt2fixedadv_htmld(u8"\"");
-            auto const& expected = u8"&quot;";
-            CHECK(first_pass == expected);
-            auto const first_pass_view = ::pltxt2htm::container::U8StringView{first_pass.data(), first_pass.size()};
-            auto const second_pass = ::pltxt2htm_test::pltxt2fixedadv_htmld(first_pass_view);
-            CHECK(second_pass == expected);
-        }
-        {
-            auto const first_pass = ::pltxt2htm_test::pltxt2fixedadv_htmld(u8"<");
-            auto const& expected = u8"&lt;";
-            CHECK(first_pass == expected);
-            auto const first_pass_view = ::pltxt2htm::container::U8StringView{first_pass.data(), first_pass.size()};
-            auto const second_pass = ::pltxt2htm_test::pltxt2fixedadv_htmld(first_pass_view);
-            CHECK(second_pass == expected);
-        }
+    TEST_CASE("reparse quote html preserves text semantics") {
+        // Rendering HTML and parsing it again preserves text semantics.
+        auto const first_pass = ::pltxt2htm_test::pltxt2fixedadv_htmld(u8"\"");
+        auto const& expected = u8"&quot;";
+        CHECK(first_pass == expected);
+        auto const first_pass_view = ::pltxt2htm::container::U8StringView{first_pass.data(), first_pass.size()};
+        auto const second_pass = ::pltxt2htm_test::pltxt2fixedadv_htmld(first_pass_view);
+        CHECK(second_pass == expected);
+    }
+
+    TEST_CASE("reparse less-than html preserves text semantics") {
+        auto const first_pass = ::pltxt2htm_test::pltxt2fixedadv_htmld(u8"<");
+        auto const& expected = u8"&lt;";
+        CHECK(first_pass == expected);
+        auto const first_pass_view = ::pltxt2htm::container::U8StringView{first_pass.data(), first_pass.size()};
+        auto const second_pass = ::pltxt2htm_test::pltxt2fixedadv_htmld(first_pass_view);
+        CHECK(second_pass == expected);
     }
 
     TEST_CASE("plunity introduction decodes text semantics") {
