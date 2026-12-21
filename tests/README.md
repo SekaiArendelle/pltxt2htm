@@ -29,10 +29,6 @@ integration-test runner. Each case header must directly include only
 `support/precompile/include/precompile.hh`, which the configuration header includes.
 Keep focused helper tests outside these case globs, such as under `src/ast/`.
 
-Infra cases under `src/infra/*.hh` are assembled into `doctest_infra`. Compile-time
-checks stay as `static_assert`s. Platform-specific cases guard their platform
-headers and code, and report unsupported tests as skipped.
-
 ## enable sanitizer:
 
 With pixi (pass the sanitizer name as a positional task argument):
