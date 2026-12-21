@@ -10,7 +10,6 @@
     #include <winternl.h>
     #include <cstddef>
     #include <cstdint>
-    #include <memory>
     #include <type_traits>
 
     #define PLTXT2HTM_DETAIL_DLLIMPORT 11
