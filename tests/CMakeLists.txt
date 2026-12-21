@@ -194,28 +194,14 @@ pltxt2htm_generate_cases(doctest_numeric
 pltxt2htm_generate_cases(doctest_infra
     "${CMAKE_CURRENT_SOURCE_DIR}/src/infra/*.hh")
 
-set(PLTXT2HTM_DOCTEST_RUNNERS
-    doctest_precompile_suites
-    doctest_ast
-    doctest_external_use
-    doctest_container
-    doctest_format
-    doctest_infra
-    doctest_numeric_default
-    doctest_numeric_portable)
-
 foreach(TEST_SOURCE ${TEST_SOURCES})
     get_filename_component(TEST_NAME ${TEST_SOURCE} NAME_WE)
     add_executable(${TEST_NAME} ${TEST_SOURCE})
-    # The doctest runners consume their generated include lists.
-    if(TEST_NAME IN_LIST PLTXT2HTM_DOCTEST_RUNNERS)
-        target_link_libraries(${TEST_NAME} PRIVATE doctest::doctest)
-        target_include_directories(${TEST_NAME} PRIVATE
-            "${CMAKE_CURRENT_BINARY_DIR}/generated"
-            "${CMAKE_CURRENT_SOURCE_DIR}/src")
-    else()
-        target_link_libraries(${TEST_NAME} PRIVATE precompile)
-    endif()
+    # Test runners share doctest support and the generated case include list.
+    target_link_libraries(${TEST_NAME} PRIVATE doctest::doctest)
+    target_include_directories(${TEST_NAME} PRIVATE
+        "${CMAKE_CURRENT_BINARY_DIR}/generated"
+        "${CMAKE_CURRENT_SOURCE_DIR}/src")
     # Tests are built as pltxt2htm itself, so external-only APIs must stay unavailable to them.
     # This runner stands in for downstream users and covers APIs unavailable to internal library code.
     if(NOT TEST_NAME STREQUAL "doctest_external_use")
