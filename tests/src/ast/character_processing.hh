@@ -15,8 +15,8 @@
 #include <pltxt2htm/parser.hh>
 
 TEST_SUITE("character_processing") {
-    void assert_decoded(::pltxt2htm::container::U8StringView text, ::std::size_t consumed_size,
-                        char32_t first_code_point, char32_t second_code_point = char32_t{}) {
+    inline void assert_decoded(::pltxt2htm::container::U8StringView text, ::std::size_t consumed_size,
+                               char32_t first_code_point, char32_t second_code_point = char32_t{}) {
         auto const result = ::pltxt2htm::details::try_decode_character_reference(text);
         REQUIRE(result.has_value());
         auto const& decoded = result.value();
@@ -26,7 +26,7 @@ TEST_SUITE("character_processing") {
         CHECK(decoded.has_second_code_point() == (second_code_point != char32_t{}));
     }
 
-    void assert_not_decoded(::pltxt2htm::container::U8StringView text) {
+    inline void assert_not_decoded(::pltxt2htm::container::U8StringView text) {
         CHECK_FALSE(::pltxt2htm::details::try_decode_character_reference(text).has_value());
     }
 
