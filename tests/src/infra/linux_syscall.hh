@@ -1,3 +1,5 @@
+#pragma once
+
 #include <doctest_config.hh>
 
 #if defined(__linux__)
@@ -96,9 +98,3 @@ TEST_CASE("Linux syscalls require __linux__" * doctest::test_suite("linux_syscal
 }
 
 #endif
-
-int main(int argc, char** argv) {
-    doctest::Context context;
-    context.applyCommandLine(argc, argv);
-    return context.run();
-}
