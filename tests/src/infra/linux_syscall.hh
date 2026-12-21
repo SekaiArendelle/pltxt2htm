@@ -13,6 +13,7 @@
     #include <cerrno>
     #include <concepts>
     #include <cstdint>
+    #include <cstring>
     #include <type_traits>
 
     #include <pltxt2htm/sys/linux/system_call.hh>
@@ -31,6 +32,27 @@ static_assert(linux_sys::system_call_fails(4096u) == false);
 static_assert(linux_sys::system_call_fails(-1l) == true);
 static_assert(linux_sys::system_call_fails(-4096l) == false);
 
+namespace pltxt2htm_test::details {
+
+struct linux_syscall_pipe_fixture {
+    int pipe_fds[2]{-1, -1};
+
+    linux_syscall_pipe_fixture() {
+        REQUIRE(::pipe(pipe_fds) == 0);
+    }
+
+    ~linux_syscall_pipe_fixture() {
+        if (pipe_fds[0] != -1) {
+            ::close(pipe_fds[0]);
+        }
+        if (pipe_fds[1] != -1) {
+            ::close(pipe_fds[1]);
+        }
+    }
+};
+
+} // namespace pltxt2htm_test::details
+
 TEST_SUITE("linux_syscall") {
     TEST_CASE("zero and one argument syscalls") {
         CHECK(linux_sys::system_call<__NR_getpid, long>() == static_cast<long>(::getpid()));
@@ -40,30 +62,61 @@ TEST_SUITE("linux_syscall") {
         CHECK(uts_buffer.sysname[0] != '\0');
     }
 
-    TEST_CASE("two and three argument syscalls") {
-        int pipe_fds[2]{};
+    TEST_CASE("pipe2 creates a pair of descriptors") {
+        int pipe_fds[2]{-1, -1};
         REQUIRE(linux_sys::system_call<__NR_pipe2, long>(pipe_fds, 0) == 0);
+        CHECK(pipe_fds[0] >= 0);
+        CHECK(pipe_fds[1] >= 0);
+        CHECK(pipe_fds[0] != pipe_fds[1]);
+        if (pipe_fds[0] >= 0) {
+            CHECK(::close(pipe_fds[0]) == 0);
+        }
+        if (pipe_fds[1] >= 0 && pipe_fds[1] != pipe_fds[0]) {
+            CHECK(::close(pipe_fds[1]) == 0);
+        }
+    }
 
-        // write() and read() roundtrip through the pipe above covers the three-argument path.
-        char const message[]{"pltxt2htm"};
-        auto written = linux_sys::system_call<__NR_write, long>(pipe_fds[1], message, 9);
-        REQUIRE(written == 9);
+    TEST_CASE_FIXTURE(::pltxt2htm_test::details::linux_syscall_pipe_fixture, "write sends bytes to a pipe") {
+        constexpr char message[]{"pltxt2htm"};
+        auto written = linux_sys::system_call<__NR_write, long>(pipe_fds[1], message, sizeof(message) - 1);
+        REQUIRE(written == static_cast<long>(sizeof(message) - 1));
+
+        REQUIRE(::close(pipe_fds[1]) == 0);
+        pipe_fds[1] = -1;
+        char drained[sizeof(message)]{};
+        auto received = ::read(pipe_fds[0], drained, sizeof(message) - 1);
+        REQUIRE(received == written);
+        CHECK(::std::memcmp(drained, message, sizeof(message) - 1) == 0);
+    }
+
+    TEST_CASE_FIXTURE(::pltxt2htm_test::details::linux_syscall_pipe_fixture, "read receives bytes from a pipe") {
+        constexpr char message[]{"pltxt2htm"};
+        auto written = ::write(pipe_fds[1], message, sizeof(message) - 1);
+        REQUIRE(written == static_cast<long>(sizeof(message) - 1));
 
         char drained[16]{};
         auto received = linux_sys::system_call<__NR_read, long>(pipe_fds[0], drained, sizeof(drained));
-        CHECK(received == 9);
+        REQUIRE(received == written);
+        CHECK(::std::memcmp(drained, message, sizeof(message) - 1) == 0);
+    }
 
-        // Closing the same descriptor twice exercises a real failure return value (-EBADF).
-        REQUIRE(linux_sys::system_call<__NR_close, long>(pipe_fds[0]) == 0);
-        auto second_close = linux_sys::system_call<__NR_close, long>(pipe_fds[0]);
+    TEST_CASE_FIXTURE(::pltxt2htm_test::details::linux_syscall_pipe_fixture, "close rejects an already closed descriptor") {
+        auto closed_fd = pipe_fds[0];
+        REQUIRE(linux_sys::system_call<__NR_close, long>(closed_fd) == 0);
+        pipe_fds[0] = -1;
+
+        auto second_close = linux_sys::system_call<__NR_close, long>(closed_fd);
         CHECK(linux_sys::system_call_fails(second_close));
         CHECK(second_close == -EBADF);
-        CHECK(linux_sys::system_call<__NR_close, long>(pipe_fds[1]) == 0);
+    }
 
-        // Negative arguments must reach the kernel as proper 64-bit two's complement, so an invalid
-        // descriptor is still rejected with -EBADF and never satisfies a matching positive small fd.
+    TEST_CASE("close rejects a negative descriptor") {
         CHECK(linux_sys::system_call<__NR_close, long>(-1) == -EBADF);
-        CHECK(linux_sys::system_call<__NR_read, long>(-2, drained, sizeof(drained)) == -EBADF);
+    }
+
+    TEST_CASE("read rejects a negative descriptor") {
+        char buffer[16]{};
+        CHECK(linux_sys::system_call<__NR_read, long>(-2, buffer, sizeof(buffer)) == -EBADF);
     }
 
     // Only exercise __NR_mmap on targets with the modern six-register signature.
