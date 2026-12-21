@@ -204,9 +204,6 @@ set(PLTXT2HTM_DOCTEST_RUNNERS
 foreach(TEST_SOURCE ${TEST_SOURCES})
     get_filename_component(TEST_NAME ${TEST_SOURCE} NAME_WE)
     add_executable(${TEST_NAME} ${TEST_SOURCE})
-    if(WIN32 AND TEST_NAME MATCHES "^windows_symbols")
-        target_link_libraries(${TEST_NAME} PRIVATE dbghelp user32 d2d1 dwrite)
-    endif()
     # The doctest runners consume their generated include lists.
     if(TEST_NAME IN_LIST PLTXT2HTM_DOCTEST_RUNNERS)
         target_link_libraries(${TEST_NAME} PRIVATE doctest::doctest)
