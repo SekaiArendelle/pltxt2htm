@@ -7,6 +7,7 @@
 #include <doctest/doctest.h>
 #include <pltxt2htm/numeric/uint128.hh>
 #include <pltxt2htm/numeric/uint192.hh>
+#include <pltxt2htm/numeric/ubitint.hh>
 
 #include "details/integer_test_support.hh"
 
@@ -67,7 +68,8 @@ TEST_SUITE("numeric_integers") {
               make(0x1111222233334444ull, 0x5555666677778888ull));
     }
 
-    TEST_CASE_TEMPLATE("signed-explicit-conversions", T, ::pltxt2htm::numeric::UInt128, ::pltxt2htm::numeric::UInt192) {
+    TEST_CASE_TEMPLATE("signed-explicit-conversions", T, ::pltxt2htm::numeric::UInt128, ::pltxt2htm::numeric::UInt192,
+                       ::pltxt2htm::numeric::UBitInt<192>) {
         CHECK(static_cast<::std::int8_t>(T{0xff}) == -1);
         CHECK(static_cast<::std::int16_t>(T{0x8000}) == (::std::numeric_limits<::std::int16_t>::min)());
         CHECK(static_cast<::std::int32_t>(T{1} << 31) == (::std::numeric_limits<::std::int32_t>::min)());

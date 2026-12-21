@@ -17,7 +17,7 @@ namespace pltxt2htm::numeric {
 
 namespace details {
 
-// ADL customization point: UInt128 and UInt192 provide hidden-friend overloads.
+// ADL customization point: UBitInt, UInt128, and UInt192 provide hidden-friend overloads.
 // Keep calls unqualified so ADL can find them; this deleted overload is the poison pill.
 void bittest_impl() = delete;
 void bit_width_impl() = delete;
@@ -82,7 +82,7 @@ inline constexpr ::std::size_t unsigned_bit_digits<NativeUInt128>{128};
  * @brief Returns the number of bits needed to represent the unsigned `value`.
  * @details Returns 0 for zero, otherwise the position of the most significant set bit plus one.
  *          Like `std::bit_width`, this accepts standard unsigned integer types other than `bool`;
- *          UInt128, UInt192, and the native 128-bit unsigned integer are also supported.
+ *          UBitInt, UInt128, UInt192, and the native 128-bit unsigned integer are also supported.
  */
 template<typename T>
     requires (requires(T value) { ::std::bit_width(value); } || details::has_bit_width_impl<T>
@@ -108,8 +108,8 @@ constexpr auto bit_width(T const value) noexcept -> int {
 /**
  * @brief Returns whether the zero-based bit at `index` is set in `value`.
  * @details An index outside the value's bit width violates an assertion contract. Signed
- *          built-in integers are tested using their corresponding unsigned bit pattern. UInt128
- *          and UInt192 use direct bit tests provided through argument-dependent lookup.
+ *          built-in integers are tested using their corresponding unsigned bit pattern. UBitInt,
+ *          UInt128, and UInt192 use direct bit tests provided through argument-dependent lookup.
  */
 template<typename T>
     requires (details::integer<T> || details::has_bittest_impl<T>)

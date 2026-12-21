@@ -9,6 +9,7 @@
 #include <doctest/doctest.h>
 #include <pltxt2htm/numeric/uint128.hh>
 #include <pltxt2htm/numeric/uint192.hh>
+#include <pltxt2htm/numeric/ubitint.hh>
 
 #include "details/integer_test_support.hh"
 
@@ -173,7 +174,8 @@ concept multiply_expression_available = requires(L const& factor, R const& value
 } // namespace pltxt2htm_test::numeric_details
 
 TEST_SUITE("numeric_integers") {
-    TEST_CASE_TEMPLATE("adl-only-operator-lookup", T, ::pltxt2htm::numeric::UInt128, ::pltxt2htm::numeric::UInt192) {
+    TEST_CASE_TEMPLATE("adl-only-operator-lookup", T, ::pltxt2htm::numeric::UInt128, ::pltxt2htm::numeric::UInt192,
+                       ::pltxt2htm::numeric::UBitInt<192>) {
         using namespace ::pltxt2htm_test::numeric_details;
         static_assert(!ordinary_lookup::binary_visible<T, int>);
         static_assert(!ordinary_lookup::binary_visible<int, T>);
@@ -191,8 +193,8 @@ TEST_SUITE("numeric_integers") {
         CHECK(operator>>(64u, T{3}) == 8u);
     }
 
-    TEST_CASE_TEMPLATE("integer-expression-contracts", T, ::pltxt2htm::numeric::UInt128,
-                       ::pltxt2htm::numeric::UInt192) {
+    TEST_CASE_TEMPLATE("integer-expression-contracts", T, ::pltxt2htm::numeric::UInt128, ::pltxt2htm::numeric::UInt192,
+                       ::pltxt2htm::numeric::UBitInt<192>) {
         using namespace ::pltxt2htm_test::numeric_details;
         static_assert(standard_operand_contract<T>());
         static_assert(binary_contract<T, T, T>);
