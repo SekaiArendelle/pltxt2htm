@@ -1,3 +1,7 @@
+#pragma once
+
+#include <doctest_config.hh>
+
 #if defined(_WIN32)
     #include <windows.h>
     #include <d2d1.h>
@@ -557,9 +561,4 @@ static_assert(sizeof(win32::ImageHlpModuleW64) == sizeof(IMAGEHLP_MODULEW64));
 static_assert(alignof(win32::ImageHlpModuleW64) == alignof(IMAGEHLP_MODULEW64));
 static_assert(offsetof(win32::ImageHlpModuleW64, pdb_signature70) == offsetof(IMAGEHLP_MODULEW64, PdbSig70));
 static_assert(offsetof(win32::ImageHlpModuleW64, reserved) == offsetof(IMAGEHLP_MODULEW64, Reserved));
-
 #endif
-
-int main() noexcept {
-    return 0;
-}
