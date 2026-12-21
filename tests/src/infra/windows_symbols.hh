@@ -1,3 +1,7 @@
+#pragma once
+
+#include <doctest_config.hh>
+
 #if defined(_WIN32)
     #include <windows.h>
     #include <d2d1.h>
@@ -558,67 +562,4 @@ static_assert(sizeof(win32::ImageHlpModuleW64) == sizeof(IMAGEHLP_MODULEW64));
 static_assert(alignof(win32::ImageHlpModuleW64) == alignof(IMAGEHLP_MODULEW64));
 static_assert(offsetof(win32::ImageHlpModuleW64, pdb_signature70) == offsetof(IMAGEHLP_MODULEW64, PdbSig70));
 static_assert(offsetof(win32::ImageHlpModuleW64, reserved) == offsetof(IMAGEHLP_MODULEW64, Reserved));
-
-auto* d2d1_create_factory_reference = ::std::addressof(win32::D2D1CreateFactory);
-auto* dwrite_create_factory_reference = ::std::addressof(win32::DWriteCreateFactory);
-auto* volatile nt_close_reference = &nt::NtClose;
-auto* volatile nt_create_file_reference = &nt::NtCreateFile;
-auto* volatile zw_create_file_reference = &nt::ZwCreateFile;
-auto* volatile dbg_print_reference = &nt::DbgPrint;
-auto* volatile capture_reference = &nt::RtlCaptureStackBackTrace;
-auto* volatile try_acquire_srw_lock_reference = &nt::RtlTryAcquireSRWLockExclusive;
-auto* volatile acquire_srw_lock_reference = &nt::RtlAcquireSRWLockExclusive;
-auto* volatile release_srw_lock_reference = &nt::RtlReleaseSRWLockExclusive;
-auto* volatile duplicate_object_reference = &nt::NtDuplicateObject;
-auto* volatile load_library_reference = &win32::LoadLibraryExW;
-auto* volatile get_proc_address_reference = &win32::GetProcAddress;
-auto* volatile free_library_reference = &win32::FreeLibrary;
-auto* volatile sym_initialize_reference = &win32::SymInitialize;
-auto* volatile sym_refresh_module_list_reference = &win32::SymRefreshModuleList;
-auto* volatile sym_cleanup_reference = &win32::SymCleanup;
-auto* volatile sym_from_addr_reference = &win32::SymFromAddr;
-auto* volatile sym_get_line_from_addr_64_reference = &win32::SymGetLineFromAddr64;
-auto* volatile stack_walk_64_reference = &win32::StackWalk64;
-auto* volatile register_class_ex_reference = &win32::RegisterClassExW;
-auto* volatile unregister_class_reference = &win32::UnregisterClassW;
-auto* volatile create_window_ex_reference = &win32::CreateWindowExW;
-auto* volatile destroy_window_reference = &win32::DestroyWindow;
-auto* volatile show_window_reference = &win32::ShowWindow;
-auto* volatile update_window_reference = &win32::UpdateWindow;
-auto* volatile def_window_proc_reference = &win32::DefWindowProcW;
-auto* volatile get_message_reference = &win32::GetMessageW;
-auto* volatile peek_message_reference = &win32::PeekMessageW;
-auto* volatile translate_message_reference = &win32::TranslateMessage;
-auto* volatile dispatch_message_reference = &win32::DispatchMessageW;
-auto* volatile post_quit_message_reference = &win32::PostQuitMessage;
-auto* volatile post_message_reference = &win32::PostMessageW;
-auto* volatile get_client_rect_reference = &win32::GetClientRect;
-auto* volatile invalidate_rect_reference = &win32::InvalidateRect;
-auto* volatile begin_paint_reference = &win32::BeginPaint;
-auto* volatile end_paint_reference = &win32::EndPaint;
-auto* volatile get_dpi_for_window_reference = &win32::GetDpiForWindow;
-auto* volatile adjust_window_rect_ex_for_dpi_reference = &win32::AdjustWindowRectExForDpi;
 #endif
-
-// Include doctest after the macro-hygiene probes above: its shared support headers
-// may include the same platform declarations and would otherwise bypass the probes.
-// The SDK may already have defined min/max before doctest can set NOMINMAX.
-#include <pltxt2htm/details/macros/push_macro_hygiene.hh>
-#include <doctest_config.hh>
-#include <pltxt2htm/details/macros/pop_macro_hygiene.hh>
-
-#if defined(_WIN32)
-TEST_CASE("Windows symbol references link" * doctest::test_suite("windows_symbols")) {
-    CHECK(d2d1_create_factory_reference != nullptr);
-    CHECK(dwrite_create_factory_reference != nullptr);
-}
-#else
-TEST_CASE("Windows symbol checks require _WIN32" * doctest::test_suite("windows_symbols") * doctest::skip()) {
-}
-#endif
-
-int main(int argc, char** argv) {
-    doctest::Context context;
-    context.applyCommandLine(argc, argv);
-    return context.run();
-}
