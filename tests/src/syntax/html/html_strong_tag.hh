@@ -17,13 +17,13 @@ TEST_SUITE("html_strong_tag") {
 
     TEST_CASE("nested-color-tag") {
         auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(u8"<strong><color=red>text</color></strong>");
-        auto const& answer = u8"<strong><span style=\"color:red;\">text</span></strong>";
+        auto const& answer = u8"<strong><span style=\"color:#FF0000;\">text</span></strong>";
         CHECK(html == answer);
     }
 
     TEST_CASE("reversed-close-literal") {
         auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(u8"<strong><color=red>text</strong></color>");
-        auto const& answer = u8"<strong><span style=\"color:red;\">text&lt;/strong&gt;</span></strong>";
+        auto const& answer = u8"<strong><span style=\"color:#FF0000;\">text&lt;/strong&gt;</span></strong>";
         CHECK(html == answer);
     }
 

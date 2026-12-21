@@ -81,13 +81,13 @@ TEST_SUITE("html_pre_tag") {
 
     TEST_CASE("nested-color-renders") {
         auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(u8"<pre><color=red>text</color></pre>");
-        auto const& answer = u8"&lt;pre&gt;<span style=\"color:red;\">text</span>&lt;/pre&gt;";
+        auto const& answer = u8"&lt;pre&gt;<span style=\"color:#FF0000;\">text</span>&lt;/pre&gt;";
         CHECK(html == answer);
     }
 
     TEST_CASE("misnested-inner-close-literal") {
         auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(u8"<pre><color=red>text</pre></color>");
-        auto const& answer = u8"&lt;pre&gt;<span style=\"color:red;\">text&lt;/pre&gt;</span>";
+        auto const& answer = u8"&lt;pre&gt;<span style=\"color:#FF0000;\">text&lt;/pre&gt;</span>";
         CHECK(html == answer);
     }
 
@@ -132,7 +132,7 @@ TEST_SUITE("html_pre_tag") {
     // \n inside literal-escaped <pre><color> becomes <br>
     TEST_CASE("newline-br-in-escaped") {
         auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(u8"<pre><color=red>line1\nline2</color></pre>");
-        auto const& answer = u8"&lt;pre&gt;<span style=\"color:red;\">line1<br>line2</span>&lt;/pre&gt;";
+        auto const& answer = u8"&lt;pre&gt;<span style=\"color:#FF0000;\">line1<br>line2</span>&lt;/pre&gt;";
         CHECK(html == answer);
     }
 

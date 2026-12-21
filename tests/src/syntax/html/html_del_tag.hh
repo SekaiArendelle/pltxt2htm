@@ -26,21 +26,21 @@ TEST_SUITE("html_del_tag") {
     TEST_CASE("nested-color-inside") {
         auto const& pltext = u8"<Del><color=red>text</color></Del>";
         auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(pltext);
-        auto const& answer = u8"<del><span style=\"color:red;\">text</span></del>";
+        auto const& answer = u8"<del><span style=\"color:#FF0000;\">text</span></del>";
         CHECK(html == answer);
         auto plunity_richtext = ::pltxt2htm_test::pltxt2plunity_introduction(pltext);
-        auto const& plunity_richtext_answer = u8"<s><color=red>text</color></s>";
+        auto const& plunity_richtext_answer = u8"<s><color=#FF0000>text</color></s>";
         CHECK(plunity_richtext == plunity_richtext_answer);
     }
 
     TEST_CASE("close-order-mismatch") {
         auto const& pltext = u8"<del><color=red>text</del></color>";
         auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(pltext);
-        auto const& answer = u8"<del><span style=\"color:red;\">text&lt;/del&gt;</span></del>";
+        auto const& answer = u8"<del><span style=\"color:#FF0000;\">text&lt;/del&gt;</span></del>";
         CHECK(html == answer);
         auto plunity_richtext = ::pltxt2htm_test::pltxt2plunity_introduction(pltext);
         auto const& plunity_richtext_answer =
-            u8"<s><color=red>text<size=20>\uFF1C</size>/del<size=20>\uFF1E</size></color></s>";
+            u8"<s><color=#FF0000>text<size=20>\uFF1C</size>/del<size=20>\uFF1E</size></color></s>";
         CHECK(plunity_richtext == plunity_richtext_answer);
     }
 

@@ -117,22 +117,7 @@ entry:
                 auto const& active_node = node.as_unity_color();
                 call_stack.push_frame(BackendFrame(active_node.get_subast(), ::pltxt2htm::NodeKind::unity_color));
                 result.append(u8"<span style=\"color:");
-                auto const& color_value = active_node.get_color();
-                // Under normal circumstances, `color_value` should never contain characters that could enable XSS in
-                // HTML attributes. To avoid masking upstream bugs (and to keep ignore-mode performance), we only
-                // assert this when checks are enabled. Do not try to hide such errors by routing output through
-                // `append_html_escaped_attribute_value`.
-                if constexpr (::pltxt2htm::details::contract_mode != ::pltxt2htm::details::Contracts::ignore) {
-                    ::pltxt2htm::container::U8String purified_color_value{};
-                    ::pltxt2htm::details::append_html_escaped_attribute_value(
-                        purified_color_value, ::pltxt2htm::container::U8StringView{color_value});
-                    bool const is_valid_color_value{purified_color_value == color_value};
-                    pltxt2htm_assert(
-                        is_valid_color_value,
-                        u8"Color value contains characters that cannot be directly used in HTML attributes. Please "
-                        u8"check the color value or use a different backend that supports escaping.");
-                }
-                result.append(color_value);
+                result.append(active_node.get_color().to_hex_string());
                 result.append(u8";\">");
 #if __cpp_break_label >= 202611L
                 continue entry;
@@ -498,10 +483,10 @@ entry:
             }
             case ::pltxt2htm::NodeKind::html_span: {
                 auto const& active_node = node.as_html_span();
-                auto const& span_color = active_node.get_color();
+                auto const& span_color_optional = active_node.get_color();
                 auto const& span_font_size = active_node.get_font_size();
                 auto const& span_vertical_align = active_node.get_vertical_align();
-                bool const has_color = !span_color.is_empty();
+                bool const has_color = span_color_optional.has_value();
                 bool const has_font_size = span_font_size.has_value();
                 bool const has_vertical_align = span_vertical_align.has_value();
                 call_stack.push_frame(
@@ -512,15 +497,7 @@ entry:
                 result.append(u8"<span style=\"");
                 if (has_color) {
                     result.append(u8"color:");
-                    if constexpr (::pltxt2htm::details::contract_mode != ::pltxt2htm::details::Contracts::ignore) {
-                        ::pltxt2htm::container::U8String purified_color{};
-                        ::pltxt2htm::details::append_html_escaped_attribute_value(
-                            purified_color, ::pltxt2htm::container::U8StringView{span_color});
-                        pltxt2htm_assert(
-                            purified_color == span_color,
-                            u8"Color value contains characters that cannot be directly used in HTML attributes.");
-                    }
-                    result.append(span_color);
+                    result.append(span_color_optional.value().to_hex_string());
                     result.push_back(u8';');
                 }
                 if (has_font_size) {
@@ -652,16 +629,8 @@ entry:
             case ::pltxt2htm::NodeKind::html_mark: {
                 auto const& active_node = node.as_html_mark();
                 call_stack.push_frame(BackendFrame(active_node.get_subast(), ::pltxt2htm::NodeKind::html_mark));
-                auto const& mark_background_color = active_node.get_background_color();
+                auto const mark_background_color = active_node.get_background_color().to_hex_string();
                 result.append(u8"<mark style=\"background-color:");
-                if constexpr (::pltxt2htm::details::contract_mode != ::pltxt2htm::details::Contracts::ignore) {
-                    ::pltxt2htm::container::U8String purified_color{};
-                    ::pltxt2htm::details::append_html_escaped_attribute_value(
-                        purified_color, ::pltxt2htm::container::U8StringView{mark_background_color});
-                    pltxt2htm_assert(purified_color == mark_background_color,
-                                     u8"Color value contains characters that cannot be directly used in HTML "
-                                     u8"attributes.");
-                }
                 result.append(mark_background_color);
                 result.append(u8";\">");
 #if __cpp_break_label >= 202611L
@@ -673,16 +642,8 @@ entry:
             case ::pltxt2htm::NodeKind::unity_mark: {
                 auto const& active_node = node.as_unity_mark();
                 call_stack.push_frame(BackendFrame(active_node.get_subast(), ::pltxt2htm::NodeKind::unity_mark));
-                auto const& mark_background_color = active_node.get_background_color();
+                auto const mark_background_color = active_node.get_background_color().to_hex_string();
                 result.append(u8"<mark style=\"background-color:");
-                if constexpr (::pltxt2htm::details::contract_mode != ::pltxt2htm::details::Contracts::ignore) {
-                    ::pltxt2htm::container::U8String purified_color{};
-                    ::pltxt2htm::details::append_html_escaped_attribute_value(
-                        purified_color, ::pltxt2htm::container::U8StringView{mark_background_color});
-                    pltxt2htm_assert(purified_color == mark_background_color,
-                                     u8"Color value contains characters that cannot be directly used in HTML "
-                                     u8"attributes.");
-                }
                 result.append(mark_background_color);
                 result.append(u8";\">");
 #if __cpp_break_label >= 202611L

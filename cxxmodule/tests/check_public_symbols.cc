@@ -1,3 +1,6 @@
+// Check module exports against the public header. Functional tests live in
+// the top-level tests/ directory and need not be repeated here.
+
 #include <algorithm>
 #include <string>
 #include <vector>

@@ -27,6 +27,10 @@ static_assert(::std::same_as<integral_promotion_t<unsigned long>, unsigned long>
 static_assert(::std::same_as<integral_promotion_t<long long>, long long>);
 static_assert(::std::same_as<integral_promotion_t<unsigned long long>, unsigned long long>);
 
+static_assert(::std::same_as<::pltxt2htm::details::pack_indexing_t<1, int, double>, double>);
+static_assert(::std::same_as<::pltxt2htm::details::pack_indexing_t<0, int, double, char>, int>);
+static_assert(::std::same_as<::pltxt2htm::details::pack_indexing_t<2, int, double, char>, char>);
+
 // Character promotions depend on the implementation; built-in shifts provide an independent oracle.
 template<typename T>
 concept promotion_matches_shift = ::std::same_as<integral_promotion_t<T>, decltype(::std::declval<T>() << 0)>;
