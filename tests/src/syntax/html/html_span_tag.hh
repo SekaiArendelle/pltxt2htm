@@ -1,6 +1,7 @@
 #pragma once
 
 #include <doctest_config.hh>
+#include <precompile.hh>
 
 TEST_SUITE("html_span_tag") {
     TEST_CASE("color-style-conversion") {

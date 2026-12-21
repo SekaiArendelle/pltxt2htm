@@ -1,6 +1,7 @@
 #pragma once
 
 #include <doctest_config.hh>
+#include <precompile.hh>
 
 TEST_SUITE("unity_voffset_tag") {
     TEST_CASE("basic-5px") {

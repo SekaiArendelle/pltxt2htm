@@ -197,8 +197,8 @@ pltxt2htm_generate_cases(doctest_infra
 foreach(TEST_SOURCE ${TEST_SOURCES})
     get_filename_component(TEST_NAME ${TEST_SOURCE} NAME_WE)
     add_executable(${TEST_NAME} ${TEST_SOURCE})
-    # Test runners share doctest support and the generated case include list.
-    target_link_libraries(${TEST_NAME} PRIVATE doctest::doctest)
+    # Test runners share doctest support, precompile helpers, and the generated case include list.
+    target_link_libraries(${TEST_NAME} PRIVATE doctest::doctest precompile)
     target_include_directories(${TEST_NAME} PRIVATE
         "${CMAKE_CURRENT_BINARY_DIR}/generated"
         "${CMAKE_CURRENT_SOURCE_DIR}/src")

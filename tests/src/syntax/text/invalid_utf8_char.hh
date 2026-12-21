@@ -2,6 +2,7 @@
 
 #include <pltxt2htm/container/array.hh>
 #include <doctest_config.hh>
+#include <precompile.hh>
 
 TEST_SUITE("invalid_utf8_char") {
     TEST_CASE("ascii-passthrough") {

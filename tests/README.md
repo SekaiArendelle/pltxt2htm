@@ -18,15 +18,14 @@ header; it is skipped with conda-forge's macOS GCC, which uses libc++.
 ## Test case includes
 
 Test support components live under `support/` and publish their headers through
-their CMake targets: `<doctest_config.hh>` for doctest cases and `<precompile.hh>`
-for tests that use the shared helpers without doctest. The locally maintained
-doctest copy lives in `support/doctest/`; shared precompile helpers live in
-`support/precompile/`. All test headers use ordinary, non-`SYSTEM` include directories.
+their CMake targets: `<doctest_config.hh>` for the doctest adapter and `<precompile.hh>`
+for shared conversion helpers. The locally maintained doctest copy lives in
+`support/doctest/`; shared precompile helpers live in `support/precompile/`. Both
+are independent targets. All test headers use ordinary, non-`SYSTEM` include directories.
 
-Test cases under `src/syntax/*/` and `src/parser/` are assembled into the precompiled
-integration-test runner. Each case header must directly include only
-`<doctest_config.hh>`; common test dependencies belong in
-`support/precompile/include/precompile.hh`, which the configuration header includes.
+Test cases under `src/syntax/*/` and `src/parser/` are assembled into the integration-test
+runner (`doctest_precompile_suites`). Each case header includes `<doctest_config.hh>`
+for doctest and `<precompile.hh>` for the shared conversion helpers it calls.
 Keep focused helper tests outside these case globs, such as under `src/ast/`.
 
 ## enable sanitizer:
