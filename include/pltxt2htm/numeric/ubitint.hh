@@ -44,10 +44,10 @@ inline constexpr auto is_ubitint_v = false;
 template<::std::size_t N>
 inline constexpr auto is_ubitint_v<UBitInt<N>> = true;
 
-template<typename T>
-concept is_ubitint = is_ubitint_v<::std::remove_cvref_t<T>>;
-
 } // namespace details
+
+template<typename T>
+concept is_ubitint = details::is_ubitint_v<::std::remove_cvref_t<T>>;
 
 /**
  * @brief An N-bit unsigned integer with unsigned (modulo 2^N) arithmetic.
@@ -84,7 +84,7 @@ class UBitInt {
     static constexpr bool operand_v = details::integer<T> || ::std::same_as<T, UBitInt>;
 
     template<typename T>
-    static constexpr bool any_operand_v = details::integer<T> || details::is_ubitint<T>;
+    static constexpr bool any_operand_v = details::integer<T> || is_ubitint<T>;
 
     template<typename L, typename R>
     static constexpr bool mixed_operand_v =
@@ -763,7 +763,7 @@ private:
     template<typename R>
     [[nodiscard]]
     friend constexpr auto operator<<(UBitInt const& self, R const& right) noexcept -> UBitInt
-        requires (details::integer<R> || details::is_ubitint<R>)
+        requires (details::integer<R> || is_ubitint<R>)
     {
         auto const count = UBitInt::shift_count_value(right, N);
         if (count == 0) {
@@ -798,7 +798,7 @@ private:
     template<typename R>
     [[nodiscard]]
     friend constexpr auto operator>>(UBitInt const& self, R const& right) noexcept -> UBitInt
-        requires (details::integer<R> || details::is_ubitint<R>)
+        requires (details::integer<R> || is_ubitint<R>)
     {
         auto const count = UBitInt::shift_count_value(right, N);
         if (count == 0) {

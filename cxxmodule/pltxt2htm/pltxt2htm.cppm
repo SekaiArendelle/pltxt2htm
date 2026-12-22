@@ -1,6 +1,7 @@
 module;
 
 #include <pltxt2htm/pltxt2htm.hh>
+#include "pltxt2htm/numeric/ubitint.hh"
 
 export module pltxt2htm;
 
@@ -77,6 +78,7 @@ namespace numeric {
 
 using ::pltxt2htm::numeric::UInt128;
 using ::pltxt2htm::numeric::UInt192;
+using ::pltxt2htm::numeric::is_ubitint;
 using ::pltxt2htm::numeric::UBitInt;
 using ::pltxt2htm::numeric::bittest;
 using ::pltxt2htm::numeric::bit_width;
