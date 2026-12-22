@@ -1,6 +1,7 @@
 #pragma once
 
 #include <doctest_config.hh>
+#include <precompile.hh>
 
 TEST_SUITE("unity_size_tag") {
     TEST_CASE("size-ten-becomes-5px") {
