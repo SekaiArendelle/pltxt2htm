@@ -3,7 +3,7 @@
 #include <pltxt2htm/ast/color.hh>
 #include <pltxt2htm/details/parser/try_parse.hh>
 
-#include "doctest_config.hh"
+#include <doctest_config.hh>
 
 TEST_SUITE("color") {
     TEST_CASE("color-init-parses-prefix-and-returns-relative-size") {

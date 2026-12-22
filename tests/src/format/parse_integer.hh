@@ -7,8 +7,8 @@
 
 #include <pltxt2htm/format/impl/parse_integer.hh>
 
-#include "doctest_config.hh"
-#include "format/details/support.hh"
+#include <doctest_config.hh>
+#include <format/details/support.hh>
 
 #include <pltxt2htm/details/macros/push_macro_hygiene.hh>
 
