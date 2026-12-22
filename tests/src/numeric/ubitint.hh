@@ -48,11 +48,20 @@ TEST_SUITE("numeric_integers") {
         using U12 = UBitInt<12>;
         using U100 = UBitInt<100>;
 
-        static_assert(::std::is_convertible_v<unsigned, U12>);
+        static_assert(!::std::is_convertible_v<unsigned, U12>);
+        static_assert(::std::is_convertible_v<unsigned char, U12>);
         static_assert(!::std::is_convertible_v<int, U12>);
-        static_assert(!::std::is_convertible_v<U12, unsigned>);
+        static_assert(::std::is_convertible_v<U12, unsigned>);
+        static_assert(::std::is_convertible_v<U12, int>);
+        static_assert(!::std::is_convertible_v<U12, unsigned char>);
         static_assert(!::std::is_convertible_v<U12, bool>);
+        static_assert(::std::is_convertible_v<bool, U1>);
+        static_assert(::std::is_convertible_v<UBitInt<7>, signed char>);
+        static_assert(!::std::is_convertible_v<UBitInt<8>, signed char>);
+        static_assert(::std::is_convertible_v<UBitInt<8>, unsigned char>);
+        static_assert(!::std::is_convertible_v<UBitInt<9>, unsigned char>);
         static_assert(::std::is_constructible_v<U12, int>);
+        static_assert(::std::is_constructible_v<U12, unsigned>);
         static_assert(!::std::is_constructible_v<U12, double>);
 
         CHECK(U12{0x1abc} == U12{0xabc});
@@ -69,6 +78,13 @@ TEST_SUITE("numeric_integers") {
         CHECK(U1{0x3} == U1{1});
         CHECK(U1{-1} == U1{1});
         CHECK(~U1{} == U1{1});
+
+        unsigned const widened = U12{0xabc};
+        CHECK(widened == 0xabcu);
+        unsigned char const narrowed = static_cast<unsigned char>(U12{0xabc});
+        CHECK(narrowed == 0xbcu);
+        U12 const from_narrow_source = static_cast<unsigned char>(0xab);
+        CHECK(from_narrow_source == 0xabu);
 
         auto const max100 = ~U100{};
         CHECK(static_cast<::std::uint64_t>(max100) == 0xFFFFFFFFFFFFFFFFull);
@@ -295,6 +311,8 @@ TEST_SUITE("numeric_integers") {
         static_assert(!::std::is_assignable_v<U100, int>);
         static_assert(::std::is_assignable_v<U100&, int>);
         static_assert(::std::is_convertible_v<unsigned, U100>);
+        static_assert(!::std::is_convertible_v<U100, unsigned>);
+        static_assert(!::std::is_convertible_v<U100, ::std::uint64_t>);
         static_assert(!::std::is_convertible_v<int, U100>);
         static_assert(!::std::is_convertible_v<U100, int>);
         static_assert(!::std::is_convertible_v<U100, bool>);
@@ -311,6 +329,9 @@ TEST_SUITE("numeric_integers") {
         static_assert(!bitint_equality_available<U100, UBitInt<101>>);
         static_assert(!bitint_assignment_available<U100, UBitInt<101>>);
         static_assert(!bitint_shift_available<U100, UBitInt<101>>);
+        static_assert(!bitint_addition_available<UBitInt<12>, UBitInt<13>>);
+        static_assert(!bitint_equality_available<UBitInt<12>, UBitInt<13>>);
+        static_assert(!bitint_shift_available<UBitInt<12>, UBitInt<13>>);
         static_assert(!bitint_addition_available<U100, double>);
         static_assert(!bitint_addition_available<double, U100>);
         static_assert(!bitint_addition_available<U100, void*>);

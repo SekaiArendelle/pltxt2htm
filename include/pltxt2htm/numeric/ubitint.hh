@@ -9,9 +9,9 @@
  *
  *          Operators are hidden friends found through argument-dependent lookup. They accept
  *          built-in integer operands in either order; different UBitInt widths do not
- *          interoperate. Conversion from an unsigned integer is implicit, conversion from a
- *          signed integer is explicit and sign-extending, and conversion to an integer is
- *          explicit and truncating.
+ *          interoperate. Conversions from unsigned integers and to built-in integers are
+ *          implicit only when lossless; signed construction, narrowing conversions, and
+ *          conversion to bool are explicit.
  */
 
 #pragma once
@@ -64,6 +64,15 @@ class UBitInt {
     template<typename L, typename R>
     static constexpr bool mixed_operand_v =
         operand_v<L> && operand_v<R> && (::std::same_as<L, UBitInt> != ::std::same_as<R, UBitInt>);
+
+    template<typename T>
+    static constexpr bool lossless_conversion_v =
+        !::std::same_as<::std::remove_cv_t<T>, bool> &&
+        N <= sizeof(T) * byte_bits - (details::signed_integer<T> ? ::std::size_t{1} : ::std::size_t{0});
+
+    template<typename T>
+    static constexpr bool lossless_construction_v =
+        ::std::same_as<::std::remove_cv_t<T>, bool> || sizeof(T) * byte_bits <= N;
 
     [[nodiscard]]
     static constexpr auto top_mask() noexcept -> limb_type {
@@ -183,13 +192,16 @@ public:
 
     constexpr auto operator=(UBitInt const&) & noexcept -> UBitInt& = default;
 
-    /// Constructs a value from an unsigned integer, truncating modulo 2^N; the conversion is implicit.
+    /// Constructs a value from an unsigned integer, truncating modulo 2^N.
+    /// @details Implicit only when the source width fits in N bits or the source is `bool`;
+    ///          wider sources are explicit.
     template<details::unsigned_integer T>
-    constexpr UBitInt(T const value) noexcept {
+    constexpr explicit(!UBitInt::lossless_construction_v<T>) UBitInt(T const value) noexcept {
         this->assign_integer(value);
     }
 
     /// Constructs a value from a signed integer, sign-extending it modulo 2^N.
+    /// @details Always explicit because negative values are not represented.
     template<details::signed_integer T>
     explicit constexpr UBitInt(T const value) noexcept {
         this->assign_integer(value);
@@ -201,11 +213,12 @@ public:
         return self;
     }
 
-    /// Explicit conversion to an integer target, keeping the low bits of the target's width.
-    /// @details `bool` reports whether the value is non-zero.
+    /// Converts to an integer target, keeping the low bits of the target's width.
+    /// @details Implicit only when every value of this type fits losslessly in the target.
+    ///          `bool` is always explicit and reports whether the value is non-zero.
     template<details::integer T>
     [[nodiscard]]
-    constexpr explicit operator T(this UBitInt const& self) noexcept {
+    constexpr explicit(!UBitInt::lossless_conversion_v<T>) operator T(this UBitInt const& self) noexcept {
         if constexpr (::std::same_as<T, bool>) {
             for (::std::size_t i{}; i < limb_count; ++i) {
                 if (self.limbs[i] != 0) {
@@ -659,6 +672,55 @@ private:
     {
         return UBitInt{left} <=> UBitInt{right};
     }
+
+    // Different widths do not interoperate, even when both convert losslessly to a built-in integer.
+    template<::std::size_t M>
+        requires (M != N)
+    friend auto operator+(UBitInt const&, UBitInt<M> const&) -> UBitInt = delete;
+
+    template<::std::size_t M>
+        requires (M != N)
+    friend auto operator-(UBitInt const&, UBitInt<M> const&) -> UBitInt = delete;
+
+    template<::std::size_t M>
+        requires (M != N)
+    friend auto operator*(UBitInt const&, UBitInt<M> const&) -> UBitInt = delete;
+
+    template<::std::size_t M>
+        requires (M != N)
+    friend auto operator/(UBitInt const&, UBitInt<M> const&) -> UBitInt = delete;
+
+    template<::std::size_t M>
+        requires (M != N)
+    friend auto operator%(UBitInt const&, UBitInt<M> const&) -> UBitInt = delete;
+
+    template<::std::size_t M>
+        requires (M != N)
+    friend auto operator&(UBitInt const&, UBitInt<M> const&) -> UBitInt = delete;
+
+    template<::std::size_t M>
+        requires (M != N)
+    friend auto operator|(UBitInt const&, UBitInt<M> const&) -> UBitInt = delete;
+
+    template<::std::size_t M>
+        requires (M != N)
+    friend auto operator^(UBitInt const&, UBitInt<M> const&) -> UBitInt = delete;
+
+    template<::std::size_t M>
+        requires (M != N)
+    friend auto operator<<(UBitInt const&, UBitInt<M> const&) -> UBitInt = delete;
+
+    template<::std::size_t M>
+        requires (M != N)
+    friend auto operator>>(UBitInt const&, UBitInt<M> const&) -> UBitInt = delete;
+
+    template<::std::size_t M>
+        requires (M != N)
+    friend auto operator==(UBitInt const&, UBitInt<M> const&) -> bool = delete;
+
+    template<::std::size_t M>
+        requires (M != N)
+    friend auto operator<=>(UBitInt const&, UBitInt<M> const&) -> ::std::strong_ordering = delete;
 
     template<details::integer L>
     friend constexpr auto operator+=(L& left, UBitInt const& right) noexcept -> L&
