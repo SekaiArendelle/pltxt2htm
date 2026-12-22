@@ -30,7 +30,7 @@ Local tools:
 - C++23 compiler (clang / gcc / MSVC)
 - CMake
 - Python 3
-- clang-format / git-clang-format when available - see [Code formatting](./scripts/README.md#code-formatting)
+- clang-format / git-clang-format - see [Code formatting](./scripts/README.md#code-formatting)
 
 Docker alternative:
 
@@ -147,4 +147,3 @@ Follow the [git-write restriction](#mandatory-rules); provide a patch or approac
 Use `<type>(<scope>): <subject>`, with an optional *why* body and footers. See [CONTRIBUTING.md](./CONTRIBUTING.md#commit-messages) for types, scopes, and limits, and [`.gitmessage`](./.gitmessage) for a template.
 
 For model-produced material, add the trailer required by the [attribution policy](./CONTRIBUTING.md#attribution). Omit model attribution for entirely human-written material.
-
