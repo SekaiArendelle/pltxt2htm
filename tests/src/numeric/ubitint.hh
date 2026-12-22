@@ -63,6 +63,11 @@ TEST_SUITE("numeric_integers") {
         static_assert(::std::is_constructible_v<U12, int>);
         static_assert(::std::is_constructible_v<U12, unsigned>);
         static_assert(!::std::is_constructible_v<U12, double>);
+        static_assert(::std::is_convertible_v<U12, UBitInt<16>>);
+        static_assert(!::std::is_convertible_v<UBitInt<16>, U12>);
+        static_assert(::std::is_constructible_v<U12, UBitInt<16>>);
+        static_assert(::std::is_assignable_v<UBitInt<16>&, U12>);
+        static_assert(!::std::is_assignable_v<U12&, UBitInt<16>>);
 
         CHECK(U12{0x1abc} == U12{0xabc});
         CHECK(U12{-1} == U12{0xfff});
@@ -85,6 +90,12 @@ TEST_SUITE("numeric_integers") {
         CHECK(narrowed == 0xbcu);
         U12 const from_narrow_source = static_cast<unsigned char>(0xab);
         CHECK(from_narrow_source == 0xabu);
+        UBitInt<16> const widened_width = U12{0xabc};
+        CHECK(widened_width == UBitInt<16>{0xabc});
+        auto const narrowed_width = static_cast<U12>(UBitInt<16>{0x1abc});
+        CHECK(narrowed_width == U12{0xabc});
+        CHECK(UBitInt<100>{U12{0xabc}} == UBitInt<100>{0xabc});
+        CHECK(static_cast<U12>((UBitInt<100>{1} << 90) | UBitInt<100>{0x1abc}) == U12{0xabc});
 
         auto const max100 = ~U100{};
         CHECK(static_cast<::std::uint64_t>(max100) == 0xFFFFFFFFFFFFFFFFull);
@@ -325,16 +336,100 @@ TEST_SUITE("numeric_integers") {
         static_assert(noexcept(U100{} + U100{}));
         static_assert(noexcept(U100{} << U100{0}));
         static_assert(noexcept(1u << U100{0}));
-        static_assert(!bitint_addition_available<U100, UBitInt<101>>);
-        static_assert(!bitint_equality_available<U100, UBitInt<101>>);
+        static_assert(bitint_addition_available<U100, UBitInt<101>>);
+        static_assert(bitint_equality_available<U100, UBitInt<101>>);
         static_assert(!bitint_assignment_available<U100, UBitInt<101>>);
-        static_assert(!bitint_shift_available<U100, UBitInt<101>>);
-        static_assert(!bitint_addition_available<UBitInt<12>, UBitInt<13>>);
-        static_assert(!bitint_equality_available<UBitInt<12>, UBitInt<13>>);
-        static_assert(!bitint_shift_available<UBitInt<12>, UBitInt<13>>);
+        static_assert(bitint_shift_available<U100, UBitInt<101>>);
+        static_assert(bitint_addition_available<UBitInt<12>, UBitInt<13>>);
+        static_assert(bitint_equality_available<UBitInt<12>, UBitInt<13>>);
+        static_assert(bitint_shift_available<UBitInt<12>, UBitInt<13>>);
+        static_assert(::std::same_as<decltype(U100{} + UBitInt<101>{}), UBitInt<101>>);
+        static_assert(::std::same_as<decltype(UBitInt<101>{} + U100{}), UBitInt<101>>);
+        static_assert(::std::same_as<decltype(U100{} << UBitInt<101>{0}), U100>);
+        static_assert(::std::same_as<decltype(UBitInt<101>{} >> U100{0}), UBitInt<101>>);
         static_assert(!bitint_addition_available<U100, double>);
         static_assert(!bitint_addition_available<double, U100>);
         static_assert(!bitint_addition_available<U100, void*>);
+    }
+
+    TEST_CASE("ubitint-mixed-widths") {
+        using ::pltxt2htm::numeric::UBitInt;
+        using U8 = UBitInt<8>;
+        using U12 = UBitInt<12>;
+        using U13 = UBitInt<13>;
+        using U16 = UBitInt<16>;
+        using U100 = UBitInt<100>;
+
+        static_assert(::std::same_as<decltype(U12{} + U13{}), U13>);
+        static_assert(::std::same_as<decltype(U13{} + U12{}), U13>);
+        static_assert(::std::same_as<decltype(U12{} - U13{}), U13>);
+        static_assert(::std::same_as<decltype(U12{} * U13{}), U13>);
+        static_assert(::std::same_as<decltype(U12{} / U13{}), U13>);
+        static_assert(::std::same_as<decltype(U12{} % U13{}), U13>);
+        static_assert(::std::same_as<decltype(U12{} & U13{}), U13>);
+        static_assert(::std::same_as<decltype(U12{} | U13{}), U13>);
+        static_assert(::std::same_as<decltype(U12{} ^ U13{}), U13>);
+        static_assert(::std::same_as<decltype(U12{} == U13{}), bool>);
+        static_assert(::std::same_as<decltype(U12{} <=> U13{}), ::std::strong_ordering>);
+        static_assert(::std::same_as<decltype(U12{} << U13{0}), U12>);
+        static_assert(::std::same_as<decltype(U13{} >> U12{0}), U13>);
+        static_assert(U12{0xfff} + U13{1} == U13{0x1000});
+        static_assert(U12{0xabc} / U13{0x12} == U13{0x98});
+        static_assert(U13{U12{0xabc}} == U13{0xabc});
+
+        CHECK(U12{0xfff} + U13{1} == U13{0x1000});
+        CHECK(U12{0xfff} - U13{1} == U13{0xffe});
+        CHECK(U12{0} - U13{1} == U13{0x1fff});
+        CHECK(U8{0xff} * U16{0x101} == U16{0xffff});
+        CHECK(U12{0xabc} / U13{0x12} == U13{0x98});
+        CHECK(U12{0xabc} % U13{0x12} == U13{0xc});
+        CHECK((U12{0xfff} & U13{0x100}) == U13{0x100});
+        CHECK((U12{0x100} | U13{0x1}) == U13{0x101});
+        CHECK((U12{0x1ff} ^ U13{0x100}) == U13{0xff});
+        CHECK(U12{5} == U13{5});
+        CHECK(U12{5} != U13{6});
+        CHECK(U12{5} < U13{7});
+        CHECK(U13{7} >= U12{7});
+        CHECK(U12{0xfff} < U13{0x1000});
+        CHECK_FALSE(U12{0xfff} == U13{0x1fff});
+        CHECK(U13{0x1000} / U12{0x10} == U13{0x100});
+        CHECK(U12{5} / (U100{1} << 80) == U100{0});
+        CHECK(U12{5} % (U100{1} << 80) == U100{5});
+        CHECK((U12{0x1} << U13{4}) == U12{0x10});
+        CHECK((U13{0x10} >> U12{4}) == U13{1});
+        CHECK((U12{0x1} << U100{4}) == U12{0x10});
+        CHECK((U100{0x1} << U12{4}) == U100{0x10});
+
+        auto compound = U12{0xff0};
+        static_assert(::std::same_as<decltype(compound += U13{}), U12&>);
+        compound += U13{0x20};
+        CHECK(compound == U12{0x10});
+        compound >>= U13{4};
+        CHECK(compound == U12{0x1});
+        compound = U12{0xfff};
+        compound -= U13{0x1};
+        CHECK(compound == U12{0xffe});
+        compound = U12{0x800};
+        compound *= U13{2};
+        CHECK(compound == U12{0});
+        compound = U12{0xabc};
+        compound /= U13{0x12};
+        CHECK(compound == U12{0x98});
+        compound = U12{0xabc};
+        compound %= U13{0x12};
+        CHECK(compound == U12{0xc});
+        compound = U12{0xfff};
+        compound &= U13{0x100};
+        CHECK(compound == U12{0x100});
+        compound = U12{0x100};
+        compound |= U13{0x1};
+        CHECK(compound == U12{0x101});
+        compound = U12{0x1ff};
+        compound ^= U13{0x100};
+        CHECK(compound == U12{0xff});
+        compound = U12{0x1};
+        compound <<= U13{4};
+        CHECK(compound == U12{0x10});
     }
 
 #if defined(__SIZEOF_INT128__)
