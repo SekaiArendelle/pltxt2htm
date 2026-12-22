@@ -135,87 +135,6 @@ class UBitInt {
     }
 
     [[nodiscard]]
-    static constexpr auto add_impl(UBitInt const& left, UBitInt const& right) noexcept -> UBitInt {
-        auto result = UBitInt{};
-        auto carry = limb_type{};
-        for (::std::size_t i{}; i < limb_count; ++i) {
-            auto const sum = left.limbs[i] + right.limbs[i];
-            auto const carry_from_sum = sum < left.limbs[i] ? limb_type{1} : limb_type{0};
-            auto const sum_with_carry = sum + carry;
-            auto const carry_from_carry = sum_with_carry < sum ? limb_type{1} : limb_type{0};
-            result.limbs[i] = sum_with_carry;
-            carry = carry_from_sum + carry_from_carry;
-        }
-        result.normalize();
-        return result;
-    }
-
-    [[nodiscard]]
-    static constexpr auto sub_impl(UBitInt const& left, UBitInt const& right) noexcept -> UBitInt {
-        auto result = UBitInt{};
-        auto borrow = limb_type{};
-        for (::std::size_t i{}; i < limb_count; ++i) {
-            auto const difference = left.limbs[i] - right.limbs[i];
-            auto const borrow_from_difference = left.limbs[i] < right.limbs[i] ? limb_type{1} : limb_type{0};
-            auto const difference_with_borrow = difference - borrow;
-            auto const borrow_from_borrow = difference < borrow ? limb_type{1} : limb_type{0};
-            result.limbs[i] = difference_with_borrow;
-            borrow = borrow_from_difference + borrow_from_borrow;
-        }
-        result.normalize();
-        return result;
-    }
-
-    [[nodiscard]]
-    static constexpr auto multiply_impl(UBitInt const& left, UBitInt const& right) noexcept -> UBitInt {
-        auto result = UBitInt{};
-        for (::std::size_t i{}; i < limb_count; ++i) {
-            if (left.limbs[i] == 0) {
-                continue;
-            }
-            auto carry = limb_type{};
-            for (::std::size_t j{}; i + j < limb_count; ++j) {
-                auto const product = multiply_limbs(left.limbs[i], right.limbs[j]);
-                auto const sum_low = result.limbs[i + j] + product.low;
-                auto const carry_low = sum_low < result.limbs[i + j] ? limb_type{1} : limb_type{0};
-                auto const sum = sum_low + carry;
-                auto const carry_sum = sum < sum_low ? limb_type{1} : limb_type{0};
-                result.limbs[i + j] = sum;
-                carry = product.high + carry_low + carry_sum;
-            }
-        }
-        result.normalize();
-        return result;
-    }
-
-    [[nodiscard]]
-    static constexpr auto bit_and_impl(UBitInt const& left, UBitInt const& right) noexcept -> UBitInt {
-        auto result = UBitInt{};
-        for (::std::size_t i{}; i < limb_count; ++i) {
-            result.limbs[i] = left.limbs[i] & right.limbs[i];
-        }
-        return result;
-    }
-
-    [[nodiscard]]
-    static constexpr auto bit_or_impl(UBitInt const& left, UBitInt const& right) noexcept -> UBitInt {
-        auto result = UBitInt{};
-        for (::std::size_t i{}; i < limb_count; ++i) {
-            result.limbs[i] = left.limbs[i] | right.limbs[i];
-        }
-        return result;
-    }
-
-    [[nodiscard]]
-    static constexpr auto bit_xor_impl(UBitInt const& left, UBitInt const& right) noexcept -> UBitInt {
-        auto result = UBitInt{};
-        for (::std::size_t i{}; i < limb_count; ++i) {
-            result.limbs[i] = left.limbs[i] ^ right.limbs[i];
-        }
-        return result;
-    }
-
-    [[nodiscard]]
     static constexpr auto bit_width_value(UBitInt const& self) noexcept -> int {
         for (::std::size_t i = limb_count; i-- > 0;) {
             if (self.limbs[i] != 0) {
@@ -224,66 +143,6 @@ class UBitInt {
             }
         }
         return 0;
-    }
-
-    [[nodiscard]]
-    static constexpr auto equal_impl(UBitInt const& left, UBitInt const& right) noexcept -> bool {
-        for (::std::size_t i{}; i < limb_count; ++i) {
-            if (left.limbs[i] != right.limbs[i]) {
-                return false;
-            }
-        }
-        return true;
-    }
-
-    [[nodiscard]]
-    static constexpr auto compare_impl(UBitInt const& left, UBitInt const& right) noexcept -> ::std::strong_ordering {
-        for (::std::size_t i = limb_count; i-- > 0;) {
-            if (left.limbs[i] != right.limbs[i]) {
-                return left.limbs[i] <=> right.limbs[i];
-            }
-        }
-        return ::std::strong_ordering::equal;
-    }
-
-    [[nodiscard]]
-    static constexpr auto shift_left_impl(UBitInt const& self, ::std::size_t const count) noexcept -> UBitInt {
-        if (count == 0) {
-            return self;
-        }
-        auto result = UBitInt{};
-        auto const limb_shift = count / limb_bits;
-        auto const bit_shift = static_cast<unsigned>(count % limb_bits);
-        for (::std::size_t i{}; i < limb_count; ++i) {
-            auto const destination = i + limb_shift;
-            if (destination >= limb_count) {
-                break;
-            }
-            result.limbs[destination] |= self.limbs[i] << bit_shift;
-            if (bit_shift != 0 && destination + 1 < limb_count) {
-                result.limbs[destination + 1] |= self.limbs[i] >> (limb_bits - bit_shift);
-            }
-        }
-        result.normalize();
-        return result;
-    }
-
-    [[nodiscard]]
-    static constexpr auto shift_right_impl(UBitInt const& self, ::std::size_t const count) noexcept -> UBitInt {
-        if (count == 0) {
-            return self;
-        }
-        auto result = UBitInt{};
-        auto const limb_shift = count / limb_bits;
-        auto const bit_shift = static_cast<unsigned>(count % limb_bits);
-        for (::std::size_t i = limb_shift; i < limb_count; ++i) {
-            auto const destination = i - limb_shift;
-            result.limbs[destination] |= self.limbs[i] >> bit_shift;
-            if (bit_shift != 0 && i > limb_shift) {
-                result.limbs[destination - 1] |= self.limbs[i] << (limb_bits - bit_shift);
-            }
-        }
-        return result;
     }
 
     template<typename T>
@@ -324,60 +183,6 @@ class UBitInt {
                 return value;
             }
         }
-    }
-
-    [[nodiscard]]
-    static constexpr auto divide_impl(UBitInt numerator, UBitInt const divisor, UBitInt& remainder) noexcept
-        -> UBitInt {
-        pltxt2htm_assert(bit_width_value(divisor) != 0, u8"division by zero");
-        auto quotient = UBitInt{};
-        if (compare_impl(numerator, divisor) == ::std::strong_ordering::less) {
-            remainder = numerator;
-            return quotient;
-        }
-
-        auto shift = static_cast<::std::size_t>(bit_width_value(numerator) - bit_width_value(divisor));
-        auto shifted_divisor = shift_left_impl(divisor, shift);
-        while (true) {
-            if (compare_impl(numerator, shifted_divisor) != ::std::strong_ordering::less) {
-                numerator = sub_impl(numerator, shifted_divisor);
-                quotient.limbs[shift / limb_bits] |= limb_type{1} << (shift % limb_bits);
-            }
-            if (shift == 0) {
-                break;
-            }
-            shifted_divisor = shift_right_impl(shifted_divisor, 1);
-            --shift;
-        }
-        remainder = numerator;
-        return quotient;
-    }
-
-    [[nodiscard]]
-    static constexpr auto modulo_impl(UBitInt numerator, UBitInt const divisor) noexcept -> UBitInt {
-        pltxt2htm_assert(bit_width_value(divisor) != 0, u8"division by zero");
-        if (compare_impl(numerator, divisor) == ::std::strong_ordering::less) {
-            return numerator;
-        }
-
-        auto const divisor_minus_one = sub_impl(divisor, UBitInt{limb_type{1}});
-        if (equal_impl(bit_and_impl(divisor, divisor_minus_one), UBitInt{})) {
-            return bit_and_impl(numerator, divisor_minus_one);
-        }
-
-        auto shift = static_cast<::std::size_t>(bit_width_value(numerator) - bit_width_value(divisor));
-        auto shifted_divisor = shift_left_impl(divisor, shift);
-        while (true) {
-            if (compare_impl(numerator, shifted_divisor) != ::std::strong_ordering::less) {
-                numerator = sub_impl(numerator, shifted_divisor);
-            }
-            if (shift == 0) {
-                break;
-            }
-            shifted_divisor = shift_right_impl(shifted_divisor, 1);
-            --shift;
-        }
-        return numerator;
     }
 
 public:
@@ -452,19 +257,29 @@ public:
 
     [[nodiscard]]
     constexpr auto operator==(this UBitInt const& self, UBitInt const& other) noexcept -> bool {
-        return UBitInt::equal_impl(self, other);
+        for (::std::size_t i{}; i < limb_count; ++i) {
+            if (self.limbs[i] != other.limbs[i]) {
+                return false;
+            }
+        }
+        return true;
     }
 
     [[nodiscard]]
     constexpr auto operator<=>(this UBitInt const& self, UBitInt const& other) noexcept -> ::std::strong_ordering {
-        return UBitInt::compare_impl(self, other);
+        for (::std::size_t i = limb_count; i-- > 0;) {
+            if (self.limbs[i] != other.limbs[i]) {
+                return self.limbs[i] <=> other.limbs[i];
+            }
+        }
+        return ::std::strong_ordering::equal;
     }
 
     template<typename T>
     constexpr auto operator+=(this UBitInt& self, T const& other) noexcept -> UBitInt&
         requires (UBitInt::operand_v<T>)
     {
-        self = UBitInt::add_impl(self, UBitInt{other});
+        self = self + other;
         return self;
     }
 
@@ -472,7 +287,7 @@ public:
     constexpr auto operator-=(this UBitInt& self, T const& other) noexcept -> UBitInt&
         requires (UBitInt::operand_v<T>)
     {
-        self = UBitInt::sub_impl(self, UBitInt{other});
+        self = self - other;
         return self;
     }
 
@@ -480,7 +295,7 @@ public:
     constexpr auto operator*=(this UBitInt& self, T const& other) noexcept -> UBitInt&
         requires (UBitInt::operand_v<T>)
     {
-        self = UBitInt::multiply_impl(self, UBitInt{other});
+        self = self * other;
         return self;
     }
 
@@ -488,8 +303,7 @@ public:
     constexpr auto operator/=(this UBitInt& self, T const& other) noexcept -> UBitInt&
         requires (UBitInt::operand_v<T>)
     {
-        auto remainder = UBitInt{};
-        self = UBitInt::divide_impl(self, UBitInt{other}, remainder);
+        self = self / other;
         return self;
     }
 
@@ -497,7 +311,7 @@ public:
     constexpr auto operator%=(this UBitInt& self, T const& other) noexcept -> UBitInt&
         requires (UBitInt::operand_v<T>)
     {
-        self = UBitInt::modulo_impl(self, UBitInt{other});
+        self = self % other;
         return self;
     }
 
@@ -505,7 +319,7 @@ public:
     constexpr auto operator&=(this UBitInt& self, T const& other) noexcept -> UBitInt&
         requires (UBitInt::operand_v<T>)
     {
-        self = UBitInt::bit_and_impl(self, UBitInt{other});
+        self = self & other;
         return self;
     }
 
@@ -513,7 +327,7 @@ public:
     constexpr auto operator|=(this UBitInt& self, T const& other) noexcept -> UBitInt&
         requires (UBitInt::operand_v<T>)
     {
-        self = UBitInt::bit_or_impl(self, UBitInt{other});
+        self = self | other;
         return self;
     }
 
@@ -521,7 +335,7 @@ public:
     constexpr auto operator^=(this UBitInt& self, T const& other) noexcept -> UBitInt&
         requires (UBitInt::operand_v<T>)
     {
-        self = UBitInt::bit_xor_impl(self, UBitInt{other});
+        self = self ^ other;
         return self;
     }
 
@@ -529,7 +343,7 @@ public:
     constexpr auto operator<<=(this UBitInt& self, T const& count) noexcept -> UBitInt&
         requires (UBitInt::operand_v<T>)
     {
-        self = UBitInt::shift_left_impl(self, UBitInt::shift_count_value(count, N));
+        self = self << count;
         return self;
     }
 
@@ -537,7 +351,7 @@ public:
     constexpr auto operator>>=(this UBitInt& self, T const& count) noexcept -> UBitInt&
         requires (UBitInt::operand_v<T>)
     {
-        self = UBitInt::shift_right_impl(self, UBitInt::shift_count_value(count, N));
+        self = self >> count;
         return self;
     }
 
@@ -569,7 +383,7 @@ private:
 
     [[nodiscard]]
     friend constexpr auto operator-(UBitInt const& self) noexcept -> UBitInt {
-        return UBitInt::sub_impl(UBitInt{}, self);
+        return UBitInt{} - self;
     }
 
     [[nodiscard]]
@@ -584,7 +398,18 @@ private:
 
     [[nodiscard]]
     friend constexpr auto operator+(UBitInt const& left, UBitInt const& right) noexcept -> UBitInt {
-        return UBitInt::add_impl(left, right);
+        auto result = UBitInt{};
+        auto carry = limb_type{};
+        for (::std::size_t i{}; i < limb_count; ++i) {
+            auto const sum = left.limbs[i] + right.limbs[i];
+            auto const carry_from_sum = sum < left.limbs[i] ? limb_type{1} : limb_type{0};
+            auto const sum_with_carry = sum + carry;
+            auto const carry_from_carry = sum_with_carry < sum ? limb_type{1} : limb_type{0};
+            result.limbs[i] = sum_with_carry;
+            carry = carry_from_sum + carry_from_carry;
+        }
+        result.normalize();
+        return result;
     }
 
     template<typename L, typename R>
@@ -592,12 +417,23 @@ private:
     friend constexpr auto operator+(L const& left, R const& right) noexcept -> UBitInt
         requires (UBitInt::mixed_operand_v<L, R>)
     {
-        return UBitInt::add_impl(UBitInt{left}, UBitInt{right});
+        return UBitInt{left} + UBitInt{right};
     }
 
     [[nodiscard]]
     friend constexpr auto operator-(UBitInt const& left, UBitInt const& right) noexcept -> UBitInt {
-        return UBitInt::sub_impl(left, right);
+        auto result = UBitInt{};
+        auto borrow = limb_type{};
+        for (::std::size_t i{}; i < limb_count; ++i) {
+            auto const difference = left.limbs[i] - right.limbs[i];
+            auto const borrow_from_difference = left.limbs[i] < right.limbs[i] ? limb_type{1} : limb_type{0};
+            auto const difference_with_borrow = difference - borrow;
+            auto const borrow_from_borrow = difference < borrow ? limb_type{1} : limb_type{0};
+            result.limbs[i] = difference_with_borrow;
+            borrow = borrow_from_difference + borrow_from_borrow;
+        }
+        result.normalize();
+        return result;
     }
 
     template<typename L, typename R>
@@ -605,12 +441,29 @@ private:
     friend constexpr auto operator-(L const& left, R const& right) noexcept -> UBitInt
         requires (UBitInt::mixed_operand_v<L, R>)
     {
-        return UBitInt::sub_impl(UBitInt{left}, UBitInt{right});
+        return UBitInt{left} - UBitInt{right};
     }
 
     [[nodiscard]]
     friend constexpr auto operator*(UBitInt const& left, UBitInt const& right) noexcept -> UBitInt {
-        return UBitInt::multiply_impl(left, right);
+        auto result = UBitInt{};
+        for (::std::size_t i{}; i < limb_count; ++i) {
+            if (left.limbs[i] == 0) {
+                continue;
+            }
+            auto carry = limb_type{};
+            for (::std::size_t j{}; i + j < limb_count; ++j) {
+                auto const product = multiply_limbs(left.limbs[i], right.limbs[j]);
+                auto const sum_low = result.limbs[i + j] + product.low;
+                auto const carry_low = sum_low < result.limbs[i + j] ? limb_type{1} : limb_type{0};
+                auto const sum = sum_low + carry;
+                auto const carry_sum = sum < sum_low ? limb_type{1} : limb_type{0};
+                result.limbs[i + j] = sum;
+                carry = product.high + carry_low + carry_sum;
+            }
+        }
+        result.normalize();
+        return result;
     }
 
     template<typename L, typename R>
@@ -618,13 +471,30 @@ private:
     friend constexpr auto operator*(L const& left, R const& right) noexcept -> UBitInt
         requires (UBitInt::mixed_operand_v<L, R>)
     {
-        return UBitInt::multiply_impl(UBitInt{left}, UBitInt{right});
+        return UBitInt{left} * UBitInt{right};
     }
 
     [[nodiscard]]
-    friend constexpr auto operator/(UBitInt const& left, UBitInt const& right) noexcept -> UBitInt {
-        auto remainder = UBitInt{};
-        return UBitInt::divide_impl(left, right, remainder);
+    friend constexpr auto operator/(UBitInt numerator, UBitInt const& divisor) noexcept -> UBitInt {
+        pltxt2htm_assert(bit_width_value(divisor) != 0, u8"division by zero");
+        auto quotient = UBitInt{};
+        if (numerator < divisor) {
+            return quotient;
+        }
+        auto shift = static_cast<::std::size_t>(bit_width_value(numerator) - bit_width_value(divisor));
+        auto shifted_divisor = divisor << shift;
+        while (true) {
+            if (numerator >= shifted_divisor) {
+                numerator = numerator - shifted_divisor;
+                quotient.limbs[shift / limb_bits] |= limb_type{1} << (shift % limb_bits);
+            }
+            if (shift == 0) {
+                break;
+            }
+            shifted_divisor = shifted_divisor >> 1;
+            --shift;
+        }
+        return quotient;
     }
 
     template<typename L, typename R>
@@ -632,13 +502,32 @@ private:
     friend constexpr auto operator/(L const& left, R const& right) noexcept -> UBitInt
         requires (UBitInt::mixed_operand_v<L, R>)
     {
-        auto remainder = UBitInt{};
-        return UBitInt::divide_impl(UBitInt{left}, UBitInt{right}, remainder);
+        return UBitInt{left} / UBitInt{right};
     }
 
     [[nodiscard]]
-    friend constexpr auto operator%(UBitInt const& left, UBitInt const& right) noexcept -> UBitInt {
-        return UBitInt::modulo_impl(left, right);
+    friend constexpr auto operator%(UBitInt numerator, UBitInt const& divisor) noexcept -> UBitInt {
+        pltxt2htm_assert(bit_width_value(divisor) != 0, u8"division by zero");
+        if (numerator < divisor) {
+            return numerator;
+        }
+        auto const divisor_minus_one = divisor - UBitInt{limb_type{1}};
+        if ((divisor & divisor_minus_one) == UBitInt{}) {
+            return numerator & divisor_minus_one;
+        }
+        auto shift = static_cast<::std::size_t>(bit_width_value(numerator) - bit_width_value(divisor));
+        auto shifted_divisor = divisor << shift;
+        while (true) {
+            if (numerator >= shifted_divisor) {
+                numerator = numerator - shifted_divisor;
+            }
+            if (shift == 0) {
+                break;
+            }
+            shifted_divisor = shifted_divisor >> 1;
+            --shift;
+        }
+        return numerator;
     }
 
     template<typename L, typename R>
@@ -646,12 +535,16 @@ private:
     friend constexpr auto operator%(L const& left, R const& right) noexcept -> UBitInt
         requires (UBitInt::mixed_operand_v<L, R>)
     {
-        return UBitInt::modulo_impl(UBitInt{left}, UBitInt{right});
+        return UBitInt{left} % UBitInt{right};
     }
 
     [[nodiscard]]
     friend constexpr auto operator&(UBitInt const& left, UBitInt const& right) noexcept -> UBitInt {
-        return UBitInt::bit_and_impl(left, right);
+        auto result = UBitInt{};
+        for (::std::size_t i{}; i < limb_count; ++i) {
+            result.limbs[i] = left.limbs[i] & right.limbs[i];
+        }
+        return result;
     }
 
     template<typename L, typename R>
@@ -659,12 +552,16 @@ private:
     friend constexpr auto operator&(L const& left, R const& right) noexcept -> UBitInt
         requires (UBitInt::mixed_operand_v<L, R>)
     {
-        return UBitInt::bit_and_impl(UBitInt{left}, UBitInt{right});
+        return UBitInt{left} & UBitInt{right};
     }
 
     [[nodiscard]]
     friend constexpr auto operator|(UBitInt const& left, UBitInt const& right) noexcept -> UBitInt {
-        return UBitInt::bit_or_impl(left, right);
+        auto result = UBitInt{};
+        for (::std::size_t i{}; i < limb_count; ++i) {
+            result.limbs[i] = left.limbs[i] | right.limbs[i];
+        }
+        return result;
     }
 
     template<typename L, typename R>
@@ -672,12 +569,16 @@ private:
     friend constexpr auto operator|(L const& left, R const& right) noexcept -> UBitInt
         requires (UBitInt::mixed_operand_v<L, R>)
     {
-        return UBitInt::bit_or_impl(UBitInt{left}, UBitInt{right});
+        return UBitInt{left} | UBitInt{right};
     }
 
     [[nodiscard]]
     friend constexpr auto operator^(UBitInt const& left, UBitInt const& right) noexcept -> UBitInt {
-        return UBitInt::bit_xor_impl(left, right);
+        auto result = UBitInt{};
+        for (::std::size_t i{}; i < limb_count; ++i) {
+            result.limbs[i] = left.limbs[i] ^ right.limbs[i];
+        }
+        return result;
     }
 
     template<typename L, typename R>
@@ -685,7 +586,7 @@ private:
     friend constexpr auto operator^(L const& left, R const& right) noexcept -> UBitInt
         requires (UBitInt::mixed_operand_v<L, R>)
     {
-        return UBitInt::bit_xor_impl(UBitInt{left}, UBitInt{right});
+        return UBitInt{left} ^ UBitInt{right};
     }
 
     template<typename R>
@@ -693,7 +594,25 @@ private:
     friend constexpr auto operator<<(UBitInt const& self, R const& right) noexcept -> UBitInt
         requires (details::integer<R> || ::std::same_as<R, UBitInt>)
     {
-        return UBitInt::shift_left_impl(self, UBitInt::shift_count_value(right, N));
+        auto const count = UBitInt::shift_count_value(right, N);
+        if (count == 0) {
+            return self;
+        }
+        auto result = UBitInt{};
+        auto const limb_shift = count / limb_bits;
+        auto const bit_shift = static_cast<unsigned>(count % limb_bits);
+        for (::std::size_t i{}; i < limb_count; ++i) {
+            auto const destination = i + limb_shift;
+            if (destination >= limb_count) {
+                break;
+            }
+            result.limbs[destination] |= self.limbs[i] << bit_shift;
+            if (bit_shift != 0 && destination + 1 < limb_count) {
+                result.limbs[destination + 1] |= self.limbs[i] >> (limb_bits - bit_shift);
+            }
+        }
+        result.normalize();
+        return result;
     }
 
     template<details::integer L>
@@ -710,7 +629,21 @@ private:
     friend constexpr auto operator>>(UBitInt const& self, R const& right) noexcept -> UBitInt
         requires (details::integer<R> || ::std::same_as<R, UBitInt>)
     {
-        return UBitInt::shift_right_impl(self, UBitInt::shift_count_value(right, N));
+        auto const count = UBitInt::shift_count_value(right, N);
+        if (count == 0) {
+            return self;
+        }
+        auto result = UBitInt{};
+        auto const limb_shift = count / limb_bits;
+        auto const bit_shift = static_cast<unsigned>(count % limb_bits);
+        for (::std::size_t i = limb_shift; i < limb_count; ++i) {
+            auto const destination = i - limb_shift;
+            result.limbs[destination] |= self.limbs[i] >> bit_shift;
+            if (bit_shift != 0 && i > limb_shift) {
+                result.limbs[destination - 1] |= self.limbs[i] << (limb_bits - bit_shift);
+            }
+        }
+        return result;
     }
 
     template<details::integer L>
@@ -727,7 +660,7 @@ private:
     friend constexpr auto operator==(L const& left, R const& right) noexcept -> bool
         requires (UBitInt::mixed_operand_v<L, R>)
     {
-        return UBitInt::equal_impl(UBitInt{left}, UBitInt{right});
+        return UBitInt{left} == UBitInt{right};
     }
 
     template<typename L, typename R>
@@ -735,7 +668,7 @@ private:
     friend constexpr auto operator<=>(L const& left, R const& right) noexcept -> ::std::strong_ordering
         requires (UBitInt::mixed_operand_v<L, R>)
     {
-        return UBitInt::compare_impl(UBitInt{left}, UBitInt{right});
+        return UBitInt{left} <=> UBitInt{right};
     }
 
     template<details::integer L>
