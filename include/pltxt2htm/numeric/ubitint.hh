@@ -134,17 +134,6 @@ class UBitInt {
         }
     }
 
-    [[nodiscard]]
-    static constexpr auto bit_width_value(UBitInt const& self) noexcept -> int {
-        for (::std::size_t i = limb_count; i-- > 0;) {
-            if (self.limbs[i] != 0) {
-                auto const bits = i * limb_bits + static_cast<::std::size_t>(::std::bit_width(self.limbs[i]));
-                return static_cast<int>(bits);
-            }
-        }
-        return 0;
-    }
-
     template<typename T>
     [[nodiscard]]
     static constexpr auto shift_count_value(T const& count, ::std::size_t const width) noexcept -> ::std::size_t
@@ -476,12 +465,12 @@ private:
 
     [[nodiscard]]
     friend constexpr auto operator/(UBitInt numerator, UBitInt const& divisor) noexcept -> UBitInt {
-        pltxt2htm_assert(bit_width_value(divisor) != 0, u8"division by zero");
+        pltxt2htm_assert(bit_width_impl(divisor) != 0, u8"division by zero");
         auto quotient = UBitInt{};
         if (numerator < divisor) {
             return quotient;
         }
-        auto shift = static_cast<::std::size_t>(bit_width_value(numerator) - bit_width_value(divisor));
+        auto shift = static_cast<::std::size_t>(bit_width_impl(numerator) - bit_width_impl(divisor));
         auto shifted_divisor = divisor << shift;
         while (true) {
             if (numerator >= shifted_divisor) {
@@ -507,7 +496,7 @@ private:
 
     [[nodiscard]]
     friend constexpr auto operator%(UBitInt numerator, UBitInt const& divisor) noexcept -> UBitInt {
-        pltxt2htm_assert(bit_width_value(divisor) != 0, u8"division by zero");
+        pltxt2htm_assert(bit_width_impl(divisor) != 0, u8"division by zero");
         if (numerator < divisor) {
             return numerator;
         }
@@ -515,7 +504,7 @@ private:
         if ((divisor & divisor_minus_one) == UBitInt{}) {
             return numerator & divisor_minus_one;
         }
-        auto shift = static_cast<::std::size_t>(bit_width_value(numerator) - bit_width_value(divisor));
+        auto shift = static_cast<::std::size_t>(bit_width_impl(numerator) - bit_width_impl(divisor));
         auto shifted_divisor = divisor << shift;
         while (true) {
             if (numerator >= shifted_divisor) {
@@ -753,7 +742,13 @@ private:
 
     [[nodiscard]]
     friend constexpr auto bit_width_impl(UBitInt const& self) noexcept -> int {
-        return UBitInt::bit_width_value(self);
+        for (::std::size_t i = limb_count; i-- > 0;) {
+            if (self.limbs[i] != 0) {
+                auto const bits = i * limb_bits + static_cast<::std::size_t>(::std::bit_width(self.limbs[i]));
+                return static_cast<int>(bits);
+            }
+        }
+        return 0;
     }
 
     [[nodiscard]]
