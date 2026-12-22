@@ -56,7 +56,7 @@ class UBitInt {
         limb_type high;
     };
 
-    container::Array<limb_type, limb_count> limbs{};
+    ::pltxt2htm::container::Array<limb_type, limb_count> limbs{};
 
     template<typename T>
     static constexpr bool operand_v = details::integer<T> || ::std::same_as<T, UBitInt>;
@@ -82,7 +82,7 @@ class UBitInt {
     }
 
     template<details::integer T>
-    static constexpr void assign_integer(UBitInt& result, T const value) noexcept {
+    constexpr void assign_integer(this UBitInt& result, T const value) noexcept {
         constexpr auto source_bits = sizeof(T) * byte_bits;
         constexpr auto source_limbs = source_bits / limb_bits + (source_bits % limb_bits != 0 ? 1 : 0);
         constexpr auto copied_limbs = limb_count < source_limbs ? limb_count : source_limbs;
@@ -392,13 +392,13 @@ public:
     /// Constructs a value from an unsigned integer, truncating modulo 2^N; the conversion is implicit.
     template<details::unsigned_integer T>
     constexpr UBitInt(T const value) noexcept {
-        UBitInt::assign_integer(*this, value);
+        this->assign_integer(value);
     }
 
     /// Constructs a value from a signed integer, sign-extending it modulo 2^N.
     template<details::signed_integer T>
     explicit constexpr UBitInt(T const value) noexcept {
-        UBitInt::assign_integer(*this, value);
+        this->assign_integer(value);
     }
 
     template<details::integer T>
