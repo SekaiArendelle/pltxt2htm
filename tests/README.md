@@ -5,47 +5,31 @@ pixi run -e clang run-tests
 pixi run -e gcc run-tests
 ```
 
-Windows symbol declarations and MSVC linker aliases are generated with Clang's
-MSVC targets. After changing their manifest, regenerate and verify them with the
-[Windows symbol generator image](../scripts/docker/windows-symbols/README.md).
+Pass a sanitizer as a task argument when supported, for example
+`pixi run -e clang run-tests address`. Other values are `undefined` and `memory`.
 
-The C++ standard defaults to `AUTO`: GCC 16 or newer uses C++26 so the tests
-exercise supported C++26 code paths, while other compilers use C++23. Override
-it with `-DCMAKE_CXX_STANDARD=23` or `-DCMAKE_CXX_STANDARD=26`.
-The node-layout reflection check also requires the standard library's `<meta>`
-header; it is skipped with conda-forge's macOS GCC, which uses libc++.
+## Parser and syntax tests
 
-## Test case includes
+Test conversion through `<precompile.hh>` without directly including `pltxt2htm`
+headers. The wrappers in `support/precompile/src/precompile.cpp` handle the
+library calls.
 
-Test support components live under `support/` and publish their headers through
-their CMake targets: `<doctest_config.hh>` for the doctest adapter and `<precompile.hh>`
-for shared conversion helpers. The locally maintained doctest copy lives in
-`support/doctest/`; shared precompile helpers live in `support/precompile/`. Both
-are independent targets. All test headers use ordinary, non-`SYSTEM` include directories.
+After changing the Windows symbol manifest, regenerate and verify the declarations
+and aliases using the [Windows symbol generator](../scripts/docker/windows-symbols/README.md).
 
-Test cases under `src/syntax/*/` and `src/parser/` are assembled into the integration-test
-runner (`doctest_precompile_suites`). Each case header includes `<doctest_config.hh>`
-for doctest and `<precompile.hh>` for the shared conversion helpers it calls.
-Keep focused helper tests outside these case globs, such as under `src/ast/`.
+## CMake options
 
-## enable sanitizer:
-
-With pixi (pass the sanitizer name as a positional task argument):
-
-```sh
-pixi run -e clang run-tests address
-pixi run -e gcc run-tests address
-```
-
-`undefined` and `memory` are accepted where the compiler supports them.
-
-## available cmake options:
 | Option | Description |
 |---|---|
-| `CMAKE_CXX_STANDARD` | C++ standard: `23` or `26`; when unset, GCC 16+ uses C++26 and other compilers use C++23 |
-| `PLTXT2HTM_ENABLE_STACKTRACE` | Enable C++23 `<stacktrace>`: `AUTO` (default, detect by compiling/running a probe), `ON` (force), `OFF` (disable). libstdc++ requires linking `libstdc++exp`, which is detected automatically |
-| `PLTXT2HTM_SANITIZER` | Comma-separated sanitizers passed verbatim to `-fsanitize=`: `address`, `undefined`, `memory` |
-| `PLTXT2HTM_ENABLE_COVERAGE` | Enable code coverage |
+| `CMAKE_CXX_STANDARD` | `23` or `26`. When unset, GCC 16+ uses 26 and other compilers use 23. |
+| `PLTXT2HTM_ENABLE_STACKTRACE` | `AUTO` (default), `ON` or `OFF`. Auto detection probes compile, link and run support, trying `libstdc++exp` if needed. |
+| `PLTXT2HTM_SANITIZER` | Comma-separated `address`, `undefined` or `memory`. |
+| `PLTXT2HTM_ENABLE_COVERAGE` | Enable coverage with GCC. |
 
-## Generate code coverage
-Requires GCC plus `lcov` and `genhtml`. Use the container image in [`docker/codecov/`](./docker/codecov/README.md), or configure a local build with `-DPLTXT2HTM_ENABLE_COVERAGE=ON` and run `lcov` + `genhtml` over it.
+The node layout check requires C++26 reflection and `<meta>`. It is skipped with
+conda-forge's macOS GCC, which uses libc++.
+
+## Generate coverage
+
+Use the [coverage container](./docker/codecov/README.md), or enable
+`PLTXT2HTM_ENABLE_COVERAGE` in a GCC build and run `lcov` and `genhtml`.
