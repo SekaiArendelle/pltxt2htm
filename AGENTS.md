@@ -64,6 +64,7 @@ Each sub-project builds independently with CMake; see its `README.md`.
 - Follow existing style and structure in the touched module.
 - Keep related declarations, overloads, helpers, fixtures, and assertions together. Avoid splitting logical units or interleaving unrelated groups; reorder only for dependencies or clearer structure.
 - **Deduplicate shared knowledge, not matching text.** Extract only when a clear name and contract justify coupling the call sites. Keep copies if the abstraction needs extra flags or parameters just to accommodate them; reconsider at a third instance or when all copies need the same change.
+- Avoid comments and documentation that merely repeat the code. Document intent, rationale, constraints, or API purpose where useful.
 - Preserve compatibility with current behavior unless the change intentionally updates behavior.
 - Add or update tests when behavior changes.
 
