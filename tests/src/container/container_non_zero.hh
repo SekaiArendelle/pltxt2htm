@@ -145,6 +145,11 @@ static_assert(::std::same_as<decltype(a <=> 1.0), ::std::partial_ordering>);
 
 static_assert(::std::same_as<decltype(a + a), int>);
 static_assert(::std::same_as<decltype(a + wide), ::std::uint64_t>);
+static_assert(a + wide == 280 && wide + a == 280 && a / wide == 0 && wide / a == 22);
+static_assert(wide - a == 256 && wide % a == 4 && a % wide == 12);
+static_assert((wide & a) == 12 && (a | wide) == 268 && (a ^ wide) == 256);
+static_assert((wide >> b) == 67 && (wide << b) == 1072);
+static_assert(a + (-15) == -3 && -15 + a == -3 && a / (-3) == -4 && -25 / a == -2);
 static_assert(::std::same_as<decltype(1U << wide), unsigned>);
 static_assert(::std::same_as<decltype(a >> wide), int>);
 static_assert(+a == 12 && -a == -12 && ~a == ~12 && !a == false);

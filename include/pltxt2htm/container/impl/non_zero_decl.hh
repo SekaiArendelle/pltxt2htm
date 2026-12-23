@@ -34,20 +34,8 @@ class NonZero;
 
 namespace details {
 
-template<::std::integral T>
-[[nodiscard]]
-constexpr auto integer_value(T value) noexcept -> T {
-    return value;
-}
-
-template<is_non_zero_unsigned_integer T>
-[[nodiscard]]
-constexpr auto integer_value(NonZero<T> const& value) noexcept -> T {
-    return value.get();
-}
-
 template<typename T>
-concept non_zero_operand = requires(T value) { ::pltxt2htm::container::details::integer_value(value); };
+concept non_zero_operand = ::std::integral<T> || ::std::same_as<T, NonZero<typename T::value_type>>;
 
 template<::std::integral T>
 [[nodiscard]]
@@ -88,7 +76,7 @@ public:
     template<details::is_non_zero_unsigned_integer U>
     constexpr explicit(::std::numeric_limits<T>::digits < ::std::numeric_limits<U>::digits)
         NonZero(NonZero<U> const& other) noexcept
-        : NonZero{from(static_cast<T>(other.get()))} {
+        : NonZero{from(static_cast<T>(other))} {
     }
 
     // Clang can skip defaulted explicit-object assignment during constant evaluation.
@@ -100,7 +88,7 @@ public:
     constexpr auto operator=(this NonZero& self, NonZero<U> const& other) noexcept -> NonZero&
         requires (::std::numeric_limits<T>::digits >= ::std::numeric_limits<U>::digits)
     {
-        self.value_storage = other.get();
+        self.value_storage = static_cast<T>(other);
         return self;
     }
 
@@ -151,13 +139,13 @@ public:
     template<details::is_non_zero_unsigned_integer U>
     [[nodiscard]]
     constexpr auto operator==(this NonZero const& self, NonZero<U> const& other) noexcept -> bool {
-        return self.value_storage == other.get();
+        return self.value_storage == static_cast<U>(other);
     }
 
     template<details::is_non_zero_unsigned_integer U>
     [[nodiscard]]
     constexpr auto operator<=>(this NonZero const& self, NonZero<U> const& other) noexcept -> ::std::strong_ordering {
-        return self <=> other.get();
+        return self <=> static_cast<U>(other);
     }
 
     template<::std::integral U>
@@ -185,137 +173,197 @@ private:
     // Preserve built-in promotions: even valid non-zero operands may produce zero.
     [[nodiscard]]
     friend constexpr auto operator+(NonZero const& value) noexcept {
-        return +value.get();
+        return +static_cast<T>(value);
     }
 
     [[nodiscard]]
     friend constexpr auto operator-(NonZero const& value) noexcept {
-        return -value.get();
+        return -static_cast<T>(value);
     }
 
     [[nodiscard]]
     friend constexpr auto operator~(NonZero const& value) noexcept {
-        return ~value.get();
+        return ~static_cast<T>(value);
     }
 
-    template<details::non_zero_operand U>
+    template<details::is_non_zero_unsigned_integer U>
     [[nodiscard]]
-    friend constexpr auto operator+(NonZero const& left, U const& right) noexcept {
-        return left.get() + details::integer_value(right);
+    friend constexpr auto operator+(NonZero const& left, NonZero<U> const& right) noexcept {
+        return static_cast<T>(left) + static_cast<U>(right);
+    }
+
+    template<::std::integral U>
+    [[nodiscard]]
+    friend constexpr auto operator+(NonZero const& left, U right) noexcept {
+        return static_cast<T>(left) + right;
     }
 
     template<::std::integral U>
     [[nodiscard]]
     friend constexpr auto operator+(U left, NonZero const& right) noexcept {
-        return left + right.get();
+        return left + static_cast<T>(right);
     }
 
-    template<details::non_zero_operand U>
+    template<details::is_non_zero_unsigned_integer U>
     [[nodiscard]]
-    friend constexpr auto operator-(NonZero const& left, U const& right) noexcept {
-        return left.get() - details::integer_value(right);
+    friend constexpr auto operator-(NonZero const& left, NonZero<U> const& right) noexcept {
+        return static_cast<T>(left) - static_cast<U>(right);
+    }
+
+    template<::std::integral U>
+    [[nodiscard]]
+    friend constexpr auto operator-(NonZero const& left, U right) noexcept {
+        return static_cast<T>(left) - right;
     }
 
     template<::std::integral U>
     [[nodiscard]]
     friend constexpr auto operator-(U left, NonZero const& right) noexcept {
-        return left - right.get();
+        return left - static_cast<T>(right);
     }
 
-    template<details::non_zero_operand U>
+    template<details::is_non_zero_unsigned_integer U>
     [[nodiscard]]
-    friend constexpr auto operator*(NonZero const& left, U const& right) noexcept {
-        return left.get() * details::integer_value(right);
+    friend constexpr auto operator*(NonZero const& left, NonZero<U> const& right) noexcept {
+        return static_cast<T>(left) * static_cast<U>(right);
+    }
+
+    template<::std::integral U>
+    [[nodiscard]]
+    friend constexpr auto operator*(NonZero const& left, U right) noexcept {
+        return static_cast<T>(left) * right;
     }
 
     template<::std::integral U>
     [[nodiscard]]
     friend constexpr auto operator*(U left, NonZero const& right) noexcept {
-        return left * right.get();
+        return left * static_cast<T>(right);
     }
 
-    template<details::non_zero_operand U>
+    template<details::is_non_zero_unsigned_integer U>
     [[nodiscard]]
-    friend constexpr auto operator/(NonZero const& left, U const& right) noexcept {
-        return left.get() / details::non_zero_divisor(details::integer_value(right));
+    friend constexpr auto operator/(NonZero const& left, NonZero<U> const& right) noexcept {
+        return static_cast<T>(left) / static_cast<U>(right);
+    }
+
+    template<::std::integral U>
+    [[nodiscard]]
+    friend constexpr auto operator/(NonZero const& left, U right) noexcept {
+        return static_cast<T>(left) / details::non_zero_divisor(right);
     }
 
     template<::std::integral U>
     [[nodiscard]]
     friend constexpr auto operator/(U left, NonZero const& right) noexcept {
-        return left / right.get();
+        return left / static_cast<T>(right);
     }
 
-    template<details::non_zero_operand U>
+    template<details::is_non_zero_unsigned_integer U>
     [[nodiscard]]
-    friend constexpr auto operator%(NonZero const& left, U const& right) noexcept {
-        return left.get() % details::non_zero_divisor(details::integer_value(right));
+    friend constexpr auto operator%(NonZero const& left, NonZero<U> const& right) noexcept {
+        return static_cast<T>(left) % static_cast<U>(right);
+    }
+
+    template<::std::integral U>
+    [[nodiscard]]
+    friend constexpr auto operator%(NonZero const& left, U right) noexcept {
+        return static_cast<T>(left) % details::non_zero_divisor(right);
     }
 
     template<::std::integral U>
     [[nodiscard]]
     friend constexpr auto operator%(U left, NonZero const& right) noexcept {
-        return left % right.get();
+        return left % static_cast<T>(right);
     }
 
-    template<details::non_zero_operand U>
+    template<details::is_non_zero_unsigned_integer U>
     [[nodiscard]]
-    friend constexpr auto operator&(NonZero const& left, U const& right) noexcept {
-        return left.get() & details::integer_value(right);
+    friend constexpr auto operator&(NonZero const& left, NonZero<U> const& right) noexcept {
+        return static_cast<T>(left) & static_cast<U>(right);
+    }
+
+    template<::std::integral U>
+    [[nodiscard]]
+    friend constexpr auto operator&(NonZero const& left, U right) noexcept {
+        return static_cast<T>(left) & right;
     }
 
     template<::std::integral U>
     [[nodiscard]]
     friend constexpr auto operator&(U left, NonZero const& right) noexcept {
-        return left & right.get();
+        return left & static_cast<T>(right);
     }
 
-    template<details::non_zero_operand U>
+    template<details::is_non_zero_unsigned_integer U>
     [[nodiscard]]
-    friend constexpr auto operator|(NonZero const& left, U const& right) noexcept {
-        return left.get() | details::integer_value(right);
+    friend constexpr auto operator|(NonZero const& left, NonZero<U> const& right) noexcept {
+        return static_cast<T>(left) | static_cast<U>(right);
+    }
+
+    template<::std::integral U>
+    [[nodiscard]]
+    friend constexpr auto operator|(NonZero const& left, U right) noexcept {
+        return static_cast<T>(left) | right;
     }
 
     template<::std::integral U>
     [[nodiscard]]
     friend constexpr auto operator|(U left, NonZero const& right) noexcept {
-        return left | right.get();
+        return left | static_cast<T>(right);
     }
 
-    template<details::non_zero_operand U>
+    template<details::is_non_zero_unsigned_integer U>
     [[nodiscard]]
-    friend constexpr auto operator^(NonZero const& left, U const& right) noexcept {
-        return left.get() ^ details::integer_value(right);
+    friend constexpr auto operator^(NonZero const& left, NonZero<U> const& right) noexcept {
+        return static_cast<T>(left) ^ static_cast<U>(right);
+    }
+
+    template<::std::integral U>
+    [[nodiscard]]
+    friend constexpr auto operator^(NonZero const& left, U right) noexcept {
+        return static_cast<T>(left) ^ right;
     }
 
     template<::std::integral U>
     [[nodiscard]]
     friend constexpr auto operator^(U left, NonZero const& right) noexcept {
-        return left ^ right.get();
+        return left ^ static_cast<T>(right);
     }
 
-    template<details::non_zero_operand U>
+    template<details::is_non_zero_unsigned_integer U>
     [[nodiscard]]
-    friend constexpr auto operator<<(NonZero const& left, U const& right) noexcept {
-        return left.get() << details::non_zero_shift_count<T>(details::integer_value(right));
+    friend constexpr auto operator<<(NonZero const& left, NonZero<U> const& right) noexcept {
+        return static_cast<T>(left) << details::non_zero_shift_count<T>(static_cast<U>(right));
+    }
+
+    template<::std::integral U>
+    [[nodiscard]]
+    friend constexpr auto operator<<(NonZero const& left, U right) noexcept {
+        return static_cast<T>(left) << details::non_zero_shift_count<T>(right);
     }
 
     template<::std::integral U>
     [[nodiscard]]
     friend constexpr auto operator<<(U left, NonZero const& right) noexcept {
-        return left << details::non_zero_shift_count<U>(right.get());
+        return left << details::non_zero_shift_count<U>(static_cast<T>(right));
     }
 
-    template<details::non_zero_operand U>
+    template<details::is_non_zero_unsigned_integer U>
     [[nodiscard]]
-    friend constexpr auto operator>>(NonZero const& left, U const& right) noexcept {
-        return left.get() >> details::non_zero_shift_count<T>(details::integer_value(right));
+    friend constexpr auto operator>>(NonZero const& left, NonZero<U> const& right) noexcept {
+        return static_cast<T>(left) >> details::non_zero_shift_count<T>(static_cast<U>(right));
+    }
+
+    template<::std::integral U>
+    [[nodiscard]]
+    friend constexpr auto operator>>(NonZero const& left, U right) noexcept {
+        return static_cast<T>(left) >> details::non_zero_shift_count<T>(right);
     }
 
     template<::std::integral U>
     [[nodiscard]]
     friend constexpr auto operator>>(U left, NonZero const& right) noexcept {
-        return left >> details::non_zero_shift_count<U>(right.get());
+        return left >> details::non_zero_shift_count<U>(static_cast<T>(right));
     }
 
 public:
