@@ -13,6 +13,11 @@
  *          while shifting keeps the left operand's width. Conversions from unsigned integers,
  *          to built-in integers, and between UBitInt widths are implicit only when lossless;
  *          signed construction, narrowing conversions, and conversion to bool are explicit.
+ *          Built-in operands contribute their declared type's value bits plus a sign bit for signed types
+ *          (bool contributes one bit), without integer promotion. Signed operands are converted
+ *          modulo the common width; comparisons use that unsigned common representation too.
+ *          Assignment from built-in integers is an explicit modulo-2^N assignment operation;
+ *          compound assignment computes at the common width and then truncates to the destination.
  */
 
 #pragma once
@@ -91,13 +96,25 @@ class UBitInt {
         operand_v<L> && operand_v<R> && (::std::same_as<L, UBitInt> != ::std::same_as<R, UBitInt>);
 
     template<typename T>
-    static constexpr bool lossless_conversion_v =
-        !::std::same_as<::std::remove_cv_t<T>, bool> &&
-        N <= sizeof(T) * byte_bits - (details::signed_integer<T> ? ::std::size_t{1} : ::std::size_t{0});
+    [[nodiscard]]
+    static consteval auto operand_width() -> ::std::size_t {
+        if constexpr (::std::same_as<T, UBitInt>) {
+            return N;
+        }
+        else {
+            return static_cast<::std::size_t>(::std::numeric_limits<T>::digits + (details::signed_integer<T> ? 1 : 0));
+        }
+    }
+
+    template<typename L, typename R>
+    static constexpr auto mixed_width_v = operand_width<L>() > operand_width<R>() ? operand_width<L>()
+                                                                                  : operand_width<R>();
+    template<typename T>
+    static constexpr bool lossless_conversion_v = !::std::same_as<::std::remove_cv_t<T>, bool> &&
+                                                  N <= static_cast<::std::size_t>(::std::numeric_limits<T>::digits);
 
     template<typename T>
-    static constexpr bool lossless_construction_v =
-        ::std::same_as<::std::remove_cv_t<T>, bool> || sizeof(T) * byte_bits <= N;
+    static constexpr bool lossless_construction_v = static_cast<::std::size_t>(::std::numeric_limits<T>::digits) <= N;
 
     [[nodiscard]]
     static constexpr auto top_mask() noexcept -> limb_type {
@@ -494,10 +511,11 @@ private:
 
     template<typename L, typename R>
     [[nodiscard]]
-    friend constexpr auto operator+(L const& left, R const& right) noexcept -> UBitInt
+    friend constexpr auto operator+(L const& left, R const& right) noexcept -> UBitInt<UBitInt::mixed_width_v<L, R>>
         requires (UBitInt::mixed_operand_v<L, R>)
     {
-        return UBitInt{left} + UBitInt{right};
+        using result_type = UBitInt<UBitInt::mixed_width_v<L, R>>;
+        return result_type{left} + result_type{right};
     }
 
     [[nodiscard]]
@@ -531,10 +549,11 @@ private:
 
     template<typename L, typename R>
     [[nodiscard]]
-    friend constexpr auto operator-(L const& left, R const& right) noexcept -> UBitInt
+    friend constexpr auto operator-(L const& left, R const& right) noexcept -> UBitInt<UBitInt::mixed_width_v<L, R>>
         requires (UBitInt::mixed_operand_v<L, R>)
     {
-        return UBitInt{left} - UBitInt{right};
+        using result_type = UBitInt<UBitInt::mixed_width_v<L, R>>;
+        return result_type{left} - result_type{right};
     }
 
     [[nodiscard]]
@@ -574,10 +593,11 @@ private:
 
     template<typename L, typename R>
     [[nodiscard]]
-    friend constexpr auto operator*(L const& left, R const& right) noexcept -> UBitInt
+    friend constexpr auto operator*(L const& left, R const& right) noexcept -> UBitInt<UBitInt::mixed_width_v<L, R>>
         requires (UBitInt::mixed_operand_v<L, R>)
     {
-        return UBitInt{left} * UBitInt{right};
+        using result_type = UBitInt<UBitInt::mixed_width_v<L, R>>;
+        return result_type{left} * result_type{right};
     }
 
     [[nodiscard]]
@@ -618,10 +638,11 @@ private:
 
     template<typename L, typename R>
     [[nodiscard]]
-    friend constexpr auto operator/(L const& left, R const& right) noexcept -> UBitInt
+    friend constexpr auto operator/(L const& left, R const& right) noexcept -> UBitInt<UBitInt::mixed_width_v<L, R>>
         requires (UBitInt::mixed_operand_v<L, R>)
     {
-        return UBitInt{left} / UBitInt{right};
+        using result_type = UBitInt<UBitInt::mixed_width_v<L, R>>;
+        return result_type{left} / result_type{right};
     }
 
     [[nodiscard]]
@@ -664,10 +685,11 @@ private:
 
     template<typename L, typename R>
     [[nodiscard]]
-    friend constexpr auto operator%(L const& left, R const& right) noexcept -> UBitInt
+    friend constexpr auto operator%(L const& left, R const& right) noexcept -> UBitInt<UBitInt::mixed_width_v<L, R>>
         requires (UBitInt::mixed_operand_v<L, R>)
     {
-        return UBitInt{left} % UBitInt{right};
+        using result_type = UBitInt<UBitInt::mixed_width_v<L, R>>;
+        return result_type{left} % result_type{right};
     }
 
     [[nodiscard]]
@@ -694,10 +716,11 @@ private:
 
     template<typename L, typename R>
     [[nodiscard]]
-    friend constexpr auto operator&(L const& left, R const& right) noexcept -> UBitInt
+    friend constexpr auto operator&(L const& left, R const& right) noexcept -> UBitInt<UBitInt::mixed_width_v<L, R>>
         requires (UBitInt::mixed_operand_v<L, R>)
     {
-        return UBitInt{left} & UBitInt{right};
+        using result_type = UBitInt<UBitInt::mixed_width_v<L, R>>;
+        return result_type{left} & result_type{right};
     }
 
     [[nodiscard]]
@@ -724,10 +747,11 @@ private:
 
     template<typename L, typename R>
     [[nodiscard]]
-    friend constexpr auto operator|(L const& left, R const& right) noexcept -> UBitInt
+    friend constexpr auto operator|(L const& left, R const& right) noexcept -> UBitInt<UBitInt::mixed_width_v<L, R>>
         requires (UBitInt::mixed_operand_v<L, R>)
     {
-        return UBitInt{left} | UBitInt{right};
+        using result_type = UBitInt<UBitInt::mixed_width_v<L, R>>;
+        return result_type{left} | result_type{right};
     }
 
     [[nodiscard]]
@@ -754,10 +778,11 @@ private:
 
     template<typename L, typename R>
     [[nodiscard]]
-    friend constexpr auto operator^(L const& left, R const& right) noexcept -> UBitInt
+    friend constexpr auto operator^(L const& left, R const& right) noexcept -> UBitInt<UBitInt::mixed_width_v<L, R>>
         requires (UBitInt::mixed_operand_v<L, R>)
     {
-        return UBitInt{left} ^ UBitInt{right};
+        using result_type = UBitInt<UBitInt::mixed_width_v<L, R>>;
+        return result_type{left} ^ result_type{right};
     }
 
     template<typename R>
@@ -831,7 +856,8 @@ private:
     friend constexpr auto operator==(L const& left, R const& right) noexcept -> bool
         requires (UBitInt::mixed_operand_v<L, R>)
     {
-        return UBitInt{left} == UBitInt{right};
+        using result_type = UBitInt<UBitInt::mixed_width_v<L, R>>;
+        return result_type{left} == result_type{right};
     }
 
     template<typename L, typename R>
@@ -839,7 +865,8 @@ private:
     friend constexpr auto operator<=>(L const& left, R const& right) noexcept -> ::std::strong_ordering
         requires (UBitInt::mixed_operand_v<L, R>)
     {
-        return UBitInt{left} <=> UBitInt{right};
+        using result_type = UBitInt<UBitInt::mixed_width_v<L, R>>;
+        return result_type{left} <=> result_type{right};
     }
 
     template<details::integer L>
