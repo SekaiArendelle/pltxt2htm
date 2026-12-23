@@ -34,6 +34,10 @@
     #error "Test fail: PLTXT2HTM_HAS_BUILTIN is defined"
 #endif
 
+#if defined(PLTXT2HTM_CONTINUE_LABEL)
+    #error "Test fail: PLTXT2HTM_CONTINUE_LABEL is defined"
+#endif
+
 // Tests are built with ENFORCE, so verify the macro-to-enum mapping.
 static_assert(::pltxt2htm::details::contract_mode == ::pltxt2htm::details::Contracts::enforce);
 
