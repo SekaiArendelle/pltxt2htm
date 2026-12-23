@@ -6,11 +6,20 @@
  */
 
 #pragma push_macro("PLTXT2HTM_HAS_BUILTIN")
+#pragma push_macro("PLTXT2HTM_CONTINUE_LABEL")
 #undef PLTXT2HTM_HAS_BUILTIN
+#undef PLTXT2HTM_CONTINUE_LABEL
 
 // A compiler without __has_builtin cannot confirm support through this query.
 #if defined(__has_builtin)
     #define PLTXT2HTM_HAS_BUILTIN(builtin) __has_builtin(builtin)
 #else
     #define PLTXT2HTM_HAS_BUILTIN(builtin) 0
+#endif
+
+// Labeled `continue` is C++26; fall back to `goto` when it is unavailable.
+#if defined(__cpp_break_label) && __cpp_break_label >= 202611L
+    #define PLTXT2HTM_CONTINUE_LABEL(label) continue label
+#else
+    #define PLTXT2HTM_CONTINUE_LABEL(label) goto label
 #endif
