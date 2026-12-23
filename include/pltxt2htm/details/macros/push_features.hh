@@ -18,7 +18,7 @@
 #pragma push_macro("PLTXT2HTM_CONTINUE_LABEL")
 #undef PLTXT2HTM_CONTINUE_LABEL
 
-// Labeled `continue` is C++26; fall back to `goto` when it is unavailable.
+// Labeled `continue` is C++29; fall back to `goto` when it is unavailable.
 #if defined(__cpp_break_label) && __cpp_break_label >= 202611L
     #define PLTXT2HTM_CONTINUE_LABEL(label) continue label
 #else
