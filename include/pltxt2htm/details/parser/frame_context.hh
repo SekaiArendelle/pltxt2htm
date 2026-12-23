@@ -113,7 +113,7 @@ public:
 };
 
 /**
- * @brief Context for <size=N> / <size=N%> / <size=Nem> frames during parsing.
+ * @brief Context for <size=N> / <size=Npx> / <size=N%> / <size=Nem> frames during parsing.
  */
 class ParserFrameContextWithUnitySizeTagInfo {
 public:

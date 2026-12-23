@@ -980,8 +980,9 @@ struct TryParseSizeTagResult {
 };
 
 /**
- * @brief Parse a `<size=N>`, `<size=N%>` or `<size=Nem>` opening tag.
+ * @brief Parse a `<size=N>`, `<size=Npx>`, `<size=N%>` or `<size=Nem>` opening tag.
  * @details N may be an integer or a fractional decimal such as `12.5`.
+ *          Explicit lowercase `px` is equivalent to a unitless Unity size.
  */
 [[nodiscard]]
 constexpr auto try_parse_size_tag(::pltxt2htm::container::U8StringView pltext) noexcept
@@ -998,7 +999,10 @@ constexpr auto try_parse_size_tag(::pltxt2htm::container::U8StringView pltext) n
     auto const value = opt_value.value();
     auto value_end = value_start + value.consumed;
     auto unit = ::pltxt2htm::Unit::px;
-    if (value_end < pltext.size() && pltext[value_end] == u8'%') {
+    if (value_end + 1 < pltext.size() && pltext[value_end] == u8'p' && pltext[value_end + 1] == u8'x') {
+        value_end += 2;
+    }
+    else if (value_end < pltext.size() && pltext[value_end] == u8'%') {
         unit = ::pltxt2htm::Unit::percent;
         ++value_end;
     }
