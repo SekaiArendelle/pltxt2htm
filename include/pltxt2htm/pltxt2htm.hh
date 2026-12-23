@@ -19,6 +19,8 @@
 #include "container/stack.hh"
 #include "container/queue.hh"
 #include "container/inplace_vector.hh"
+#include "container/map.hh"
+#include "container/set.hh"
 #include "container/string.hh"
 #include "container/array.hh"
 #include "container/span.hh"
