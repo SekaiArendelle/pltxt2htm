@@ -22,7 +22,7 @@ and aliases using the [Windows symbol generator](../scripts/docker/windows-symbo
 | Option | Description |
 |---|---|
 | `CMAKE_CXX_STANDARD` | `23` or `26`. When unset, GCC 16+ uses 26 and other compilers use 23. |
-| `PLTXT2HTM_ENABLE_STACKTRACE` | `AUTO` (default), `ON` or `OFF`. Auto detection probes compile, link and run support, trying `libstdc++exp` if needed. |
+| `PLTXT2HTM_ENABLE_STACKTRACE` | `AUTO` (default), `ON` or `OFF`. Auto detection tries `libstdc++exp` if needed. |
 | `PLTXT2HTM_SANITIZER` | Comma-separated `address`, `undefined` or `memory`. |
 | `PLTXT2HTM_ENABLE_COVERAGE` | Enable coverage with GCC. |
 
