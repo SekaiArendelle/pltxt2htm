@@ -39,7 +39,7 @@ class DecimalBigint {
             ++index;
         }
         if (carry != 0) {
-            if (self.size_storage == limb_count) [[unlikely]] {
+            if (self.size_storage == limb_count) {
                 return false;
             }
             self.limbs[self.size_storage++] = carry;
@@ -49,7 +49,7 @@ class DecimalBigint {
 
     [[nodiscard]]
     constexpr auto add_shifted(this DecimalBigint& self, DecimalBigint const& other, ::std::size_t const offset) noexcept -> bool {
-        if (other.size_storage + offset > limb_count) [[unlikely]] {
+        if (other.size_storage + offset > limb_count) {
             return false;
         }
         while (self.size_storage < other.size_storage + offset) {
@@ -70,7 +70,7 @@ class DecimalBigint {
     [[nodiscard]]
     constexpr auto multiply_large(this DecimalBigint& self, DecimalBigint const& other) noexcept -> bool {
         auto const original = self;
-        if (self.multiply(other.limbs[0]) == false) [[unlikely]] {
+        if (self.multiply(other.limbs[0]) == false) {
             return false;
         }
         for (::std::size_t index{1}; index < other.size_storage; ++index) {
@@ -78,7 +78,7 @@ class DecimalBigint {
                 continue;
             }
             auto term = original;
-            if (term.multiply(other.limbs[index]) == false || self.add_shifted(term, index) == false) [[unlikely]] {
+            if (term.multiply(other.limbs[index]) == false || self.add_shifted(term, index) == false) {
                 return false;
             }
         }
@@ -103,7 +103,7 @@ public:
             carry = static_cast<::std::uint64_t>(product >> 64);
         }
         if (carry != 0) {
-            if (size_storage == limb_count) [[unlikely]] {
+            if (size_storage == limb_count) {
                 return false;
             }
             limbs[size_storage++] = carry;
@@ -123,7 +123,7 @@ public:
     constexpr auto shift_left(::std::size_t const count) noexcept -> bool {
         auto const limb_shift = count / 64;
         auto const bit_shift = static_cast<unsigned>(count % 64);
-        if (size_storage + limb_shift + (bit_shift != 0 ? 1 : 0) > limb_count) [[unlikely]] {
+        if (size_storage + limb_shift + (bit_shift != 0 ? 1 : 0) > limb_count) {
             return false;
         }
         if (size_storage == 0) {
@@ -164,13 +164,13 @@ public:
             for (::std::size_t index{}; index < large_power.size(); ++index) {
                 factor.limbs[index] = large_power[index];
             }
-            if (multiply_large(factor) == false) [[unlikely]] {
+            if (multiply_large(factor) == false) {
                 return false;
             }
             exponent -= 135;
         }
         while (exponent >= 27) {
-            if (multiply(7450580596923828125ull) == false) [[unlikely]] {
+            if (multiply(7450580596923828125ull) == false) {
                 return false;
             }
             exponent -= 27;
