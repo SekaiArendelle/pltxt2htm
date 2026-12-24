@@ -118,10 +118,10 @@ constexpr auto try_clinger_fast_path(::std::uint64_t const mantissa, ::std::int6
     // exact up to the single intended rounding under the default nearest mode.
     auto value = static_cast<T>(mantissa);
     if (exponent < 0) {
-        value /= exact_power_of_ten<T>(static_cast<int>(-exponent));
+        value /= ::pltxt2htm::format::details::exact_power_of_ten<T>(static_cast<int>(-exponent));
     }
     else {
-        value *= exact_power_of_ten<T>(static_cast<int>(exponent));
+        value *= ::pltxt2htm::format::details::exact_power_of_ten<T>(static_cast<int>(exponent));
     }
     return value;
 }
@@ -163,11 +163,11 @@ constexpr auto compute_decimal_error(::std::int64_t const exponent, ::std::uint6
     using Format = DecimalBinaryFormat<T>;
     auto const leading_zeros = ::std::countl_zero(mantissa);
     mantissa <<= leading_zeros;
-    auto const product = compute_decimal_product<Format::significand_bits + 3>(exponent, mantissa);
+    auto const product = ::pltxt2htm::format::details::compute_decimal_product<Format::significand_bits + 3>(exponent, mantissa);
     auto const high = static_cast<::std::uint64_t>(product >> 64);
     auto const high_leading_zeros = static_cast<int>(high >> 63) ^ 1;
     return {.mantissa = high << high_leading_zeros,
-            .power2 = decimal_binary_power(static_cast<::std::int32_t>(exponent)) + Format::significand_bits -
+            .power2 = ::pltxt2htm::format::details::decimal_binary_power(static_cast<::std::int32_t>(exponent)) + Format::significand_bits -
                       Format::minimum_exponent - high_leading_zeros - leading_zeros - 62 + invalid_decimal_power_bias};
 }
 
@@ -184,13 +184,13 @@ constexpr auto compute_decimal_float(::std::int64_t const exponent, ::std::uint6
     }
     auto const leading_zeros = ::std::countl_zero(mantissa);
     mantissa <<= leading_zeros;
-    auto const product = compute_decimal_product<Format::significand_bits + 3>(exponent, mantissa);
+    auto const product = ::pltxt2htm::format::details::compute_decimal_product<Format::significand_bits + 3>(exponent, mantissa);
     auto const high = static_cast<::std::uint64_t>(product >> 64);
     auto const low = static_cast<::std::uint64_t>(product);
     auto const upper_bit = static_cast<int>(high >> 63);
     auto const shift = upper_bit + 64 - Format::significand_bits - 3;
     AdjustedDecimalMantissa answer{.mantissa = high >> shift,
-                                   .power2 = decimal_binary_power(static_cast<::std::int32_t>(exponent)) + upper_bit -
+                                   .power2 = ::pltxt2htm::format::details::decimal_binary_power(static_cast<::std::int32_t>(exponent)) + upper_bit -
                                              leading_zeros - Format::minimum_exponent};
     if (answer.power2 <= 0) {
         if (-answer.power2 + 1 >= 64) {
@@ -328,8 +328,8 @@ constexpr auto make_decimal_bigint(ParsedDecimal const& parsed, ::std::size_t co
     DecimalBigint result{};
     digits = 0;
     bool truncated{};
-    append_decimal_digits(result, parsed.integer, max_digits, digits, truncated);
-    append_decimal_digits(result, parsed.fraction, max_digits, digits, truncated);
+    ::pltxt2htm::format::details::append_decimal_digits(result, parsed.integer, max_digits, digits, truncated);
+    ::pltxt2htm::format::details::append_decimal_digits(result, parsed.fraction, max_digits, digits, truncated);
     if (truncated) {
         bool const ok = result.multiply(10) && result.add(1);
         pltxt2htm_assert(ok, u8"decimal bigint capacity must suffice for truncation");
@@ -349,8 +349,8 @@ constexpr auto positive_decimal_comparison(DecimalBigint& mantissa, ::std::int32
     AdjustedDecimalMantissa answer{
         .mantissa = mantissa.high64(truncated),
         .power2 = mantissa.bit_width() - 64 + Format::significand_bits - Format::minimum_exponent};
-    round_extended_decimal<T>(answer, [truncated](AdjustedDecimalMantissa& value, ::std::int32_t const shift) {
-        round_nearest_decimal(value, shift, [truncated](bool const odd, bool const halfway, bool const above) {
+    ::pltxt2htm::format::details::round_extended_decimal<T>(answer, [truncated](AdjustedDecimalMantissa& value, ::std::int32_t const shift) {
+        ::pltxt2htm::format::details::round_nearest_decimal(value, shift, [truncated](bool const odd, bool const halfway, bool const above) {
             return above || (halfway && truncated) || (odd && halfway);
         });
     });
@@ -362,9 +362,9 @@ template<supported_decimal_float T>
 constexpr auto negative_decimal_comparison(DecimalBigint& real_digits, AdjustedDecimalMantissa adjusted,
                                            ::std::int32_t const exponent) noexcept -> AdjustedDecimalMantissa {
     auto lower = adjusted;
-    round_extended_decimal<T>(
-        lower, [](AdjustedDecimalMantissa& value, ::std::int32_t const shift) { round_down_decimal(value, shift); });
-    auto theoretical = to_extended_decimal(adjusted_to_float<T>(lower));
+    ::pltxt2htm::format::details::round_extended_decimal<T>(
+        lower, [](AdjustedDecimalMantissa& value, ::std::int32_t const shift) { ::pltxt2htm::format::details::round_down_decimal(value, shift); });
+    auto theoretical = ::pltxt2htm::format::details::to_extended_decimal(::pltxt2htm::format::details::adjusted_to_float<T>(lower));
     theoretical.mantissa = (theoretical.mantissa << 1) + 1;
     --theoretical.power2;
     DecimalBigint theoretical_digits{theoretical.mantissa};
@@ -379,8 +379,8 @@ constexpr auto negative_decimal_comparison(DecimalBigint& real_digits, AdjustedD
     }
     pltxt2htm_assert(ok, u8"decimal bigint capacity must suffice for binary scaling");
     auto const ordering = real_digits.compare(theoretical_digits);
-    round_extended_decimal<T>(adjusted, [ordering](AdjustedDecimalMantissa& value, ::std::int32_t const shift) {
-        round_nearest_decimal(
+    ::pltxt2htm::format::details::round_extended_decimal<T>(adjusted, [ordering](AdjustedDecimalMantissa& value, ::std::int32_t const shift) {
+        ::pltxt2htm::format::details::round_nearest_decimal(
             value, shift, [ordering](bool const odd, bool, bool) { return ordering > 0 || (ordering == 0 && odd); });
     });
     return adjusted;
@@ -393,38 +393,38 @@ constexpr auto exact_decimal_comparison(ParsedDecimal const& parsed, AdjustedDec
     using Format = DecimalBinaryFormat<T>;
     adjusted.power2 -= invalid_decimal_power_bias;
     auto const scientific_exponent =
-        decimal_scientific_exponent(parsed.mantissa, static_cast<::std::int32_t>(parsed.exponent));
+        ::pltxt2htm::format::details::decimal_scientific_exponent(parsed.mantissa, static_cast<::std::int32_t>(parsed.exponent));
     ::std::size_t digits{};
-    auto mantissa = make_decimal_bigint(parsed, Format::max_digits, digits);
+    auto mantissa = ::pltxt2htm::format::details::make_decimal_bigint(parsed, Format::max_digits, digits);
     auto const exponent = scientific_exponent + 1 - static_cast<::std::int32_t>(digits);
     if (exponent >= 0) {
-        return positive_decimal_comparison<T>(mantissa, exponent);
+        return ::pltxt2htm::format::details::positive_decimal_comparison<T>(mantissa, exponent);
     }
-    return negative_decimal_comparison<T>(mantissa, adjusted, exponent);
+    return ::pltxt2htm::format::details::negative_decimal_comparison<T>(mantissa, adjusted, exponent);
 }
 
 template<supported_decimal_float T>
 [[nodiscard]]
 constexpr auto convert_parsed_decimal(ParsedDecimal const& parsed) noexcept -> ::pltxt2htm::container::Optional<T> {
     if (parsed.too_many_digits == false) {
-        if (auto const fast = try_clinger_fast_path<T>(parsed.mantissa, parsed.exponent); fast.has_value()) {
+        if (auto const fast = ::pltxt2htm::format::details::try_clinger_fast_path<T>(parsed.mantissa, parsed.exponent); fast.has_value()) {
             return fast;
         }
     }
-    auto adjusted = compute_decimal_float<T>(parsed.exponent, parsed.mantissa);
+    auto adjusted = ::pltxt2htm::format::details::compute_decimal_float<T>(parsed.exponent, parsed.mantissa);
     if (parsed.too_many_digits && adjusted.power2 >= 0) {
-        if (adjusted != compute_decimal_float<T>(parsed.exponent, parsed.mantissa + 1)) {
-            adjusted = compute_decimal_error<T>(parsed.exponent, parsed.mantissa);
+        if (adjusted != ::pltxt2htm::format::details::compute_decimal_float<T>(parsed.exponent, parsed.mantissa + 1)) {
+            adjusted = ::pltxt2htm::format::details::compute_decimal_error<T>(parsed.exponent, parsed.mantissa);
         }
     }
     if (adjusted.power2 < 0) {
-        adjusted = exact_decimal_comparison<T>(parsed, adjusted);
+        adjusted = ::pltxt2htm::format::details::exact_decimal_comparison<T>(parsed, adjusted);
     }
     if (adjusted.power2 == DecimalBinaryFormat<T>::infinite_power ||
         (parsed.mantissa != 0 && adjusted.mantissa == 0 && adjusted.power2 == 0)) {
         return ::pltxt2htm::container::nullopt;
     }
-    return adjusted_to_float<T>(adjusted);
+    return ::pltxt2htm::format::details::adjusted_to_float<T>(adjusted);
 }
 
 } // namespace pltxt2htm::format::details
