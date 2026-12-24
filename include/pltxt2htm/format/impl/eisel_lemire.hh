@@ -214,12 +214,12 @@ constexpr auto compute_decimal_float(::std::int64_t const exponent, ::std::uint6
     }
     answer.mantissa += answer.mantissa & 1;
     answer.mantissa >>= 1;
-    if (answer.mantissa >= (::std::uint64_t{2} << Format::significand_bits)) [[unlikely]] {
+    if (answer.mantissa >= (::std::uint64_t{2} << Format::significand_bits)) {
         answer.mantissa = ::std::uint64_t{1} << Format::significand_bits;
         ++answer.power2;
     }
     answer.mantissa &= ~(::std::uint64_t{1} << Format::significand_bits);
-    if (answer.power2 >= Format::infinite_power) [[unlikely]] {
+    if (answer.power2 >= Format::infinite_power) {
         return {.power2 = Format::infinite_power};
     }
     return answer;
