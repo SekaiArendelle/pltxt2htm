@@ -14,7 +14,6 @@
 
 #include "../../container/array.hh"
 #include "../../numeric/uint128.hh"
-#include "../../details/macros/push_contracts.hh"
 
 namespace pltxt2htm::format::details {
 
@@ -234,5 +233,3 @@ public:
 };
 
 } // namespace pltxt2htm::format::details
-
-#include "../../details/macros/pop_contracts.hh"
