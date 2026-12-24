@@ -88,3 +88,6 @@ csharp/bin/
 
 # OpenCode
 .opencode
+
+# cmake --system-information
+**/__cmake_systeminformation/
