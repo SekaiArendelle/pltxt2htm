@@ -54,7 +54,7 @@ constexpr void scan_decimal_digits(::pltxt2htm::container::U8StringView const di
  *          or a non-zero input that rounds to zero. Exact zero is accepted. The
  *          Clinger fast path assumes the default round-to-nearest environment.
  */
-template<typename T = double>
+template<typename T>
 [[nodiscard]]
 constexpr auto try_parse_decimal(::pltxt2htm::container::U8StringView str) noexcept
     -> ::pltxt2htm::container::Optional<TryParseDecimalResult<T>>

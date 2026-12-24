@@ -51,7 +51,7 @@ constexpr auto try_parse_font_size_decimal(::pltxt2htm::container::U8StringView 
         }
     }
 
-    auto opt_result = ::pltxt2htm::format::try_parse_decimal(str);
+    auto opt_result = ::pltxt2htm::format::try_parse_decimal<double>(str);
     if (opt_result.has_value() == false) {
         return ::pltxt2htm::container::nullopt;
     }

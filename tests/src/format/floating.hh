@@ -149,27 +149,29 @@ inline void check_font_size_syntax_round_trip(::pltxt2htm::container::U8StringVi
 }
 
 inline void check_parse(::pltxt2htm::container::U8StringView const text, ::std::size_t const end, double const value) {
-    auto const result = ::pltxt2htm::format::try_parse_decimal(text);
+    auto const result = ::pltxt2htm::format::try_parse_decimal<double>(text);
     REQUIRE(result.has_value());
     CHECK(result.value().consumed == end);
     CHECK(result.value().value == value);
 }
 
 inline void check_parse_rejected(::pltxt2htm::container::U8StringView const text) {
-    CHECK(::pltxt2htm::format::try_parse_decimal(text).has_value() == false);
+    CHECK(::pltxt2htm::format::try_parse_decimal<double>(text).has_value() == false);
 }
 
-static_assert(::pltxt2htm::format::try_parse_decimal(u8"12.5").value().consumed == 4);
-static_assert(::pltxt2htm::format::try_parse_decimal(u8"12.5").value().value == 12.5);
-static_assert(::pltxt2htm::format::try_parse_decimal(u8"0").value().value == 0.0);
-static_assert(::pltxt2htm::format::try_parse_decimal(u8"1.").has_value() == false);
-static_assert(::pltxt2htm::format::try_parse_decimal(u8".5").has_value() == false);
-static_assert(::pltxt2htm::format::try_parse_decimal(u8"18446744073709551616").value().value == 18446744073709551616.0);
+static_assert(::pltxt2htm::format::try_parse_decimal<double>(u8"12.5").value().consumed == 4);
+static_assert(::pltxt2htm::format::try_parse_decimal<double>(u8"12.5").value().value == 12.5);
+static_assert(::pltxt2htm::format::try_parse_decimal<double>(u8"0").value().value == 0.0);
+static_assert(::pltxt2htm::format::try_parse_decimal<double>(u8"1.").has_value() == false);
+static_assert(::pltxt2htm::format::try_parse_decimal<double>(u8".5").has_value() == false);
+static_assert(::pltxt2htm::format::try_parse_decimal<double>(u8"18446744073709551616").value().value ==
+              18446744073709551616.0);
 static_assert(::pltxt2htm::format::try_parse_decimal<float>(u8"12.5").value().value == 12.5f);
 static_assert(::pltxt2htm::format::try_parse_decimal<float>(u8"0.1").value().value == 0.1f);
-static_assert(::pltxt2htm::format::try_parse_decimal(u8"9007199254740993.0000000000000000000000000000000000000001")
-                  .value()
-                  .value == 9007199254740994.0);
+static_assert(
+    ::pltxt2htm::format::try_parse_decimal<double>(u8"9007199254740993.0000000000000000000000000000000000000001")
+        .value()
+        .value == 9007199254740994.0);
 
 template<typename T>
 inline void check_parse_matches_std_from_chars(::std::string const& text) {
@@ -524,7 +526,7 @@ TEST_SUITE("format_floating") {
             REQUIRE(oracle_result.ptr == text.data() + text.size());
 
             INFO("input: ", text.c_str());
-            auto const result = ::pltxt2htm::format::try_parse_decimal(as_view(text));
+            auto const result = ::pltxt2htm::format::try_parse_decimal<double>(as_view(text));
             if (result.has_value()) {
                 CHECK(result.value().consumed == text.size());
                 CHECK(result.value().value == oracle);
