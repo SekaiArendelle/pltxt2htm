@@ -33,6 +33,10 @@ struct DecimalBinaryFormat;
 
 template<>
 struct DecimalBinaryFormat<float> {
+    static_assert(::std::numeric_limits<float>::is_iec559 && ::std::numeric_limits<float>::radix == 2 &&
+                      ::std::numeric_limits<float>::digits == 24 && sizeof(float) == sizeof(::std::uint32_t),
+                  "decimal parsing requires IEEE-754 binary32");
+
     using bits_type = ::std::uint32_t;
     static constexpr int significand_bits{23};
     static constexpr int minimum_exponent{-127};
@@ -48,6 +52,10 @@ struct DecimalBinaryFormat<float> {
 
 template<>
 struct DecimalBinaryFormat<double> {
+    static_assert(::std::numeric_limits<double>::is_iec559 && ::std::numeric_limits<double>::radix == 2 &&
+                      ::std::numeric_limits<double>::digits == 53 && sizeof(double) == sizeof(::std::uint64_t),
+                  "decimal parsing requires IEEE-754 binary64");
+
     using bits_type = ::std::uint64_t;
     static constexpr int significand_bits{52};
     static constexpr int minimum_exponent{-1023};
@@ -60,13 +68,6 @@ struct DecimalBinaryFormat<double> {
     static constexpr int max_round_to_even_exponent{23};
     static constexpr ::std::size_t max_digits{769};
 };
-
-static_assert(::std::numeric_limits<float>::is_iec559 && ::std::numeric_limits<float>::radix == 2 &&
-                  ::std::numeric_limits<float>::digits == 24 && sizeof(float) == sizeof(::std::uint32_t),
-              "decimal parsing requires IEEE-754 binary32");
-static_assert(::std::numeric_limits<double>::is_iec559 && ::std::numeric_limits<double>::radix == 2 &&
-                  ::std::numeric_limits<double>::digits == 53 && sizeof(double) == sizeof(::std::uint64_t),
-              "decimal parsing requires IEEE-754 binary64");
 
 struct ParsedDecimal {
     ::pltxt2htm::container::U8StringView integer;
