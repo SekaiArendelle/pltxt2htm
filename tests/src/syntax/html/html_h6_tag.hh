@@ -1,6 +1,7 @@
 #pragma once
 
 #include <doctest_config.hh>
+#include <precompile.hh>
 
 TEST_SUITE("html_h6_tag") {
     TEST_CASE("wellformed-tag-preserved") {
