@@ -58,17 +58,21 @@ The CI job uses a dedicated Docker image; see [`docker/windows-symbols/README.md
 
 ## Generated files
 
-Regenerate the version files, the embedded Dragonbox cache binary, and the
-HTML named-character-reference table:
+Regenerate the version files, the Eisel-Lemire textual and embedded caches,
+the embedded Dragonbox cache binary, and the HTML named-character-reference
+table:
 
 ```sh
 pixi run -e scripts gen-version
+pixi run -e scripts gen-eisel-lemire-cache
 pixi run -e scripts gen-dragonbox-cache
 pixi run -e scripts gen-html-named-character-references
 ```
 
 The Dragonbox cache binary is derived from
 `include/pltxt2htm/format/impl/dragonbox_cache_fallback.hh`.
+The Eisel-Lemire generator records the fast_float limb table directly in
+Python and emits both the textual fallback header and the embedded binary.
 
 ## Ignore files
 
