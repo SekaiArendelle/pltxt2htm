@@ -69,10 +69,8 @@ pixi run -e scripts gen-dragonbox-cache
 pixi run -e scripts gen-html-named-character-references
 ```
 
-The Dragonbox cache binary is derived from
-`include/pltxt2htm/format/impl/dragonbox_cache_fallback.hh`.
-The Eisel-Lemire generator records the fast_float limb table directly in
-Python and emits both the textual fallback header and the embedded binary.
+The Eisel-Lemire and Dragonbox generators record their cache limbs directly
+in Python and emit both the textual fallback headers and embedded binaries.
 
 ## Ignore files
 
