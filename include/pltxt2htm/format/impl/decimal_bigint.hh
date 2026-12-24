@@ -95,65 +95,65 @@ public:
     }
 
     [[nodiscard]]
-    constexpr auto multiply(::std::uint64_t const factor) noexcept -> bool {
+    constexpr auto multiply(this DecimalBigint& self, ::std::uint64_t const factor) noexcept -> bool {
         ::std::uint64_t carry{};
-        for (::std::size_t index{}; index < size_storage; ++index) {
-            auto const product = ::pltxt2htm::numeric::UInt128{limbs[index]} * factor + carry;
-            limbs[index] = static_cast<::std::uint64_t>(product);
+        for (::std::size_t index{}; index < self.size_storage; ++index) {
+            auto const product = ::pltxt2htm::numeric::UInt128{self.limbs[index]} * factor + carry;
+            self.limbs[index] = static_cast<::std::uint64_t>(product);
             carry = static_cast<::std::uint64_t>(product >> 64);
         }
         if (carry != 0) {
-            if (size_storage == limb_count) {
+            if (self.size_storage == limb_count) {
                 return false;
             }
-            limbs[size_storage++] = carry;
+            self.limbs[self.size_storage++] = carry;
         }
         if (factor == 0) {
-            size_storage = 0;
+            self.size_storage = 0;
         }
         return true;
     }
 
     [[nodiscard]]
-    constexpr auto add(::std::uint64_t const value) noexcept -> bool {
-        return add_at(value, 0);
+    constexpr auto add(this DecimalBigint& self, ::std::uint64_t const value) noexcept -> bool {
+        return self.add_at(value, 0);
     }
 
     [[nodiscard]]
-    constexpr auto shift_left(::std::size_t const count) noexcept -> bool {
+    constexpr auto shift_left(this DecimalBigint& self, ::std::size_t const count) noexcept -> bool {
         auto const limb_shift = count / 64;
         auto const bit_shift = static_cast<unsigned>(count % 64);
-        if (size_storage + limb_shift + (bit_shift != 0 ? 1 : 0) > limb_count) {
+        if (self.size_storage + limb_shift + (bit_shift != 0 ? 1 : 0) > limb_count) {
             return false;
         }
-        if (size_storage == 0) {
+        if (self.size_storage == 0) {
             return true;
         }
         if (bit_shift != 0) {
             ::std::uint64_t carry{};
-            for (::std::size_t index{}; index < size_storage; ++index) {
-                auto const value = limbs[index];
-                limbs[index] = (value << bit_shift) | carry;
+            for (::std::size_t index{}; index < self.size_storage; ++index) {
+                auto const value = self.limbs[index];
+                self.limbs[index] = (value << bit_shift) | carry;
                 carry = value >> (64 - bit_shift);
             }
             if (carry != 0) {
-                limbs[size_storage++] = carry;
+                self.limbs[self.size_storage++] = carry;
             }
         }
         if (limb_shift != 0) {
-            for (::std::size_t index{size_storage}; index-- > 0;) {
-                limbs[index + limb_shift] = limbs[index];
+            for (::std::size_t index{self.size_storage}; index-- > 0;) {
+                self.limbs[index + limb_shift] = self.limbs[index];
             }
             for (::std::size_t index{}; index < limb_shift; ++index) {
-                limbs[index] = 0;
+                self.limbs[index] = 0;
             }
-            size_storage += limb_shift;
+            self.size_storage += limb_shift;
         }
         return true;
     }
 
     [[nodiscard]]
-    constexpr auto multiply_pow5(::std::uint32_t exponent) noexcept -> bool {
+    constexpr auto multiply_pow5(this DecimalBigint& self, ::std::uint32_t exponent) noexcept -> bool {
         // 5^135, in little-endian limbs. Large steps keep the fallback inexpensive.
         static constexpr auto large_power = ::pltxt2htm::container::to_array<::std::uint64_t>(
             {1414648277510068013ull, 9180637584431281687ull, 4539964771860779200ull, 10482974169319127550ull,
@@ -164,13 +164,13 @@ public:
             for (::std::size_t index{}; index < large_power.size(); ++index) {
                 factor.limbs[index] = large_power[index];
             }
-            if (multiply_large(factor) == false) {
+            if (self.multiply_large(factor) == false) {
                 return false;
             }
             exponent -= 135;
         }
         while (exponent >= 27) {
-            if (multiply(7450580596923828125ull) == false) {
+            if (self.multiply(7450580596923828125ull) == false) {
                 return false;
             }
             exponent -= 27;
@@ -179,36 +179,36 @@ public:
         for (::std::uint32_t index{}; index < exponent; ++index) {
             factor *= 5;
         }
-        return multiply(factor);
+        return self.multiply(factor);
     }
 
     [[nodiscard]]
-    constexpr auto multiply_pow10(::std::uint32_t const exponent) noexcept -> bool {
-        return multiply_pow5(exponent) && shift_left(exponent);
+    constexpr auto multiply_pow10(this DecimalBigint& self, ::std::uint32_t const exponent) noexcept -> bool {
+        return self.multiply_pow5(exponent) && self.shift_left(exponent);
     }
 
     [[nodiscard]]
-    constexpr auto bit_width() const noexcept -> int {
-        if (size_storage == 0) {
+    constexpr auto bit_width(this DecimalBigint const& self) noexcept -> int {
+        if (self.size_storage == 0) {
             return 0;
         }
-        return static_cast<int>((size_storage - 1) * 64) + ::std::bit_width(limbs[size_storage - 1]);
+        return static_cast<int>((self.size_storage - 1) * 64) + ::std::bit_width(self.limbs[self.size_storage - 1]);
     }
 
     [[nodiscard]]
-    constexpr auto high64(bool& truncated) const noexcept -> ::std::uint64_t {
+    constexpr auto high64(this DecimalBigint const& self, bool& truncated) noexcept -> ::std::uint64_t {
         truncated = false;
-        if (size_storage == 0) {
+        if (self.size_storage == 0) {
             return 0;
         }
-        auto const high = limbs[size_storage - 1];
+        auto const high = self.limbs[self.size_storage - 1];
         auto const shift = static_cast<unsigned>(::std::countl_zero(high));
-        if (size_storage == 1) {
+        if (self.size_storage == 1) {
             return high << shift;
         }
-        auto const next = limbs[size_storage - 2];
-        for (::std::size_t index{}; index + 2 < size_storage; ++index) {
-            truncated = truncated || limbs[index] != 0;
+        auto const next = self.limbs[self.size_storage - 2];
+        for (::std::size_t index{}; index + 2 < self.size_storage; ++index) {
+            truncated = truncated || self.limbs[index] != 0;
         }
         if (shift == 0) {
             truncated = truncated || next != 0;
@@ -219,13 +219,13 @@ public:
     }
 
     [[nodiscard]]
-    constexpr auto compare(DecimalBigint const& other) const noexcept -> int {
-        if (size_storage != other.size_storage) {
-            return size_storage < other.size_storage ? -1 : 1;
+    constexpr auto compare(this DecimalBigint const& self, DecimalBigint const& other) noexcept -> int {
+        if (self.size_storage != other.size_storage) {
+            return self.size_storage < other.size_storage ? -1 : 1;
         }
-        for (::std::size_t index{size_storage}; index-- > 0;) {
-            if (limbs[index] != other.limbs[index]) {
-                return limbs[index] < other.limbs[index] ? -1 : 1;
+        for (::std::size_t index{self.size_storage}; index-- > 0;) {
+            if (self.limbs[index] != other.limbs[index]) {
+                return self.limbs[index] < other.limbs[index] ? -1 : 1;
             }
         }
         return 0;
