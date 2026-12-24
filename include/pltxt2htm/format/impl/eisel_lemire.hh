@@ -81,7 +81,7 @@ struct AdjustedDecimalMantissa {
     ::std::int32_t power2{};
 
     [[nodiscard]]
-    friend constexpr auto operator==(AdjustedDecimalMantissa const&, AdjustedDecimalMantissa const&) noexcept
+    constexpr auto operator==(this AdjustedDecimalMantissa const&, AdjustedDecimalMantissa const&) noexcept
         -> bool = default;
 };
 

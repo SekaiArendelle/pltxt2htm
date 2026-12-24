@@ -48,7 +48,8 @@ class DecimalBigint {
     }
 
     [[nodiscard]]
-    constexpr auto add_shifted(this DecimalBigint& self, DecimalBigint const& other, ::std::size_t const offset) noexcept -> bool {
+    constexpr auto add_shifted(this DecimalBigint& self, DecimalBigint const& other,
+                               ::std::size_t const offset) noexcept -> bool {
         if (other.size_storage + offset > limb_count) {
             return false;
         }
