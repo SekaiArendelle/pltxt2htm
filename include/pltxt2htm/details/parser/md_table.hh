@@ -198,7 +198,6 @@ struct TryParseMdTableRawResult {
 [[nodiscard]]
 constexpr auto try_parse_md_table_raw(::pltxt2htm::container::U8StringView pltext) noexcept
     -> ::pltxt2htm::container::Optional<TryParseMdTableRawResult> {
-    ::std::size_t const pltext_size{pltext.size()};
     ::std::size_t current_index{};
 
     // parse header row
@@ -211,8 +210,7 @@ constexpr auto try_parse_md_table_raw(::pltxt2htm::container::U8StringView pltex
     ::std::size_t const num_cols{header_row.size()};
 
     // parse delimiter line (second line) & extract alignment in one pass
-    auto delim_opt = ::pltxt2htm::details::try_parse_md_table_row(
-        ::pltxt2htm::container::U8StringView{pltext.data() + current_index, pltext_size - current_index});
+    auto delim_opt = ::pltxt2htm::details::try_parse_md_table_row(pltext.subview(current_index));
     if (delim_opt.has_value() == false) {
         return ::pltxt2htm::container::nullopt;
     }
@@ -221,12 +219,11 @@ constexpr auto try_parse_md_table_raw(::pltxt2htm::container::U8StringView pltex
     ::pltxt2htm::container::Vector<::pltxt2htm::TableAlign> aligns{};
     bool has_delimiter_content{};
     for (auto const& cell : delim_row) {
-        auto const cell_view = ::pltxt2htm::container::U8StringView{cell};
-        if (cell_view.is_empty()) {
+        if (cell.is_empty()) {
             aligns.push_back(::pltxt2htm::TableAlign::left);
             continue;
         }
-        auto opt_align = ::pltxt2htm::details::try_parse_table_align(cell_view);
+        auto opt_align = ::pltxt2htm::details::try_parse_table_align(cell);
         if (opt_align.has_value() == false) {
             return ::pltxt2htm::container::nullopt;
         }
@@ -257,8 +254,7 @@ constexpr auto try_parse_md_table_raw(::pltxt2htm::container::U8StringView pltex
 
     // parse data rows
     while (true) {
-        auto row_opt = ::pltxt2htm::details::try_parse_md_table_row(
-            ::pltxt2htm::container::U8StringView{pltext.data() + current_index, pltext_size - current_index});
+        auto row_opt = ::pltxt2htm::details::try_parse_md_table_row(pltext.subview(current_index));
         if (row_opt.has_value() == false) {
             break;
         }

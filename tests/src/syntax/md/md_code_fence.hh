@@ -259,8 +259,7 @@ print("Hello World")
         auto once = ::pltxt2htm_test::pltxt2roundtrip_htmld(pltext);
         auto const& once_answer = u8"<pre><code>&amp;\\</code></pre>";
         CHECK(once == once_answer);
-        auto twice =
-            ::pltxt2htm_test::pltxt4htmlunittest(::pltxt2htm::container::U8StringView{once.data(), once.size()});
+        auto twice = ::pltxt2htm_test::pltxt4htmlunittest(once);
         CHECK(twice == once);
     }
 

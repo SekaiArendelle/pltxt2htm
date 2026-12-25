@@ -405,13 +405,11 @@ constexpr auto try_parse_td_style(::pltxt2htm::container::U8StringView pltext, c
 
         // Preserve the existing behavior of ignoring declarations without a usable separator.
         if (has_colon && colon != segment_start) {
-            auto const property =
-                ::pltxt2htm::container::U8StringView{pltext.data() + segment_start, property_end - segment_start};
+            auto const property = pltext.subview(segment_start, property_end - segment_start);
             if (property != ::pltxt2htm::container::U8StringView{u8"text-align"}) {
                 return ::pltxt2htm::container::nullopt;
             }
-            auto const value =
-                ::pltxt2htm::container::U8StringView{pltext.data() + value_start, value_end - value_start};
+            auto const value = pltext.subview(value_start, value_end - value_start);
             auto const opt_align = ::pltxt2htm::details::parse_text_align_value(value);
             if (opt_align.has_value() == false) {
                 return ::pltxt2htm::container::nullopt;
@@ -482,7 +480,7 @@ constexpr auto try_parse_th_tag(::pltxt2htm::container::U8StringView pltext,
                pltext[pos] != u8'\t' && pltext[pos] != u8'/') {
             ++pos;
         }
-        ::pltxt2htm::container::U8StringView const attr_name{pltext.data() + attr_start, pos - attr_start};
+        auto const attr_name = pltext.subview(attr_start, pos - attr_start);
 
         // skip whitespace before '='
         while (pos < pltext_size && (pltext[pos] == u8' ' || pltext[pos] == u8'\t')) {
@@ -514,7 +512,7 @@ constexpr auto try_parse_th_tag(::pltxt2htm::container::U8StringView pltext,
         if (pos >= pltext_size) {
             return ::pltxt2htm::container::nullopt;
         }
-        ::pltxt2htm::container::U8StringView const attr_val{pltext.data() + val_start, pos - val_start};
+        auto const attr_val = pltext.subview(val_start, pos - val_start);
         ::std::size_t const attr_val_size{attr_val.size()};
         ++pos; // skip closing quote
 
@@ -541,8 +539,7 @@ constexpr auto try_parse_th_tag(::pltxt2htm::container::U8StringView pltext,
             if (css_pos >= attr_val_size) {
                 break;
             }
-            ::pltxt2htm::container::U8StringView const css_prop{attr_val.data() + css_prop_start,
-                                                                css_pos - css_prop_start};
+            auto const css_prop = attr_val.subview(css_prop_start, css_pos - css_prop_start);
             ++css_pos; // skip ':'
 
             // skip whitespace before value
@@ -555,8 +552,7 @@ constexpr auto try_parse_th_tag(::pltxt2htm::container::U8StringView pltext,
             while (css_pos < attr_val_size && attr_val[css_pos] != u8';') {
                 ++css_pos;
             }
-            ::pltxt2htm::container::U8StringView const css_val{attr_val.data() + css_val_start,
-                                                               css_pos - css_val_start};
+            auto const css_val = attr_val.subview(css_val_start, css_pos - css_val_start);
             if (css_pos < attr_val_size) {
                 ++css_pos; // skip ';'
             }
@@ -616,7 +612,7 @@ constexpr auto try_parse_td_tag(::pltxt2htm::container::U8StringView pltext,
                pltext[pos] != u8'\t' && pltext[pos] != u8'/') {
             ++pos;
         }
-        ::pltxt2htm::container::U8StringView const attr_name{pltext.data() + attr_start, pos - attr_start};
+        auto const attr_name = pltext.subview(attr_start, pos - attr_start);
 
         // skip whitespace before '='
         while (pos < pltext_size && (pltext[pos] == u8' ' || pltext[pos] == u8'\t')) {
@@ -697,7 +693,7 @@ constexpr auto try_parse_p_tag(::pltxt2htm::container::U8StringView pltext) noex
                pltext[pos] != u8'\t' && pltext[pos] != u8'/') {
             ++pos;
         }
-        ::pltxt2htm::container::U8StringView const attr_name{pltext.data() + attr_start, pos - attr_start};
+        auto const attr_name = pltext.subview(attr_start, pos - attr_start);
         if (attr_name != ::pltxt2htm::container::U8StringView{u8"style"}) {
             return ::pltxt2htm::container::nullopt;
         }
@@ -732,7 +728,7 @@ constexpr auto try_parse_p_tag(::pltxt2htm::container::U8StringView pltext) noex
         if (pos >= pltext_size) {
             return ::pltxt2htm::container::nullopt;
         }
-        ::pltxt2htm::container::U8StringView const attr_val{pltext.data() + val_start, pos - val_start};
+        auto const attr_val = pltext.subview(val_start, pos - val_start);
         ::std::size_t const attr_val_size{attr_val.size()};
         ++pos; // skip closing quote
 
@@ -755,8 +751,7 @@ constexpr auto try_parse_p_tag(::pltxt2htm::container::U8StringView pltext) noex
             if (css_pos >= attr_val_size) {
                 break;
             }
-            ::pltxt2htm::container::U8StringView const css_prop{attr_val.data() + css_prop_start,
-                                                                css_pos - css_prop_start};
+            auto const css_prop = attr_val.subview(css_prop_start, css_pos - css_prop_start);
             ++css_pos; // skip ':'
 
             // skip whitespace before value
@@ -769,8 +764,7 @@ constexpr auto try_parse_p_tag(::pltxt2htm::container::U8StringView pltext) noex
             while (css_pos < attr_val_size && attr_val[css_pos] != u8';') {
                 ++css_pos;
             }
-            ::pltxt2htm::container::U8StringView const css_val{attr_val.data() + css_val_start,
-                                                               css_pos - css_val_start};
+            auto const css_val = attr_val.subview(css_val_start, css_pos - css_val_start);
             if (css_pos < attr_val_size) {
                 ++css_pos; // skip ';'
             }
@@ -1207,10 +1201,7 @@ constexpr auto try_parse_align_tag(::pltxt2htm::container::U8StringView pltext) 
         auto const keyword = candidate.keyword;
         ::std::size_t const keyword_size{keyword.size()};
         auto const candidate_align = candidate.align;
-        if (value_view_size < keyword_size) {
-            continue;
-        }
-        if (::pltxt2htm::container::U8StringView{value_view.data(), keyword_size} != keyword) {
+        if (!value_view.starts_with(keyword)) {
             continue;
         }
         if (value_view_size > keyword_size) {
@@ -1631,10 +1622,7 @@ struct TryParseVerticalAlignValueResult {
 constexpr auto try_parse_vertical_align_keyword(::pltxt2htm::container::U8StringView pltext,
                                                 ::pltxt2htm::container::U8StringView const keyword) noexcept
     -> ::pltxt2htm::container::Optional<::std::size_t> {
-    if (pltext.size() < keyword.size()) {
-        return ::pltxt2htm::container::nullopt;
-    }
-    if (::pltxt2htm::container::U8StringView{pltext.data(), keyword.size()} != keyword) {
+    if (!pltext.starts_with(keyword)) {
         return ::pltxt2htm::container::nullopt;
     }
     if (pltext.size() > keyword.size()) {
@@ -1773,8 +1761,7 @@ constexpr auto try_parse_span_style(::pltxt2htm::container::U8StringView pltext,
         if (p >= pltext_size || property_end == property_start) {
             return ::pltxt2htm::container::nullopt;
         }
-        auto const property =
-            ::pltxt2htm::container::U8StringView{pltext.data() + property_start, property_end - property_start};
+        auto const property = pltext.subview(property_start, property_end - property_start);
         ++p;
 
         while (p < pltext_size && (pltext[p] == u8' ' || pltext[p] == u8'\t')) {
@@ -1912,7 +1899,7 @@ constexpr auto try_parse_span_tag(::pltxt2htm::container::U8StringView pltext) n
                pltext[pos] != u8'\t' && pltext[pos] != u8'/') {
             ++pos;
         }
-        ::pltxt2htm::container::U8StringView const attr_name{pltext.data() + attr_start, pos - attr_start};
+        auto const attr_name = pltext.subview(attr_start, pos - attr_start);
 
         // skip whitespace before '='
         while (pos < pltext_size && (pltext[pos] == u8' ' || pltext[pos] == u8'\t')) {
@@ -2028,8 +2015,7 @@ constexpr auto try_parse_mark_style(::pltxt2htm::container::U8StringView pltext,
         if (p >= pltext_size || property_end == property_start) {
             return ::pltxt2htm::container::nullopt;
         }
-        auto const property =
-            ::pltxt2htm::container::U8StringView{pltext.data() + property_start, property_end - property_start};
+        auto const property = pltext.subview(property_start, property_end - property_start);
         ++p;
         while (p < pltext_size && (pltext[p] == u8' ' || pltext[p] == u8'\t')) {
             ++p;
@@ -2127,7 +2113,7 @@ constexpr auto try_parse_mark_tag(::pltxt2htm::container::U8StringView pltext) n
                pltext[pos] != u8'\t' && pltext[pos] != u8'/') {
             ++pos;
         }
-        ::pltxt2htm::container::U8StringView const attr_name{pltext.data() + attr_start, pos - attr_start};
+        auto const attr_name = pltext.subview(attr_start, pos - attr_start);
 
         // skip whitespace before '='
         while (pos < pltext_size && (pltext[pos] == u8' ' || pltext[pos] == u8'\t')) {
@@ -2264,7 +2250,7 @@ constexpr auto try_parse_code_tag(::pltxt2htm::container::U8StringView pltext) n
                pltext[pos] != u8'\t' && pltext[pos] != u8'/') {
             ++pos;
         }
-        ::pltxt2htm::container::U8StringView const attr_name{pltext.data() + attr_start, pos - attr_start};
+        auto const attr_name = pltext.subview(attr_start, pos - attr_start);
 
         // skip whitespace before '='
         while (pos < pltext_size && (pltext[pos] == u8' ' || pltext[pos] == u8'\t')) {
@@ -2301,7 +2287,7 @@ constexpr auto try_parse_code_tag(::pltxt2htm::container::U8StringView pltext) n
         if (pos >= pltext_size) {
             return ::pltxt2htm::container::nullopt;
         }
-        ::pltxt2htm::container::U8StringView const attr_val{pltext.data() + val_start, pos - val_start};
+        auto const attr_val = pltext.subview(val_start, pos - val_start);
         ++pos; // skip closing quote
 
         // only lowercase "class" attribute is allowed
@@ -2469,7 +2455,7 @@ constexpr auto try_parse_input_checkbox_tag(::pltxt2htm::container::U8StringView
                pltext[pos] != u8'\t' && pltext[pos] != u8'/') {
             ++pos;
         }
-        ::pltxt2htm::container::U8StringView const attr_name{pltext.data() + attr_start, pos - attr_start};
+        auto const attr_name = pltext.subview(attr_start, pos - attr_start);
 
         // boolean attribute without value: "disabled" or "checked"
         if (pos < pltext_size &&
@@ -2512,7 +2498,7 @@ constexpr auto try_parse_input_checkbox_tag(::pltxt2htm::container::U8StringView
         if (pos >= pltext_size) {
             return ::pltxt2htm::container::nullopt;
         }
-        ::pltxt2htm::container::U8StringView const attr_val{pltext.data() + val_start, pos - val_start};
+        auto const attr_val = pltext.subview(val_start, pos - val_start);
         ++pos; // skip closing quote
 
         // only "type=checkbox" is allowed
@@ -2592,7 +2578,7 @@ constexpr auto try_parse_ol_tag(::pltxt2htm::container::U8StringView pltext) noe
                pltext[pos] != u8'\t' && pltext[pos] != u8'/') {
             ++pos;
         }
-        ::pltxt2htm::container::U8StringView const attr_name{pltext.data() + attr_start, pos - attr_start};
+        auto const attr_name = pltext.subview(attr_start, pos - attr_start);
 
         // only the `start` attribute is supported (lowercase), and it must have a value
         if (attr_name != ::pltxt2htm::container::U8StringView{u8"start"}) {
@@ -2624,7 +2610,7 @@ constexpr auto try_parse_ol_tag(::pltxt2htm::container::U8StringView pltext) noe
         if (pos >= pltext_size) {
             return ::pltxt2htm::container::nullopt;
         }
-        ::pltxt2htm::container::U8StringView const attr_val{pltext.data() + val_start, pos - val_start};
+        auto const attr_val = pltext.subview(val_start, pos - val_start);
         ++pos; // skip closing quote
 
         auto opt_value = ::pltxt2htm::format::try_parse_decimal<::std::size_t>(attr_val);
@@ -2694,7 +2680,7 @@ constexpr auto try_parse_img_tag(::pltxt2htm::container::U8StringView pltext) no
                pltext[pos] != u8'\t' && pltext[pos] != u8'/') {
             ++pos;
         }
-        ::pltxt2htm::container::U8StringView const attr_name{pltext.data() + attr_start, pos - attr_start};
+        auto const attr_name = pltext.subview(attr_start, pos - attr_start);
 
         // skip whitespace before '='
         while (pos < pltext_size && (pltext[pos] == u8' ' || pltext[pos] == u8'\t')) {
@@ -2726,7 +2712,7 @@ constexpr auto try_parse_img_tag(::pltxt2htm::container::U8StringView pltext) no
         if (pos >= pltext_size) {
             return ::pltxt2htm::container::nullopt;
         }
-        ::pltxt2htm::container::U8StringView const attr_val{pltext.data() + val_start, pos - val_start};
+        auto const attr_val = pltext.subview(val_start, pos - val_start);
         ++pos; // skip closing quote
 
         // recognize attribute
@@ -3816,7 +3802,7 @@ constexpr auto try_parse_html_a_tag(::pltxt2htm::container::U8StringView pltext)
     if (pos >= pltext_size) {
         return {};
     }
-    ::pltxt2htm::container::U8StringView const attr_val{pltext.data() + val_start, pos - val_start};
+    auto const attr_val = pltext.subview(val_start, pos - val_start);
     ++pos;
     while (pos < pltext_size && (pltext[pos] == u8' ' || pltext[pos] == u8'\t')) {
         ++pos;

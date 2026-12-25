@@ -872,16 +872,14 @@ TEST_SUITE("html_span_tag") {
     TEST_CASE("em-font-size-roundtrip") {
         // em font-size roundtrip through the HTML parser
         auto html = ::pltxt2htm_test::pltxt2roundtrip_htmld(u8"<span style=\"font-size:16em\">text</span>");
-        auto reparsed_html =
-            ::pltxt2htm_test::pltxt4htmlunittest(::pltxt2htm::container::U8StringView{html.data(), html.size()});
+        auto reparsed_html = ::pltxt2htm_test::pltxt4htmlunittest(html);
         CHECK(reparsed_html == html);
     }
 
     TEST_CASE("em-offset-roundtrip") {
         // em vertical-align roundtrip through the HTML parser
         auto html = ::pltxt2htm_test::pltxt2roundtrip_htmld(u8"<span style=\"vertical-align:10em\">text</span>");
-        auto reparsed_html =
-            ::pltxt2htm_test::pltxt4htmlunittest(::pltxt2htm::container::U8StringView{html.data(), html.size()});
+        auto reparsed_html = ::pltxt2htm_test::pltxt4htmlunittest(html);
         CHECK(reparsed_html == html);
     }
 

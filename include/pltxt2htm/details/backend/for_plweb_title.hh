@@ -103,7 +103,7 @@ entry:
                 constexpr auto open_tag =
                     ::pltxt2htm::details::concat(U8LiteralString{u8"<span style=\"color:"},
                                                  ::pltxt2htm::PlA::get_color_literal(), U8LiteralString{u8";\">"});
-                result.append(::pltxt2htm::container::U8StringView{open_tag});
+                result.append(open_tag);
                 PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::html_span: {
@@ -191,8 +191,7 @@ entry:
                 call_stack.push_frame(BackendFrame(active_node.get_subast(), ::pltxt2htm::NodeKind::html_a));
                 result.append(u8"<a href=\"");
                 auto const& html_a_url = active_node.get_url().as_string();
-                ::pltxt2htm::details::append_html_escaped_attribute_value(
-                    result, ::pltxt2htm::container::U8StringView{html_a_url});
+                ::pltxt2htm::details::append_html_escaped_attribute_value(result, html_a_url);
                 if (active_node.get_internal()) {
                     result.append(u8"\" internal>");
                 }
@@ -429,8 +428,7 @@ entry:
                 auto const& active_node = node.as_pl_external();
                 result.append(u8"<a href=\"");
                 auto const& external_url = active_node.get_url().as_string();
-                ::pltxt2htm::details::append_html_escaped_attribute_value(
-                    result, ::pltxt2htm::container::U8StringView{external_url});
+                ::pltxt2htm::details::append_html_escaped_attribute_value(result, external_url);
                 result.append(u8"\">");
                 call_stack.push_frame(BackendFrame(active_node.get_subast(), ::pltxt2htm::NodeKind::pl_external));
                 PLTXT2HTM_CONTINUE_LABEL(entry);
@@ -439,8 +437,7 @@ entry:
                 auto const& active_node = node.as_unity_link();
                 result.append(u8"<a href=\"");
                 auto const& link_url = active_node.get_url().as_string();
-                ::pltxt2htm::details::append_html_escaped_attribute_value(
-                    result, ::pltxt2htm::container::U8StringView{link_url});
+                ::pltxt2htm::details::append_html_escaped_attribute_value(result, link_url);
                 result.append(u8"\">");
                 call_stack.push_frame(BackendFrame(active_node.get_subast(), ::pltxt2htm::NodeKind::unity_link));
                 PLTXT2HTM_CONTINUE_LABEL(entry);
@@ -449,8 +446,7 @@ entry:
                 auto const& active_node = node.as_md_link();
                 result.append(u8"<a href=\"");
                 auto const& md_link_url = active_node.get_url().as_string();
-                ::pltxt2htm::details::append_html_escaped_attribute_value(
-                    result, ::pltxt2htm::container::U8StringView{md_link_url});
+                ::pltxt2htm::details::append_html_escaped_attribute_value(result, md_link_url);
                 result.append(u8"\">");
                 call_stack.push_frame(BackendFrame(active_node.get_subast(), ::pltxt2htm::NodeKind::md_link));
                 PLTXT2HTM_CONTINUE_LABEL(entry);
@@ -459,8 +455,7 @@ entry:
                 auto const& active_node = node.as_url();
                 auto const& url_str = active_node.as_string();
                 ::pltxt2htm::container::U8String escaped_url{};
-                ::pltxt2htm::details::append_html_escaped_attribute_value(
-                    escaped_url, ::pltxt2htm::container::U8StringView{url_str});
+                ::pltxt2htm::details::append_html_escaped_attribute_value(escaped_url, url_str);
                 result.append(u8"<a href=\"");
                 result.append(escaped_url);
                 result.append(u8"\">");
