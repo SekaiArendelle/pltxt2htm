@@ -96,7 +96,6 @@ struct SpanTestThrowingEqualitySentinel {
     }
 };
 
-static_assert(::pltxt2htm::container::dynamic_extent == ::std::dynamic_extent);
 static_assert(::std::is_trivially_copyable_v<IntSpan>);
 static_assert(::std::is_standard_layout_v<IntSpan>);
 static_assert(::std::is_trivially_copyable_v<StaticIntSpan>);
@@ -127,8 +126,12 @@ static_assert(::std::same_as<::std::iter_reference_t<ConstIntSpan::const_reverse
 static_assert(::std::same_as<ConstIntSpan::element_type, int const>);
 static_assert(::std::same_as<ConstIntSpan::value_type, int>);
 static_assert(::std::same_as<ConstIntSpan::reference, int const&>);
-static_assert(IntSpan::extent == ::pltxt2htm::container::dynamic_extent);
-static_assert(StaticIntSpan::extent == 3);
+static_assert(IntSpan::extent == ::pltxt2htm::container::nullopt);
+static_assert(StaticIntSpan::extent.value() == 3);
+static_assert(::pltxt2htm::container::Span<int, 0>::extent.value() == 0);
+static_assert(::pltxt2htm::container::Span<int, ::std::dynamic_extent>::extent.value() == ::std::dynamic_extent);
+static_assert(
+    ::std::same_as<::pltxt2htm::container::Span<int, -1>, ::pltxt2htm::container::Span<int, ::std::dynamic_extent>>);
 static_assert(::pltxt2htm::container::is_span<IntSpan>);
 static_assert(::pltxt2htm::container::is_span<StaticIntSpan const&>);
 static_assert(!::pltxt2htm::container::is_span<int>);
@@ -239,7 +242,7 @@ static_assert(::std::same_as<decltype(::std::declval<StaticIntSpan>().last(2)), 
 static_assert(::std::same_as<decltype(::std::declval<StaticIntSpan>().subspan(1)), IntSpan>);
 
 TEST_SUITE("container_span") {
-    template<::std::size_t Offset, ::std::size_t Count>
+    template<::std::size_t Offset, ::pltxt2htm::details::ConstantOptional<::std::size_t> Count>
     consteval auto test_template_subspan() noexcept -> bool {
         int values[]{1, 2, 3};
         StaticIntSpan const fixed{values};
@@ -248,10 +251,11 @@ TEST_SUITE("container_span") {
         ::std::span<int> const standard_dynamic{values};
         auto const fixed_slice = fixed.subspan<Offset, Count>();
         auto const dynamic_slice = dynamic.subspan<Offset, Count>();
-        auto const expected_fixed = standard_fixed.subspan<Offset, Count>();
-        auto const expected_dynamic = standard_dynamic.subspan<Offset, Count>();
+        auto const expected_fixed = standard_fixed.subspan<Offset, Count.value_or(::std::dynamic_extent)>();
+        auto const expected_dynamic = standard_dynamic.subspan<Offset, Count.value_or(::std::dynamic_extent)>();
         static_assert(decltype(fixed_slice)::extent == decltype(expected_fixed)::extent);
-        static_assert(decltype(dynamic_slice)::extent == decltype(expected_dynamic)::extent);
+        static_assert(decltype(dynamic_slice)::extent.value_or(::std::dynamic_extent) ==
+                      decltype(expected_dynamic)::extent);
         return fixed_slice.data() == expected_fixed.data() && fixed_slice.size() == expected_fixed.size() &&
                dynamic_slice.data() == expected_dynamic.data() && dynamic_slice.size() == expected_dynamic.size();
     }
@@ -259,7 +263,7 @@ TEST_SUITE("container_span") {
     template<::std::size_t Offset, ::std::size_t... Counts>
     consteval auto test_template_subspans(::std::index_sequence<Counts...>) noexcept -> bool {
         return (test_template_subspan<Offset, Counts>() && ...) &&
-               test_template_subspan<Offset, ::pltxt2htm::container::dynamic_extent>();
+               test_template_subspan<Offset, ::pltxt2htm::container::nullopt>();
     }
 
     static_assert(test_template_subspans<0>(::std::make_index_sequence<4>{}));
@@ -497,6 +501,7 @@ TEST_SUITE("container_span") {
         CHECK(view.front() == 4);
         CHECK(view.back() == 6);
         CHECK(view.subspan(1).size() == 2);
+        CHECK(view.subspan(1, ::pltxt2htm::container::nullopt).size() == 2);
     }
 
     TEST_CASE("copy-and-convert") {
