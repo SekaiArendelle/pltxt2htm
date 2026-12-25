@@ -16,6 +16,8 @@
 #endif
 
 #include "container/deque.hh"
+#include "container/stack.hh"
+#include "container/queue.hh"
 #include "container/inplace_vector.hh"
 #include "container/string.hh"
 #include "container/array.hh"
@@ -23,6 +25,7 @@
 #include "container/string_view.hh"
 #include "container/cstring_view.hh"
 #include "container/optional.hh"
+#include "container/constant_optional.hh"
 #include "container/vector.hh"
 #include "numeric/uint128.hh"
 #include "numeric/uint192.hh"

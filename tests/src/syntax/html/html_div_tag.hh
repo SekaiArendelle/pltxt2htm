@@ -1,6 +1,7 @@
 #pragma once
 
-#include "doctest_config.hh"
+#include <doctest_config.hh>
+#include <precompile.hh>
 
 TEST_SUITE("html_div_tag") {
     // web backend renders <div style="margin-left:..."> as a block-level div with CSS margins

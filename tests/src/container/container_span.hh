@@ -17,7 +17,7 @@
 #include <pltxt2htm/container/vector.hh>
 #include <pltxt2htm/details/concepts.hh>
 
-#include "doctest_config.hh"
+#include <doctest_config.hh>
 #include "details/concepts.hh"
 
 using IntSpan = ::pltxt2htm::container::Span<int>;

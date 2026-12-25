@@ -1,15 +1,26 @@
 #pragma once
 
-#include "doctest_config.hh"
+#include <doctest_config.hh>
+#include <precompile.hh>
 
 TEST_SUITE("html_span_tag") {
     TEST_CASE("color-style-conversion") {
         auto const& pltext = u8"<span style=\"color:red\">text</span>";
         auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(pltext);
-        auto const& answer = u8"<span style=\"color:red;\">text</span>";
+        auto const& answer = u8"<span style=\"color:#FF0000;\">text</span>";
         CHECK(html == answer);
         auto plunity_richtext = ::pltxt2htm_test::pltxt2plunity_introduction(pltext);
-        auto const& plunity_richtext_answer = u8"<color=red>text</color>";
+        auto const& plunity_richtext_answer = u8"<color=#FF0000>text</color>";
+        CHECK(plunity_richtext == plunity_richtext_answer);
+    }
+
+    TEST_CASE("alpha-hex-normalizes-and-survives-both-backends") {
+        auto const& pltext = u8"<span style=\"color:#1234\">text</span>";
+        auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(pltext);
+        auto const& answer = u8"<span style=\"color:#11223344;\">text</span>";
+        CHECK(html == answer);
+        auto plunity_richtext = ::pltxt2htm_test::pltxt2plunity_introduction(pltext);
+        auto const& plunity_richtext_answer = u8"<color=#11223344>text</color>";
         CHECK(plunity_richtext == plunity_richtext_answer);
     }
 
@@ -58,17 +69,17 @@ TEST_SUITE("html_span_tag") {
     TEST_CASE("combined-color-font-size") {
         auto const& pltext = u8"<span style=\"color:blue;font-size:16px\">text</span>";
         auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(pltext);
-        auto const& answer = u8"<span style=\"color:blue;font-size:16px;\">text</span>";
+        auto const& answer = u8"<span style=\"color:#0000FF;font-size:16px;\">text</span>";
         CHECK(html == answer);
         auto plunity_richtext = ::pltxt2htm_test::pltxt2plunity_introduction(pltext);
-        auto const& plunity_richtext_answer = u8"<color=blue><size=32>text</size></color>";
+        auto const& plunity_richtext_answer = u8"<color=#0000FF><size=32>text</size></color>";
         CHECK(plunity_richtext == plunity_richtext_answer);
     }
 
     TEST_CASE("style-whitespace-normalize") {
         auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(
             u8"<span style=\" ; color \t : \t red \t ; ; font-size : 20px ; \">text</span>");
-        auto const& answer = u8"<span style=\"color:red;font-size:20px;\">text</span>";
+        auto const& answer = u8"<span style=\"color:#FF0000;font-size:20px;\">text</span>";
         CHECK(html == answer);
     }
 
@@ -88,7 +99,7 @@ TEST_SUITE("html_span_tag") {
 
     TEST_CASE("tag-internal-whitespace") {
         auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(u8"<span  style=\"color:red\"  >text</span  >");
-        auto const& answer = u8"<span style=\"color:red;\">text</span>";
+        auto const& answer = u8"<span style=\"color:#FF0000;\">text</span>";
         CHECK(html == answer);
     }
 
@@ -112,7 +123,7 @@ TEST_SUITE("html_span_tag") {
 
     TEST_CASE("trailing-semicolon-normalized") {
         auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(u8"<span style=\"color:red;\">text</span>");
-        auto const& answer = u8"<span style=\"color:red;\">text</span>";
+        auto const& answer = u8"<span style=\"color:#FF0000;\">text</span>";
         CHECK(html == answer);
     }
 
@@ -147,7 +158,8 @@ TEST_SUITE("html_span_tag") {
     }
 
     TEST_CASE("duplicate-font-size-rejected") {
-        auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(u8"<span style=\"font-size:20px;font-size:30px\">text</span>");
+        auto html =
+            ::pltxt2htm_test::pltxt2fixedadv_htmld(u8"<span style=\"font-size:20px;font-size:30px\">text</span>");
         auto const& answer = u8"&lt;span&nbsp;style=&quot;font-size:20px;font-size:30px&quot;&gt;text&lt;/span&gt;";
         CHECK(html == answer);
     }
@@ -160,12 +172,13 @@ TEST_SUITE("html_span_tag") {
 
     TEST_CASE("color-with-percent-size") {
         auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(u8"<span style=\"color:blue;font-size:80%\">text</span>");
-        auto const& answer = u8"<span style=\"color:blue;font-size:80%;\">text</span>";
+        auto const& answer = u8"<span style=\"color:#0000FF;font-size:80%;\">text</span>";
         CHECK(html == answer);
     }
 
     TEST_CASE("mixed-unit-duplicate-size") {
-        auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(u8"<span style=\"font-size:80%;font-size:30px\">text</span>");
+        auto html =
+            ::pltxt2htm_test::pltxt2fixedadv_htmld(u8"<span style=\"font-size:80%;font-size:30px\">text</span>");
         auto const& answer = u8"&lt;span&nbsp;style=&quot;font-size:80%;font-size:30px&quot;&gt;text&lt;/span&gt;";
         CHECK(html == answer);
     }
@@ -179,52 +192,53 @@ TEST_SUITE("html_span_tag") {
     TEST_CASE("nested-same-color-flatten") {
         auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(
             u8"<span style=\"color:red\"><span style=\"color:red\">text</span></span>");
-        auto const& answer = u8"<span style=\"color:red;\">text</span>";
+        auto const& answer = u8"<span style=\"color:#FF0000;\">text</span>";
         CHECK(html == answer);
     }
 
     TEST_CASE("same-color-siblings-merge") {
-        auto html =
-            ::pltxt2htm_test::pltxt2fixedadv_htmld(u8"<span style=\"color:red\">a<span style=\"color:red\">b</span>c</span>");
-        auto const& answer = u8"<span style=\"color:red;\">abc</span>";
+        auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(
+            u8"<span style=\"color:red\">a<span style=\"color:red\">b</span>c</span>");
+        auto const& answer = u8"<span style=\"color:#FF0000;\">abc</span>";
         CHECK(html == answer);
     }
 
     TEST_CASE("inner-color-wins") {
         auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(
             u8"<span style=\"color:red\"><span style=\"color:blue\">text</span></span>");
-        auto const& answer = u8"<span style=\"color:blue;\">text</span>";
+        auto const& answer = u8"<span style=\"color:#0000FF;\">text</span>";
         CHECK(html == answer);
     }
 
     TEST_CASE("nested-distinct-colors") {
-        auto html =
-            ::pltxt2htm_test::pltxt2fixedadv_htmld(u8"<span style=\"color:red\">a<span style=\"color:blue\">b</span></span>");
-        auto const& answer = u8"<span style=\"color:red;\">a<span style=\"color:blue;\">b</span></span>";
+        auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(
+            u8"<span style=\"color:red\">a<span style=\"color:blue\">b</span></span>");
+        auto const& answer = u8"<span style=\"color:#FF0000;\">a<span style=\"color:#0000FF;\">b</span></span>";
         CHECK(html == answer);
     }
 
     TEST_CASE("strong-preserves-inner-color") {
         auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(u8"<strong><span style=\"color:red\">text</span></strong>");
-        auto const& answer = u8"<strong><span style=\"color:red;\">text</span></strong>";
+        auto const& answer = u8"<strong><span style=\"color:#FF0000;\">text</span></strong>";
         CHECK(html == answer);
     }
 
     TEST_CASE("anchor-without-url-dropped") {
         auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(u8"<a><span style=\"color:red\">text</span></a>");
-        auto const& answer = u8"<span style=\"color:red;\">text</span>";
+        auto const& answer = u8"<span style=\"color:#FF0000;\">text</span>";
         CHECK(html == answer);
     }
 
     TEST_CASE("outer-color-fully-overridden") {
-        auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(u8"<color=green><span style=\"color:red\">text</span></color>");
-        auto const& answer = u8"<span style=\"color:red;\">text</span>";
+        auto html =
+            ::pltxt2htm_test::pltxt2fixedadv_htmld(u8"<color=green><span style=\"color:red\">text</span></color>");
+        auto const& answer = u8"<span style=\"color:#FF0000;\">text</span>";
         CHECK(html == answer);
     }
 
     TEST_CASE("matching-color-flattens") {
         auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(u8"<color=red>a<span style=\"color:red\">b</span>c</color>");
-        auto const& answer = u8"<span style=\"color:red;\">abc</span>";
+        auto const& answer = u8"<span style=\"color:#FF0000;\">abc</span>";
         CHECK(html == answer);
     }
 
@@ -242,7 +256,7 @@ TEST_SUITE("html_span_tag") {
 
     TEST_CASE("anchor-outer-inner-differ") {
         auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(u8"<a>a<span style=\"color:red;\">b</span>c</a>");
-        auto const& answer = u8"<span style=\"color:#0000AA;\">a<span style=\"color:red;\">b</span>c</span>";
+        auto const& answer = u8"<span style=\"color:#0000AA;\">a<span style=\"color:#FF0000;\">b</span>c</span>";
         CHECK(html == answer);
     }
 
@@ -253,8 +267,9 @@ TEST_SUITE("html_span_tag") {
     }
 
     TEST_CASE("inner-color-overrides-outer") {
-        auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(u8"<span style=\"color:red\"><color=blue>text</color></span>");
-        auto const& answer = u8"<span style=\"color:blue;\">text</span>";
+        auto html =
+            ::pltxt2htm_test::pltxt2fixedadv_htmld(u8"<span style=\"color:red\"><color=blue>text</color></span>");
+        auto const& answer = u8"<span style=\"color:#0000FF;\">text</span>";
         CHECK(html == answer);
     }
 
@@ -270,7 +285,7 @@ TEST_SUITE("html_span_tag") {
         // color+font-size matched nesting: should flatten
         auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(
             u8"<span style=\"color:red;font-size:20px\"><span style=\"color:red;font-size:20px\">text</span></span>");
-        auto const& answer = u8"<span style=\"color:red;font-size:20px;\">text</span>";
+        auto const& answer = u8"<span style=\"color:#FF0000;font-size:20px;\">text</span>";
         CHECK(html == answer);
     }
 
@@ -278,14 +293,15 @@ TEST_SUITE("html_span_tag") {
         // color+font-size, font-size different: should NOT flatten, inner wins
         auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(
             u8"<span style=\"color:red;font-size:20px\"><span style=\"color:red;font-size:16px\">text</span></span>");
-        auto const& answer = u8"<span style=\"color:red;font-size:16px;\">text</span>";
+        auto const& answer = u8"<span style=\"color:#FF0000;font-size:16px;\">text</span>";
         CHECK(html == answer);
     }
 
     TEST_CASE("unmatched-font-size-preserved") {
         // color=red wrapping font-size-only span with siblings: span preserved (no color to match)
-        auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(u8"<color=red>a<span style=\"font-size:20px\">b</span>c</color>");
-        auto const& answer = u8"<span style=\"color:red;\">a<span style=\"font-size:20px;\">b</span>c</span>";
+        auto html =
+            ::pltxt2htm_test::pltxt2fixedadv_htmld(u8"<color=red>a<span style=\"font-size:20px\">b</span>c</color>");
+        auto const& answer = u8"<span style=\"color:#FF0000;\">a<span style=\"font-size:20px;\">b</span>c</span>";
         CHECK(html == answer);
     }
 
@@ -294,7 +310,8 @@ TEST_SUITE("html_span_tag") {
         // (flattening would lose the font-size)
         auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(
             u8"<color=red>a<span style=\"color:red;font-size:20px\">b</span>c</color>");
-        auto const& answer = u8"<span style=\"color:red;\">a<span style=\"color:red;font-size:20px;\">b</span>c</span>";
+        auto const& answer =
+            u8"<span style=\"color:#FF0000;\">a<span style=\"color:#FF0000;font-size:20px;\">b</span>c</span>";
         CHECK(html == answer);
     }
 
@@ -309,7 +326,7 @@ TEST_SUITE("html_span_tag") {
         // non-overlapping nested attrs: merge outer font-size with inner color
         auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(
             u8"<span style=\"font-size:20px\"><span style=\"color:red\">text</span></span>");
-        auto const& answer = u8"<span style=\"color:red;font-size:20px;\">text</span>";
+        auto const& answer = u8"<span style=\"color:#FF0000;font-size:20px;\">text</span>";
         CHECK(html == answer);
     }
 
@@ -318,14 +335,14 @@ TEST_SUITE("html_span_tag") {
         auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(
             u8"<span style=\"color:red\"><span style=\"color:red\"><span "
             u8"style=\"color:red\">text</span></span></span>");
-        auto const& answer = u8"<span style=\"color:red;\">text</span>";
+        auto const& answer = u8"<span style=\"color:#FF0000;\">text</span>";
         CHECK(html == answer);
     }
 
     TEST_CASE("empty-nested-style-removed") {
         // empty same-color nested span: should remove both (nothing left)
-        auto html =
-            ::pltxt2htm_test::pltxt2fixedadv_htmld(u8"<span style=\"color:red\"><span style=\"color:red\"></span></span>");
+        auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(
+            u8"<span style=\"color:red\"><span style=\"color:red\"></span></span>");
         auto const& answer = u8"";
         CHECK(html == answer);
     }
@@ -342,7 +359,7 @@ TEST_SUITE("html_span_tag") {
 
     TEST_CASE("unclosed-tag-autoclose") {
         auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(u8"<span style=\"color:red\">text");
-        auto const& answer = u8"<span style=\"color:red;\">text</span>";
+        auto const& answer = u8"<span style=\"color:#FF0000;\">text</span>";
         CHECK(html == answer);
     }
 
@@ -354,7 +371,8 @@ TEST_SUITE("html_span_tag") {
 
     TEST_CASE("font-size-overflow") {
         // overflow font-size: span tag rejected, treated as literal text
-        auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(u8"<span style=\"font-size:99999999999999999999px\">text</span>");
+        auto html =
+            ::pltxt2htm_test::pltxt2fixedadv_htmld(u8"<span style=\"font-size:99999999999999999999px\">text</span>");
         auto const& answer = u8"&lt;span&nbsp;style=&quot;font-size:99999999999999999999px&quot;&gt;text&lt;/span&gt;";
         CHECK(html == answer);
     }
@@ -362,7 +380,7 @@ TEST_SUITE("html_span_tag") {
     TEST_CASE("single-quoted-attribute") {
         // single-quoted style attribute
         auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(u8"<span style='color:red'>text</span>");
-        auto const& answer = u8"<span style=\"color:red;\">text</span>";
+        auto const& answer = u8"<span style=\"color:#FF0000;\">text</span>";
         CHECK(html == answer);
     }
 
@@ -400,16 +418,16 @@ TEST_SUITE("html_span_tag") {
     }
 
     TEST_CASE("mixed-case-color-accepted") {
-        // uppercase color name rejected (lowercase only)
+        // Mixed-case CSS color names are accepted and serialized as uppercase hex.
         auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(u8"<span style=\"color:Red\">text</span>");
-        auto const& answer = u8"<span style=\"color:Red;\">text</span>";
+        auto const& answer = u8"<span style=\"color:#FF0000;\">text</span>";
         CHECK(html == answer);
     }
 
     TEST_CASE("all-caps-color-accepted") {
-        // uppercase color name rejected (lowercase only)
+        // Uppercase CSS color names are accepted and serialized as uppercase hex.
         auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(u8"<span style=\"color:BLUE\">text</span>");
-        auto const& answer = u8"<span style=\"color:BLUE;\">text</span>";
+        auto const& answer = u8"<span style=\"color:#0000FF;\">text</span>";
         CHECK(html == answer);
     }
 
@@ -422,7 +440,8 @@ TEST_SUITE("html_span_tag") {
 
     TEST_CASE("unrepresentable-size-literal") {
         // font-size that cannot be represented in double/std::size_t stays literal
-        auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(u8"<span style=\"font-size:18446744073709551614px\">text</span>");
+        auto html =
+            ::pltxt2htm_test::pltxt2fixedadv_htmld(u8"<span style=\"font-size:18446744073709551614px\">text</span>");
         auto const& answer = u8"&lt;span&nbsp;style=&quot;font-size:18446744073709551614px&quot;&gt;text&lt;/span&gt;";
         CHECK(html == answer);
     }
@@ -436,6 +455,87 @@ TEST_SUITE("html_span_tag") {
         auto plunity_richtext = ::pltxt2htm_test::pltxt2plunity_introduction(pltext);
         auto const& plunity_richtext_answer = u8"<size=25>text</size>";
         CHECK(plunity_richtext == plunity_richtext_answer);
+    }
+
+    TEST_CASE("decimal-rounding-exact-significand") {
+        auto html =
+            ::pltxt2htm_test::pltxt2fixedadv_htmld(u8"<span style=\"font-size:0.010924504404784173px\">text</span>");
+        auto const& answer = u8"<span style=\"font-size:0.010924504404784173px;\">text</span>";
+        CHECK(html == answer);
+    }
+
+    TEST_CASE("decimal-rounding-long-fraction") {
+        auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(u8"<span style=\"font-size:175.002439047px\">text</span>");
+        auto const& answer = u8"<span style=\"font-size:175.002439047px;\">text</span>";
+        CHECK(html == answer);
+    }
+
+    TEST_CASE("decimal-rounding-small-fraction") {
+        auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(
+            u8"<span style=\"font-size:0.0000000000000010855935740152218px\">text</span>");
+        auto const& answer = u8"<span style=\"font-size:0.0000000000000010855935740152218px;\">text</span>";
+        CHECK(html == answer);
+    }
+
+    TEST_CASE("decimal-rounding-trailing-zero") {
+        auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(
+            u8"<span style=\"font-size:0.00000000000011875472369152510px\">text</span>");
+        auto const& answer = u8"<span style=\"font-size:0.0000000000001187547236915251px;\">text</span>";
+        CHECK(html == answer);
+    }
+
+    TEST_CASE("decimal-rounding-thirds") {
+        auto html =
+            ::pltxt2htm_test::pltxt2fixedadv_htmld(u8"<span style=\"font-size:0.33333333333333331483px\">text</span>");
+        auto const& answer = u8"<span style=\"font-size:0.3333333333333333px;\">text</span>";
+        CHECK(html == answer);
+    }
+
+    TEST_CASE("decimal-rounding-sticky-tail-at-domain-maximum") {
+        auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(
+            u8"<span style=\"font-size:999999.9999999999999999999999999999999999999995px\">text</span>");
+        auto const& answer = u8"<span style=\"font-size:1000000px;\">text</span>";
+        CHECK(html == answer);
+    }
+
+    TEST_CASE("decimal-rounding-long-dropped-tail") {
+        auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(
+            u8"<span style=\"font-size:123456.7890123456789012345678901234567890123456789px\">text</span>");
+        auto const& answer = u8"<span style=\"font-size:123456.78901234567px;\">text</span>";
+        CHECK(html == answer);
+    }
+
+    TEST_CASE("smallest-positive-decimal-accepted") {
+        auto html =
+            ::pltxt2htm_test::pltxt2fixedadv_htmld(u8"<span style=\"font-size:0.000000000000000001px\">text</span>");
+        auto const& answer = u8"<span style=\"font-size:0.000000000000000001px;\">text</span>";
+        CHECK(html == answer);
+    }
+
+    TEST_CASE("below-minimum-positive-decimal-rejected") {
+        auto html =
+            ::pltxt2htm_test::pltxt2fixedadv_htmld(u8"<span style=\"font-size:0.0000000000000000001px\">text</span>");
+        auto const& answer = u8"&lt;span&nbsp;style=&quot;font-size:0.0000000000000000001px&quot;&gt;text&lt;/span&gt;";
+        CHECK(html == answer);
+    }
+
+    TEST_CASE("smaller-positive-decimal-rejected") {
+        auto html =
+            ::pltxt2htm_test::pltxt2fixedadv_htmld(u8"<span style=\"font-size:0.00000000000000000001px\">text</span>");
+        auto const& answer =
+            u8"&lt;span&nbsp;style=&quot;font-size:0.00000000000000000001px&quot;&gt;text&lt;/span&gt;";
+        CHECK(html == answer);
+    }
+
+    TEST_CASE("below-minimum-decimal-rounding-up-rejected") {
+        // This value rounds to 1e-18 as a double, but the font-size floor is a digit-position
+        // rule: the first significant fraction digit sits at place 19, so it stays rejected.
+        auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(
+            u8"<span style=\"font-size:0.00000000000000000099999999999999999999px\">text</span>");
+        auto const& answer =
+            u8"&lt;span&nbsp;style=&quot;font-size:0.00000000000000000099999999999999999999px&quot;&gt;text&lt;/"
+            u8"span&gt;";
+        CHECK(html == answer);
     }
 
     TEST_CASE("fractional-em-accepted") {
@@ -545,7 +645,7 @@ TEST_SUITE("html_span_tag") {
     TEST_CASE("combined-color-size-align") {
         auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(
             u8"<span style=\"color:red;font-size:20px;vertical-align:super\">text</span>");
-        auto const& answer = u8"<span style=\"color:red;font-size:20px;vertical-align:super;\">text</span>";
+        auto const& answer = u8"<span style=\"color:#FF0000;font-size:20px;vertical-align:super;\">text</span>";
         CHECK(html == answer);
     }
 
@@ -603,34 +703,42 @@ TEST_SUITE("html_span_tag") {
 
     TEST_CASE("duplicate-align-rejected") {
         // duplicate vertical-align rejected
-        auto html =
-            ::pltxt2htm_test::pltxt2fixedadv_htmld(u8"<span style=\"vertical-align:super;vertical-align:sub\">text</span>");
+        auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(
+            u8"<span style=\"vertical-align:super;vertical-align:sub\">text</span>");
         auto const& answer =
             u8"&lt;span&nbsp;style=&quot;vertical-align:super;vertical-align:sub&quot;&gt;text&lt;/span&gt;";
         CHECK(html == answer);
     }
 
-    TEST_CASE("matched-align-flatten") {
-        // matched nested vertical-align: should flatten
+    TEST_CASE("matched-align-preserves-nesting") {
         auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(
             u8"<span style=\"vertical-align:super\"><span style=\"vertical-align:super\">text</span></span>");
-        auto const& answer = u8"<span style=\"vertical-align:super;\">text</span>";
+        auto const& answer =
+            u8"<span style=\"vertical-align:super;\"><span style=\"vertical-align:super;\">text</span></span>";
         CHECK(html == answer);
     }
 
-    TEST_CASE("differing-align-inner-wins") {
-        // differing nested vertical-align: inner wins
+    TEST_CASE("differing-align-preserves-nesting") {
         auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(
             u8"<span style=\"vertical-align:super\"><span style=\"vertical-align:sub\">text</span></span>");
-        auto const& answer = u8"<span style=\"vertical-align:sub;\">text</span>";
+        auto const& answer =
+            u8"<span style=\"vertical-align:super;\"><span style=\"vertical-align:sub;\">text</span></span>";
         CHECK(html == answer);
     }
 
-    TEST_CASE("differing-offset-inner-wins") {
-        // differing nested vertical-align lengths: inner wins
+    TEST_CASE("differing-offset-preserves-nesting") {
         auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(
             u8"<span style=\"vertical-align:5px\"><span style=\"vertical-align:10px\">text</span></span>");
-        auto const& answer = u8"<span style=\"vertical-align:10px;\">text</span>";
+        auto const& answer =
+            u8"<span style=\"vertical-align:5px;\"><span style=\"vertical-align:10px;\">text</span></span>";
+        CHECK(html == answer);
+    }
+
+    TEST_CASE("matched-offset-preserves-nesting-with-siblings") {
+        auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(
+            u8"<span style=\"vertical-align:5px\">a<span style=\"vertical-align:5px\">b</span>c</span>");
+        auto const& answer =
+            u8"<span style=\"vertical-align:5px;\">a<span style=\"vertical-align:5px;\">b</span>c</span>";
         CHECK(html == answer);
     }
 
@@ -638,7 +746,7 @@ TEST_SUITE("html_span_tag") {
         // non-overlapping nested attrs: merge outer color with inner vertical-align
         auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(
             u8"<span style=\"color:red\"><span style=\"vertical-align:super\">text</span></span>");
-        auto const& answer = u8"<span style=\"color:red;vertical-align:super;\">text</span>";
+        auto const& answer = u8"<span style=\"color:#FF0000;vertical-align:super;\">text</span>";
         CHECK(html == answer);
     }
 
@@ -647,14 +755,14 @@ TEST_SUITE("html_span_tag") {
         auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(
             u8"<color=red>a<span style=\"color:red;vertical-align:super\">b</span>c</color>");
         auto const& answer =
-            u8"<span style=\"color:red;\">a<span style=\"color:red;vertical-align:super;\">b</span>c</span>";
+            u8"<span style=\"color:#FF0000;\">a<span style=\"color:#FF0000;vertical-align:super;\">b</span>c</span>";
         CHECK(html == answer);
     }
 
     TEST_CASE("anchor-align-blocks-flatten") {
         // span with matching color AND vertical-align inside <a> should NOT flatten
-        auto html =
-            ::pltxt2htm_test::pltxt2fixedadv_htmld(u8"<a>a<span style=\"color:#0000AA;vertical-align:super\">b</span>c</a>");
+        auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(
+            u8"<a>a<span style=\"color:#0000AA;vertical-align:super\">b</span>c</a>");
         auto const& answer =
             u8"<span style=\"color:#0000AA;\">a<span style=\"color:#0000AA;vertical-align:super;\">b</span>c</span>";
         CHECK(html == answer);
@@ -664,7 +772,7 @@ TEST_SUITE("html_span_tag") {
         // color+font-size+px vertical-align combined in Unity output
         auto html = ::pltxt2htm_test::pltxt2plunity_introduction(
             u8"<span style=\"color:red;font-size:16px;vertical-align:5px\">text</span>");
-        auto const& answer = u8"<color=red><size=32><voffset=5>text</voffset></size></color>";
+        auto const& answer = u8"<color=#FF0000><size=32><voffset=5>text</voffset></size></color>";
         CHECK(html == answer);
     }
 
@@ -678,11 +786,45 @@ TEST_SUITE("html_span_tag") {
     TEST_CASE("combined-color-em-size") {
         auto const& pltext = u8"<span style=\"color:blue;font-size:16em\">text</span>";
         auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(pltext);
-        auto const& answer = u8"<span style=\"color:blue;font-size:16em;\">text</span>";
+        auto const& answer = u8"<span style=\"color:#0000FF;font-size:16em;\">text</span>";
         CHECK(html == answer);
         auto plunity_richtext = ::pltxt2htm_test::pltxt2plunity_introduction(pltext);
-        auto const& plunity_richtext_answer = u8"<color=blue><size=16em>text</size></color>";
+        auto const& plunity_richtext_answer = u8"<color=#0000FF><size=16em>text</size></color>";
         CHECK(plunity_richtext == plunity_richtext_answer);
+    }
+
+    TEST_CASE("relative-font-sizes-preserve-nesting") {
+        auto const& pltext =
+            u8"<span style=\"color:red;font-size:2em\">a<span style=\"color:#FF0000;font-size:2em\">b</span>c</span>";
+        auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(pltext);
+        auto const& answer =
+            u8"<span style=\"color:#FF0000;font-size:2em;\">a<span "
+            u8"style=\"color:#FF0000;font-size:2em;\">b</span>c</span>";
+        CHECK(html == answer);
+    }
+
+    TEST_CASE("percentage-font-sizes-preserve-nesting") {
+        auto const& pltext =
+            u8"<span style=\"color:red;font-size:200%\">a<span style=\"color:#FF0000;font-size:200%\">b</span>c</span>";
+        auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(pltext);
+        auto const& answer =
+            u8"<span style=\"color:#FF0000;font-size:200%;\">a<span "
+            u8"style=\"color:#FF0000;font-size:200%;\">b</span>c</span>";
+        CHECK(html == answer);
+    }
+
+    TEST_CASE("nested-relative-font-size-preserves-nesting") {
+        auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(
+            u8"<span style=\"font-size:2em\"><span style=\"font-size:2em\">text</span></span>");
+        auto const& answer = u8"<span style=\"font-size:2em;\"><span style=\"font-size:2em;\">text</span></span>";
+        CHECK(html == answer);
+    }
+
+    TEST_CASE("relative-font-size-identity-still-flattens") {
+        auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(
+            u8"<span style=\"font-size:100%\"><span style=\"font-size:100%\">text</span></span>");
+        auto const& answer = u8"<span style=\"font-size:100%;\">text</span>";
+        CHECK(html == answer);
     }
 
     TEST_CASE("uppercase-em-unit-rejected") {

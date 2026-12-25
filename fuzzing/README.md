@@ -28,14 +28,15 @@ Targets:
 
 ## Usage (pixi tasks)
 
-All orchestration lives in the `fuzzing` tasks of the `clang` environment in
-the root `pixi.toml`; builds are incremental.
+Tasks are defined in the root `pixi.toml`; builds are incremental.
 
 ```sh
 pixi run -e clang fuzzing common_parser # run until Ctrl-C
 pixi run -e clang fuzzing common_parser "" "-max_total_time=600" # 10 minutes, no sanitizer
 pixi run -e clang fuzzing common_parser address "-jobs=8 -workers=8" # 8 parallel workers
 pixi run -e clang fuzzing common_parser address,undefined # multi-sanitizer build
+pixi run -e scripts fuzzing-all # launch all four targets in the background with ASan
+pixi run -e scripts fuzzing-all address,undefined "-max_total_time=600" # stop after 10 minutes
 ```
 
 Arguments are positional: `fuzzing <target> [sanitizer] [fuzzer_args]`, where
@@ -44,15 +45,20 @@ verbatim to `-fsanitize=` - `address`, `undefined`, `memory` - and
 `fuzzer_args` is passed through to libFuzzer verbatim (shell-expanded, so
 values containing `*` or `?` are glob-expanded by the task shell).
 
+`fuzzing-all [sanitizer] [fuzzer_args]` launches all targets in the background
+(default: `address`) and prints their PIDs and log paths.
+
+Stop a process using its printed PID (`kill <pid>` on Linux/macOS or
+`Stop-Process -Id <pid>` in PowerShell). When using `-jobs`/`-workers`, stop
+the whole process group on Linux/macOS with `kill -- -<pid>`, or the process
+tree on Windows with `taskkill /PID <pid> /T /F`.
+
 Notes:
 
 - Requires clang (libFuzzer is incompatible with other compilers here). The
   `memory` sanitizer additionally needs instrumented dependencies.
 - Windows works with the pixi clang (targeting MSVC) only with the `address`
   or `address,undefined` sanitizer argument.
-- Long unattended sessions should run inside a terminal multiplexer or
-  container rather than being daemonized - the crash artifacts and corpus
-  updates are the valuable output, not a detached process.
 
 New coverage units are written into the gitignored `fuzzing/corpus/<target>/`
 and never touch git; the checked-in `fuzzing/seeds/<target>/` is loaded as a
@@ -78,4 +84,3 @@ The artifact lands in `fuzzing/artifacts/` as `<target>-crash-<sha1>` (also
 file to the target. Once the bug is fixed, move the minimized input into
 `fuzzing/seeds/<target>/` and add a regression test under `tests/src/syntax/`
 so future fuzzing and test runs both cover it.
-

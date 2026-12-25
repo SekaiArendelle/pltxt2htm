@@ -9,6 +9,8 @@ export namespace pltxt2htm {
 namespace container {
 
 using ::pltxt2htm::container::Deque;
+using ::pltxt2htm::container::Stack;
+using ::pltxt2htm::container::Queue;
 using ::pltxt2htm::container::BasicString;
 using ::pltxt2htm::container::String;
 using ::pltxt2htm::container::WString;
@@ -93,6 +95,10 @@ using ::pltxt2htm::TextAlign;
 // size tag / font-size unit
 using ::pltxt2htm::Unit;
 using ::pltxt2htm::ValueWithUnit;
+using ::pltxt2htm::FontSize;
+
+using ::pltxt2htm::Color;
+using ::pltxt2htm::ColorTryParseResult;
 
 // vertical-align keywords and value
 using ::pltxt2htm::VerticalAlignKeyword;
@@ -211,7 +217,6 @@ using ::pltxt2htm::PlMacroAuthor;
 using ::pltxt2htm::PlMacroCoauthors;
 
 // unity_node
-using ::pltxt2htm::FontSize;
 using ::pltxt2htm::UnityColor;
 using ::pltxt2htm::UnitySize;
 using ::pltxt2htm::UnityVoffset;

@@ -18,8 +18,8 @@
 #include <fast_io/fast_io_core.h>
 
 #include "../../details/concepts.hh"
-#include "../../details/literal_string.hh"
-#include "../../details/inplace_string.hh"
+#include "literal_string_decl.hh"
+#include "inplace_vector_decl.hh"
 
 #include "../../details/macros/push_macro_hygiene.hh"
 

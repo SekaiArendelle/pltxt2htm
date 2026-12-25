@@ -1,21 +1,29 @@
 ## Use pltxt2htm in C++20 module
 
-`examples/` requires clang++ >= 21. `tests/` additionally uses C++26 reflection, so it requires g++ >= 16 (`-freflection`).
+`examples/` supports clang++ >= 23 or g++ >= 16. `tests/` additionally uses C++26 reflection, so it requires g++ >= 16 (`-freflection`).
+
+Clang 21/22 segfault building the module example: a modules PCM bug ("declaration ID out-of-range for AST file") hit while constant-evaluating the Dragonbox cache in `to_shortest_decimal`. Clang 23 fixes it. Debian trixie ships only Clang 22, so the CI image installs Clang 23 from apt.llvm.org.
 
 ## Tests
 
-`cxxmodule/tests/check_public_symbols` compares, via reflection, the public symbol surface visible through the classic header (`#include <pltxt2htm/pltxt2htm.hh>`) and through the module (`import pltxt2htm;`). The two views must be identical after excluding the namespaces that are not part of the module surface on both sides: the private `pltxt2htm::details` namespace and the `pltxt2htm::sys_*` platform namespaces (`sys_nt` / `sys_win32` / `sys_linux`), which remain plain headers usable alongside `import pltxt2htm;`.
+`check_public_symbols` verifies that `pltxt2htm.cppm` exports the public
+symbols intended to be available through `import pltxt2htm;`. It compares
+the lists of names visible through the module and through
+`<pltxt2htm/pltxt2htm.hh>` using C++26 reflection.
 
-From the repository root:
+The comparison excludes `details`, `sys_*`, and `format` namespaces.
+
+These tests cover module exports only. Existing functional tests remain
+in the top-level `tests/` directory and do not need to be duplicated
+or run through the module interface.
 
 ```sh
-pixi run -e gcc test-cxxmodule
+pixi run -e cxxmodule-gcc test-cxxmodule
 ```
 
 ## Build and run example.cc
 
-From the repository root:
-
 ```sh
-pixi run -e clang run-cxxmodule-example
+pixi run -e cxxmodule-clang run-cxxmodule-example
+pixi run -e cxxmodule-gcc run-cxxmodule-example
 ```

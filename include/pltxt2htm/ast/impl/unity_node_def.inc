@@ -1,9 +1,8 @@
 #pragma once
 
-constexpr ::pltxt2htm::UnityColor::UnityColor(::pltxt2htm::Ast&& subast_,
-                                              ::pltxt2htm::container::U8String&& color_) noexcept
+constexpr ::pltxt2htm::UnityColor::UnityColor(::pltxt2htm::Ast&& subast_, ::pltxt2htm::Color color_) noexcept
     : subast(::std::move(subast_)),
-      color(::std::move(color_)) {
+      color(color_) {
 }
 
 constexpr ::pltxt2htm::UnityColor::UnityColor(::pltxt2htm::UnityColor&&) noexcept = default;
@@ -58,9 +57,9 @@ constexpr auto ::pltxt2htm::UnityAlign::operator==(this UnityAlign const&, ::plt
     -> bool = default;
 
 constexpr ::pltxt2htm::UnityMark::UnityMark(::pltxt2htm::Ast&& subast_,
-                                            ::pltxt2htm::container::U8String&& background_color_) noexcept
+                                            ::pltxt2htm::Color const background_color_) noexcept
     : subast(::std::move(subast_)),
-      background_color(::std::move(background_color_)) {
+      background_color(background_color_) {
 }
 
 constexpr ::pltxt2htm::UnityMark::UnityMark(::pltxt2htm::UnityMark&&) noexcept = default;

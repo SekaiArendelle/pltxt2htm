@@ -12,10 +12,13 @@
 #include "../../container/non_zero.hh"
 #include "../../container/optional.hh"
 #include "../../container/string_view.hh"
-#include "../utils.hh"
+#include "../literal_string_match.hh"
+#include "../../format/format.hh"
 #include "../../ast/ast.hh"
+#include "../../ast/font_size.hh"
 #include "../../ast/value_unit.hh"
 #include "../../ast/vertical_align_value.hh"
+#include "decimal.hh"
 #include "text_parsing.hh"
 #include "url_parsing.hh"
 #include "../macros/push_contracts.hh"
@@ -933,31 +936,12 @@ constexpr auto try_parse_object_id_tag(::pltxt2htm::container::U8StringView plte
 }
 
 /**
- * @brief Parse a color value and return the relative end within `pltext`.
- * @details `pltext` must start at the value (the caller subviews it); the returned end is
- *          relative to `pltext`, so the caller re-adds its absolute offset.
+ * @brief Result of parsing a `<color=...>` tag.
  */
-[[nodiscard]]
-constexpr auto try_parse_color_value(::pltxt2htm::container::U8StringView pltext) noexcept
-    -> ::pltxt2htm::container::Optional<::pltxt2htm::container::NonZeroUsize> {
-    if (pltext.is_empty()) {
-        return ::pltxt2htm::container::nullopt;
-    }
-    if (pltext[0] != u8'#') {
-        auto const end = ::pltxt2htm::details::find_value_end<::pltxt2htm::details::is_ascii_alpha>(pltext);
-        if (end == 0) {
-            return ::pltxt2htm::container::nullopt;
-        }
-        return ::pltxt2htm::container::NonZeroUsize::from(end);
-    }
-
-    auto const hex_size =
-        ::pltxt2htm::details::find_value_end<::pltxt2htm::details::is_ascii_hexdigit>(pltext.subview(1));
-    if (hex_size != 3 && hex_size != 4 && hex_size != 6 && hex_size != 8) {
-        return ::pltxt2htm::container::nullopt;
-    }
-    return ::pltxt2htm::container::NonZeroUsize::from(hex_size + 1);
-}
+struct TryParseColorTagResult {
+    ::std::size_t tag_len;
+    ::pltxt2htm::Color color;
+};
 
 /**
  * @brief Parse `<color=...>` and validate value against a strict color grammar.
@@ -967,24 +951,24 @@ constexpr auto try_parse_color_value(::pltxt2htm::container::U8StringView pltext
  */
 [[nodiscard]]
 constexpr auto try_parse_color_tag(::pltxt2htm::container::U8StringView pltext) noexcept
-    -> ::pltxt2htm::container::Optional<TryParseEqualSignTagResult> {
+    -> ::pltxt2htm::container::Optional<TryParseColorTagResult> {
     constexpr auto prefix_str = ::pltxt2htm::details::U8LiteralString{u8"olor"};
     if (::pltxt2htm::details::is_equal_sign_tag_prefix<prefix_str>(pltext) == false) {
         return ::pltxt2htm::container::nullopt;
     }
     constexpr auto value_start = prefix_str.size() + 1;
-    auto opt_value_end = ::pltxt2htm::details::try_parse_color_value(pltext.subview(value_start));
-    if (opt_value_end.has_value() == false) {
+    auto opt_value = ::pltxt2htm::Color::try_parse(pltext.subview(value_start));
+    if (opt_value.has_value() == false) {
         return ::pltxt2htm::container::nullopt;
     }
-    auto const value_end = opt_value_end.value().get() + value_start;
+    auto&& parsed_color = opt_value.value();
+    auto const value_end = parsed_color.advance_count + value_start;
     auto opt_close = ::pltxt2htm::details::try_parse_equal_sign_tag_suffix(pltext.subview(value_end));
     if (opt_close.has_value() == false) {
         return ::pltxt2htm::container::nullopt;
     }
     auto const close_rel = opt_close.value();
-    return TryParseEqualSignTagResult{.tag_len = value_end + close_rel,
-                                      .substr = pltext.subview(value_start, value_end - value_start)};
+    return TryParseColorTagResult{.tag_len = value_end + close_rel, .color = ::std::move(parsed_color.color)};
 }
 
 /**
@@ -996,8 +980,9 @@ struct TryParseSizeTagResult {
 };
 
 /**
- * @brief Parse a `<size=N>`, `<size=N%>` or `<size=Nem>` opening tag.
+ * @brief Parse a `<size=N>`, `<size=Npx>`, `<size=N%>` or `<size=Nem>` opening tag.
  * @details N may be an integer or a fractional decimal such as `12.5`.
+ *          Explicit lowercase `px` is equivalent to a unitless Unity size.
  */
 [[nodiscard]]
 constexpr auto try_parse_size_tag(::pltxt2htm::container::U8StringView pltext) noexcept
@@ -1007,14 +992,17 @@ constexpr auto try_parse_size_tag(::pltxt2htm::container::U8StringView pltext) n
         return ::pltxt2htm::container::nullopt;
     }
     constexpr auto value_start = prefix_str.size() + 1;
-    auto opt_value = ::pltxt2htm::details::try_parse_double_decimal_value(pltext.subview(value_start));
+    auto opt_value = ::pltxt2htm::details::try_parse_font_size_decimal(pltext.subview(value_start));
     if (opt_value.has_value() == false) {
         return ::pltxt2htm::container::nullopt;
     }
     auto const value = opt_value.value();
-    auto value_end = value_start + value.end;
+    auto value_end = value_start + value.consumed;
     auto unit = ::pltxt2htm::Unit::px;
-    if (value_end < pltext.size() && pltext[value_end] == u8'%') {
+    if (value_end + 1 < pltext.size() && pltext[value_end] == u8'p' && pltext[value_end + 1] == u8'x') {
+        value_end += 2;
+    }
+    else if (value_end < pltext.size() && pltext[value_end] == u8'%') {
         unit = ::pltxt2htm::Unit::percent;
         ++value_end;
     }
@@ -1035,17 +1023,6 @@ constexpr auto try_parse_size_tag(::pltxt2htm::container::U8StringView pltext) n
 }
 
 /**
- * @brief Return type of try_parse_span_tag: tag length, color, and optional font-size/vertical-align.
- */
-struct TryParseSpanTagResult {
-    ::std::size_t tag_len; ///< Length of the matched tag.
-    ::pltxt2htm::container::U8String color; ///< Extracted color value.
-    ::pltxt2htm::container::Optional<::pltxt2htm::FontSize> font_size; ///< Extracted font-size value+unit (if present).
-    ::pltxt2htm::container::Optional<::pltxt2htm::VerticalAlignValue>
-        vertical_align; ///< Extracted vertical-align value (if present).
-};
-
-/**
  * @brief Result of parsing a CSS font-size value.
  */
 struct TryParseFontSizeValueResult {
@@ -1061,7 +1038,7 @@ struct TryParseFontSizeValueResult {
 [[nodiscard]]
 constexpr auto try_parse_font_size_value(::pltxt2htm::container::U8StringView pltext) noexcept
     -> ::pltxt2htm::container::Optional<TryParseFontSizeValueResult> {
-    auto opt_decimal = ::pltxt2htm::details::try_parse_double_decimal_value(pltext);
+    auto opt_decimal = ::pltxt2htm::details::try_parse_font_size_decimal(pltext);
     if (opt_decimal.has_value() == false) {
         return ::pltxt2htm::container::nullopt;
     }
@@ -1069,7 +1046,7 @@ constexpr auto try_parse_font_size_value(::pltxt2htm::container::U8StringView pl
     if (decimal.value == 0) {
         return ::pltxt2htm::container::nullopt;
     }
-    auto pos = decimal.end;
+    auto pos = decimal.consumed;
     auto unit = ::pltxt2htm::Unit::px;
     if (pos < pltext.size() && pltext[pos] == u8'p') {
         ++pos;
@@ -1111,7 +1088,7 @@ struct TryParseSignedLengthValueResult {
 [[nodiscard]]
 constexpr auto try_parse_signed_length_value(::pltxt2htm::container::U8StringView pltext) noexcept
     -> ::pltxt2htm::container::Optional<TryParseSignedLengthValueResult> {
-    auto opt_decimal = ::pltxt2htm::details::try_parse_ptrdiff_t_decimal_value(pltext);
+    auto opt_decimal = ::pltxt2htm::format::try_parse_decimal<::std::ptrdiff_t>(pltext);
     if (opt_decimal.has_value() == false) {
         return ::pltxt2htm::container::nullopt;
     }
@@ -1119,7 +1096,7 @@ constexpr auto try_parse_signed_length_value(::pltxt2htm::container::U8StringVie
     if (decimal.value == 0) {
         return ::pltxt2htm::container::nullopt;
     }
-    auto pos = decimal.end;
+    auto pos = decimal.consumed;
     auto unit = ::pltxt2htm::Unit::px;
     if (pos < pltext.size() && pltext[pos] == u8'p') {
         ++pos;
@@ -1289,12 +1266,12 @@ struct TryParseMarginValueResult {
 [[nodiscard]]
 constexpr auto try_parse_margin_value(::pltxt2htm::container::U8StringView pltext) noexcept
     -> ::pltxt2htm::container::Optional<TryParseMarginValueResult> {
-    auto opt_value = ::pltxt2htm::details::try_parse_size_t_decimal_value(pltext);
+    auto opt_value = ::pltxt2htm::format::try_parse_decimal<::std::size_t>(pltext);
     if (opt_value.has_value() == false) {
         return ::pltxt2htm::container::nullopt;
     }
     auto const parsed = opt_value.value();
-    auto value_end = parsed.end;
+    auto value_end = parsed.consumed;
     auto unit = ::pltxt2htm::Unit::px;
     if (value_end < pltext.size() && pltext[value_end] == u8'p') {
         ++value_end;
@@ -1743,7 +1720,7 @@ constexpr auto try_parse_span_style_property_suffix(::pltxt2htm::container::U8St
  */
 struct TryParseSpanStyleResult {
     ::std::size_t end; ///< Byte offset just past the closing quote, relative to the input subview.
-    ::pltxt2htm::container::U8String color; ///< Extracted color value, empty if none was present.
+    ::pltxt2htm::container::Optional<::pltxt2htm::Color> color; ///< Extracted color, if present.
     ::pltxt2htm::container::Optional<::pltxt2htm::FontSize> font_size; ///< Extracted font-size value+unit, if present.
     ::pltxt2htm::container::Optional<::pltxt2htm::VerticalAlignValue>
         vertical_align; ///< Extracted vertical-align value, if present.
@@ -1754,7 +1731,7 @@ constexpr auto try_parse_span_style(::pltxt2htm::container::U8StringView pltext,
     -> ::pltxt2htm::container::Optional<TryParseSpanStyleResult> {
     ::std::size_t const pltext_size{pltext.size()};
     ::std::size_t p{};
-    ::pltxt2htm::container::U8String color{};
+    ::pltxt2htm::container::Optional<::pltxt2htm::Color> color{::pltxt2htm::container::nullopt};
     ::pltxt2htm::container::Optional<::pltxt2htm::FontSize> font_size{::pltxt2htm::container::nullopt};
     ::pltxt2htm::container::Optional<::pltxt2htm::VerticalAlignValue> vertical_align{::pltxt2htm::container::nullopt};
 
@@ -1805,15 +1782,16 @@ constexpr auto try_parse_span_style(::pltxt2htm::container::U8StringView pltext,
         }
 
         if (property == ::pltxt2htm::container::U8StringView{u8"color"}) {
-            if (color.is_empty() == false) {
+            if (color.has_value()) {
                 return ::pltxt2htm::container::nullopt;
             }
             auto const value_start = p;
-            auto opt_value_end = ::pltxt2htm::details::try_parse_color_value(pltext.subview(value_start));
-            if (opt_value_end.has_value() == false) {
+            auto opt_color_value = ::pltxt2htm::Color::try_parse(pltext.subview(value_start));
+            if (opt_color_value.has_value() == false) {
                 return ::pltxt2htm::container::nullopt;
             }
-            auto const value_end = opt_value_end.value().get() + value_start;
+            auto&& parsed_color = opt_color_value.value();
+            auto const value_end = parsed_color.advance_count + value_start;
             p = value_end;
             auto opt_delimiter_pos =
                 ::pltxt2htm::details::try_parse_span_style_property_suffix(pltext.subview(p), quote);
@@ -1821,8 +1799,7 @@ constexpr auto try_parse_span_style(::pltxt2htm::container::U8StringView pltext,
                 return ::pltxt2htm::container::nullopt;
             }
             p += opt_delimiter_pos.value();
-            color = ::pltxt2htm::container::U8String{
-                ::pltxt2htm::container::U8StringView{pltext.data() + value_start, value_end - value_start}};
+            color = ::std::move(parsed_color.color);
         }
         else if (property == ::pltxt2htm::container::U8StringView{u8"font-size"}) {
             if (font_size.has_value()) {
@@ -1883,6 +1860,17 @@ constexpr auto try_parse_span_style(::pltxt2htm::container::U8StringView pltext,
 }
 
 /**
+ * @brief Return type of try_parse_span_tag: tag length, color, and optional font-size/vertical-align.
+ */
+struct TryParseSpanTagResult {
+    ::std::size_t tag_len; ///< Length of the matched tag.
+    ::pltxt2htm::container::Optional<::pltxt2htm::Color> color; ///< Extracted color, if present.
+    ::pltxt2htm::container::Optional<::pltxt2htm::FontSize> font_size; ///< Extracted font-size value+unit (if present).
+    ::pltxt2htm::container::Optional<::pltxt2htm::VerticalAlignValue>
+        vertical_align; ///< Extracted vertical-align value (if present).
+};
+
+/**
  * @brief Parse &lt;span style="color:V;font-size:S"&gt; and reject any other attributes or CSS properties.
  * Contract mode follows PLTXT2HTM_CONTRACTS.
  * @param[in] pltext Input text starting at "pan ..." (after "<s").
@@ -1902,7 +1890,7 @@ constexpr auto try_parse_span_tag(::pltxt2htm::container::U8StringView pltext) n
 
     ::std::size_t pos{4}; // skip past "span" (the 's' was consumed by the trie dispatch)
     bool found_style{false};
-    ::pltxt2htm::container::U8String color{};
+    ::pltxt2htm::container::Optional<::pltxt2htm::Color> color{::pltxt2htm::container::nullopt};
     ::pltxt2htm::container::Optional<::pltxt2htm::FontSize> font_size{::pltxt2htm::container::nullopt};
     ::pltxt2htm::container::Optional<::pltxt2htm::VerticalAlignValue> vertical_align{::pltxt2htm::container::nullopt};
 
@@ -1965,7 +1953,7 @@ constexpr auto try_parse_span_tag(::pltxt2htm::container::U8StringView pltext) n
         pos += style.end;
     }
 
-    if (found_style == false || (color.is_empty() && !font_size.has_value() && !vertical_align.has_value())) {
+    if (found_style == false || (!color.has_value() && !font_size.has_value() && !vertical_align.has_value())) {
         return ::pltxt2htm::container::nullopt;
     }
     if (pos >= pltext_size || pltext[pos] != u8'>') {
@@ -1982,13 +1970,13 @@ constexpr auto try_parse_span_tag(::pltxt2htm::container::U8StringView pltext) n
  */
 struct TryParseMarkStyleResult {
     ::std::size_t end; ///< Byte offset just past the closing quote, relative to the input subview.
-    ::pltxt2htm::container::U8String background_color; ///< Extracted background-color value.
+    ::pltxt2htm::container::Optional<::pltxt2htm::Color> background_color; ///< Extracted background color.
 };
 
 /**
  * @brief Parse the CSS declarations inside a mark style attribute value.
  * @details Only the lowercase "background-color" CSS property is accepted; its value must
- *          match the strict color grammar of try_parse_color_value. Any other property,
+ *          parse as a color and be followed by the required delimiter. Any other property,
  *          a duplicate "background-color", or an empty value causes parse failure.
  * @param[in] pltext The input text view starting at the first style declaration character.
  * @param[in] quote The quote character that terminates the style value.
@@ -2000,7 +1988,7 @@ constexpr auto try_parse_mark_style(::pltxt2htm::container::U8StringView pltext,
     -> ::pltxt2htm::container::Optional<TryParseMarkStyleResult> {
     ::std::size_t const pltext_size{pltext.size()};
     ::std::size_t p{};
-    ::pltxt2htm::container::U8String background_color{};
+    ::pltxt2htm::container::Optional<::pltxt2htm::Color> background_color{::pltxt2htm::container::nullopt};
 
     while (p < pltext_size) {
         while (p < pltext_size && (pltext[p] == u8' ' || pltext[p] == u8'\t')) {
@@ -2011,7 +1999,7 @@ constexpr auto try_parse_mark_style(::pltxt2htm::container::U8StringView pltext,
         }
         auto const chr = pltext[p];
         if (chr == quote) {
-            if (background_color.is_empty()) {
+            if (!background_color.has_value()) {
                 return ::pltxt2htm::container::nullopt;
             }
             return TryParseMarkStyleResult{.end = p + 1, .background_color = ::std::move(background_color)};
@@ -2050,23 +2038,23 @@ constexpr auto try_parse_mark_style(::pltxt2htm::container::U8StringView pltext,
         if (property != ::pltxt2htm::container::U8StringView{u8"background-color"}) {
             return ::pltxt2htm::container::nullopt;
         }
-        if (background_color.is_empty() == false) {
+        if (background_color.has_value()) {
             return ::pltxt2htm::container::nullopt;
         }
         auto const value_start = p;
-        auto opt_value_end = ::pltxt2htm::details::try_parse_color_value(pltext.subview(value_start));
-        if (opt_value_end.has_value() == false) {
+        auto opt_color_value = ::pltxt2htm::Color::try_parse(pltext.subview(value_start));
+        if (opt_color_value.has_value() == false) {
             return ::pltxt2htm::container::nullopt;
         }
-        auto const value_end = opt_value_end.value().get() + value_start;
+        auto&& parsed_color = opt_color_value.value();
+        auto const value_end = parsed_color.advance_count + value_start;
         p = value_end;
         auto opt_delimiter_pos = ::pltxt2htm::details::try_parse_span_style_property_suffix(pltext.subview(p), quote);
         if (opt_delimiter_pos.has_value() == false) {
             return ::pltxt2htm::container::nullopt;
         }
         p += opt_delimiter_pos.value();
-        background_color = ::pltxt2htm::container::U8String{
-            ::pltxt2htm::container::U8StringView{pltext.data() + value_start, value_end - value_start}};
+        background_color = ::std::move(parsed_color.color);
 
         if (p >= pltext_size) {
             return ::pltxt2htm::container::nullopt;
@@ -2088,8 +2076,7 @@ constexpr auto try_parse_mark_style(::pltxt2htm::container::U8StringView pltext,
  */
 struct TryParseMarkTagResult {
     ::std::size_t tag_len; ///< Length of the matched tag.
-    ::pltxt2htm::container::U8String background_color; ///< Effective background-color; the standard highlight color
-                                                       ///< when the tag has no style attribute.
+    ::pltxt2htm::Color background_color; ///< Effective background color.
 };
 
 /**
@@ -2113,7 +2100,7 @@ constexpr auto try_parse_mark_tag(::pltxt2htm::container::U8StringView pltext) n
 
     ::std::size_t pos{3}; // skip past "ark" (the 'm' was consumed by the trie dispatch)
     bool found_style{false};
-    ::pltxt2htm::container::U8String background_color{};
+    ::pltxt2htm::container::Optional<::pltxt2htm::Color> background_color{::pltxt2htm::container::nullopt};
 
     while (pos < pltext_size) {
         // skip whitespace
@@ -2126,8 +2113,7 @@ constexpr auto try_parse_mark_tag(::pltxt2htm::container::U8StringView pltext) n
         if (pltext[pos] == u8'>') {
             if (found_style == false) {
                 return TryParseMarkTagResult{.tag_len = pos + 1,
-                                             .background_color = ::pltxt2htm::container::U8String{
-                                                 ::pltxt2htm::HtmlMark::default_background_color}};
+                                             .background_color = ::pltxt2htm::HtmlMark::default_background_color};
             }
             break;
         }
@@ -2180,13 +2166,13 @@ constexpr auto try_parse_mark_tag(::pltxt2htm::container::U8StringView pltext) n
         pos += style.end;
     }
 
-    if (found_style == false || background_color.is_empty()) {
+    if (found_style == false || !background_color.has_value()) {
         return ::pltxt2htm::container::nullopt;
     }
     if (pos >= pltext_size || pltext[pos] != u8'>') {
         return ::pltxt2htm::container::nullopt;
     }
-    return TryParseMarkTagResult{.tag_len = pos + 1, .background_color = ::std::move(background_color)};
+    return TryParseMarkTagResult{.tag_len = pos + 1, .background_color = background_color.value()};
 }
 
 /**
@@ -2210,19 +2196,18 @@ constexpr auto try_parse_mark_equal_sign_tag(::pltxt2htm::container::U8StringVie
         return ::pltxt2htm::container::nullopt;
     }
     constexpr ::std::size_t value_start{4};
-    auto opt_value_end = ::pltxt2htm::details::try_parse_color_value(pltext.subview(value_start));
-    if (opt_value_end.has_value() == false) {
+    auto opt_color_value = ::pltxt2htm::Color::try_parse(pltext.subview(value_start));
+    if (opt_color_value.has_value() == false) {
         return ::pltxt2htm::container::nullopt;
     }
-    auto const value_end = opt_value_end.value().get() + value_start;
+    auto&& parsed_color = opt_color_value.value();
+    auto const value_end = parsed_color.advance_count + value_start;
     auto opt_close = ::pltxt2htm::details::try_parse_equal_sign_tag_suffix(pltext.subview(value_end));
     if (opt_close.has_value() == false) {
         return ::pltxt2htm::container::nullopt;
     }
     auto const close_rel = opt_close.value();
-    return TryParseMarkTagResult{
-        .tag_len = value_end + close_rel,
-        .background_color = ::pltxt2htm::container::U8String{pltext.subview(value_start, value_end - value_start)}};
+    return TryParseMarkTagResult{.tag_len = value_end + close_rel, .background_color = ::std::move(parsed_color.color)};
 }
 
 /**
@@ -2642,7 +2627,7 @@ constexpr auto try_parse_ol_tag(::pltxt2htm::container::U8StringView pltext) noe
         ::pltxt2htm::container::U8StringView const attr_val{pltext.data() + val_start, pos - val_start};
         ++pos; // skip closing quote
 
-        auto opt_value = ::pltxt2htm::details::try_parse_size_t_decimal_value(attr_val);
+        auto opt_value = ::pltxt2htm::format::try_parse_decimal<::std::size_t>(attr_val);
         if (opt_value.has_value() == false) {
             return ::pltxt2htm::container::nullopt;
         }

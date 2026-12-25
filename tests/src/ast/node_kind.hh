@@ -1,6 +1,6 @@
 #pragma once
 
-#include "doctest_config.hh"
+#include <doctest_config.hh>
 
 #include <concepts>
 #include <cstddef>
@@ -10,6 +10,8 @@
 #include <pltxt2htm/container/vector.hh>
 #include <pltxt2htm/ast/ast.hh>
 #include <pltxt2htm/details/parser/try_parse.hh>
+#include <pltxt2htm/inline_parser.hh>
+#include <pltxt2htm/parser.hh>
 
 TEST_SUITE("node_kind") {
     using TestNode = ::pltxt2htm::PlTxtNode;
@@ -87,15 +89,15 @@ TEST_SUITE("node_kind") {
         ::pltxt2htm::container::Vector<::pltxt2htm::PlTxtNode> arr{};
         arr.emplace_back(TestNode::template emplace<::pltxt2htm::Text>(u8'a'));
         arr.emplace_back(TestNode::template emplace<::pltxt2htm::UnityColor>(
-            ::pltxt2htm::Ast{}, ::pltxt2htm::container::U8String{u8"red"}));
+            ::pltxt2htm::Ast{}, ::pltxt2htm::Color::try_parse(u8"red").value().color));
         arr.emplace_back(TestNode::template emplace<::pltxt2htm::PlExperiment>(
             ::pltxt2htm::Ast{}, make_object_id(u8"642cf37a494746375aae306a")));
         arr.emplace_back(TestNode::template emplace<::pltxt2htm::PlDiscussion>(
             ::pltxt2htm::Ast{}, make_object_id(u8"642cf37a494746375aae306a")));
 
         auto invalid_utf8 = TestNode::emplace<::pltxt2htm::InvalidUtf8>();
-        auto unity_color =
-            TestNode::emplace<::pltxt2htm::UnityColor>(::pltxt2htm::Ast{}, ::pltxt2htm::container::U8String{u8"blue"});
+        auto unity_color = TestNode::emplace<::pltxt2htm::UnityColor>(
+            ::pltxt2htm::Ast{}, ::pltxt2htm::Color::try_parse(u8"blue").value().color);
 
         CHECK(arr[0].get_node_kind() == ::pltxt2htm::NodeKind::text);
         CHECK(arr[1].get_node_kind() == ::pltxt2htm::NodeKind::unity_color);
@@ -103,6 +105,26 @@ TEST_SUITE("node_kind") {
         CHECK(arr[3].get_node_kind() == ::pltxt2htm::NodeKind::pl_discussion);
         CHECK(invalid_utf8.get_node_kind() == ::pltxt2htm::NodeKind::invalid_utf8);
         CHECK(unity_color.get_node_kind() == ::pltxt2htm::NodeKind::unity_color);
-        CHECK(unity_color.as_unity_color().get_color() == ::pltxt2htm::container::U8String{u8"blue"});
+        CHECK(unity_color.as_unity_color().get_color() == ::pltxt2htm::Color::try_parse(u8"blue").value().color);
+    }
+
+    TEST_CASE("unclosed strong tag keeps node kind") {
+        // A <strong> that is never closed is attached by the end-of-input path. It has to
+        // keep its own kind, so that the node kind never depends on whether the closing tag
+        // was written. Every render backend prints html_strong and unity_b alike, so only an
+        // AST-level check can pin this; the syntax cases stay end-to-end.
+        constexpr ::pltxt2htm::container::U8StringView unclosed_strong[]{
+            u8"<strong>text",
+            u8"<strong>text</q>",
+        };
+        for (auto const pltext : unclosed_strong) {
+            auto const ast = ::pltxt2htm::parse_pltxt(pltext);
+            REQUIRE(ast.size() == 1);
+            CHECK(ast[0].get_node_kind() == ::pltxt2htm::NodeKind::html_strong);
+
+            auto const inline_ast = ::pltxt2htm::inline_parse_pltxt(pltext);
+            REQUIRE(inline_ast.size() == 1);
+            CHECK(inline_ast[0].get_node_kind() == ::pltxt2htm::NodeKind::html_strong);
+        }
     }
 }

@@ -1,6 +1,7 @@
 #pragma once
 
-#include "doctest_config.hh"
+#include <doctest_config.hh>
+#include <precompile.hh>
 
 TEST_SUITE("md_code_fence") {
     TEST_CASE("basic") {
