@@ -39,7 +39,7 @@ extern "C" int LLVMFuzzerTestOneInput(::std::uint8_t const* const data, ::std::s
 
     if (html1 != html2) {
         ::pltxt2htm::container::U8String original_bytes{
-            ::pltxt2htm_fuzzing::append_hex_bytes(::pltxt2htm::container::Span(data, size))};
+            ::pltxt2htm_fuzzing::to_hex_str(::pltxt2htm::container::Span(data, size))};
         ::fast_io::perr(::fast_io::u8c_stderr(),
                         u8"Mismatch detected in roundtrip conversion:\n"
                         u8"Original pltext: ",
