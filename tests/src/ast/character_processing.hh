@@ -221,6 +221,14 @@ TEST_SUITE("character_processing") {
         CHECK(decoded == answer);
     }
 
+    TEST_CASE("decode character references replaces invalid utf8") {
+        constexpr char8_t data[]{'A', 0x80, '&', 'a', 'm', 'p', ';', 0xE2, 0x82, 'A'};
+        auto const decoded =
+            ::pltxt2htm::details::decode_character_references(::pltxt2htm::container::U8StringView(data, sizeof(data)));
+        auto const& answer = u8"A\uFFFD&\uFFFDA";
+        CHECK(decoded == answer);
+    }
+
     TEST_CASE("parser ast avoids raw ascii control bytes") {
         // Parser-produced ASTs never store raw ASCII control bytes in Text nodes.
         for (auto const code_point : ::pltxt2htm::container::to_array<char32_t>({0x01, 0x0D, 0x7F})) {
