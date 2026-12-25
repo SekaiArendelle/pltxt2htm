@@ -1,6 +1,7 @@
 #pragma once
 
 #include <doctest_config.hh>
+#include <precompile.hh>
 
 TEST_SUITE("unity_link_tag") {
     TEST_CASE("basic-link") {

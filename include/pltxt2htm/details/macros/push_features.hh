@@ -14,3 +14,13 @@
 #else
     #define PLTXT2HTM_HAS_BUILTIN(builtin) 0
 #endif
+
+#pragma push_macro("PLTXT2HTM_CONTINUE_LABEL")
+#undef PLTXT2HTM_CONTINUE_LABEL
+
+// Labeled `continue` is C++29; fall back to `goto` when it is unavailable.
+#if defined(__cpp_break_label) && __cpp_break_label >= 202611L
+    #define PLTXT2HTM_CONTINUE_LABEL(label) continue label
+#else
+    #define PLTXT2HTM_CONTINUE_LABEL(label) goto label
+#endif

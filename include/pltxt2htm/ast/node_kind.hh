@@ -172,16 +172,13 @@ namespace details {
 
 /**
  * @brief Whether the node kind is an equals-sign tag whose value the parser stores as text.
- * @details Together with `is_object_id_tag_type` this is the disjoint split of
- *          `is_equal_sign_tag_type`: a `<tag=value>` tag carries either text or a parsed
- *          ::pltxt2htm::PlObjectId, never both, so each parser frame payload selects exactly one
- *          of the two groups by a single predicate.
+ * @details This identifies tags whose parsed value remains text; typed-value tags such as color are
+ *          still equals-sign tags but use their own parser payload.
  */
 [[nodiscard]]
 constexpr auto is_equal_sign_tag_text_type(::pltxt2htm::NodeKind const node_type) noexcept -> bool {
-    return node_type == ::pltxt2htm::NodeKind::unity_color || node_type == ::pltxt2htm::NodeKind::pl_experiments ||
-           node_type == ::pltxt2htm::NodeKind::pl_discussions || node_type == ::pltxt2htm::NodeKind::pl_trigger ||
-           node_type == ::pltxt2htm::NodeKind::pl_internal;
+    return node_type == ::pltxt2htm::NodeKind::pl_experiments || node_type == ::pltxt2htm::NodeKind::pl_discussions ||
+           node_type == ::pltxt2htm::NodeKind::pl_trigger || node_type == ::pltxt2htm::NodeKind::pl_internal;
 }
 
 /**
@@ -196,12 +193,13 @@ constexpr auto is_object_id_tag_type(::pltxt2htm::NodeKind const node_type) noex
 
 /**
  * @brief Whether the node kind is any `&lt;tag=value&gt;` tag.
- * @details The union of the two payload groups above; callers that only care about the tag syntax,
- *          such as the optimizer, which keeps the value as a plain view, use this.
+ * @details Includes the typed color tag in addition to text-valued and ObjectId-valued tags; callers
+ *          that only care about the syntax, such as the optimizer, use this predicate.
  */
 [[nodiscard]]
 constexpr auto is_equal_sign_tag_type(::pltxt2htm::NodeKind const node_type) noexcept -> bool {
-    return is_equal_sign_tag_text_type(node_type) || is_object_id_tag_type(node_type);
+    return node_type == ::pltxt2htm::NodeKind::unity_color || is_equal_sign_tag_text_type(node_type) ||
+           is_object_id_tag_type(node_type);
 }
 
 [[nodiscard]]

@@ -44,7 +44,7 @@ description = "Remove the shared temporary directory"
 cmd = "\"$PLTXT2HTM_CMAKE\" -E rm -rf \"$PIXI_PROJECT_ROOT/.tmp\""
 
 [feature.clang.dependencies]
-clangxx = ">=23"
+clangxx = ">=21"
 
 [feature.clang.activation.env]
 PLTXT2HTM_CLANG = "$CONDA_PREFIX/bin/clang"
@@ -89,21 +89,6 @@ description = "Build and run the selected benchmark with optional arguments"
 cmd = "benches/build-pixi-clang/{{ target }} {{ benchmark_args }}"
 args = ["target", { arg = "benchmark_args", default = "" }]
 depends-on = ["build-benches"]
-
-[feature.clang.tasks.configure-cxxmodule-examples]
-description = "Configure the C++ module example with Clang"
-cmd = "\"$PLTXT2HTM_CMAKE\" -S cxxmodule/examples -B cxxmodule/examples/build-pixi-clang -G Ninja -DCMAKE_MAKE_PROGRAM=\"$PLTXT2HTM_NINJA\" -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_COMPILER=\"$PLTXT2HTM_CLANGXX\""
-depends-on = ["prepare-tmp"]
-
-[feature.clang.tasks.build-cxxmodule-examples]
-description = "Build the C++ module example with Clang"
-cmd = "\"$PLTXT2HTM_CMAKE\" --build cxxmodule/examples/build-pixi-clang"
-depends-on = ["configure-cxxmodule-examples"]
-
-[feature.clang.tasks.run-cxxmodule-example]
-description = "Build and run the C++ module example with Clang"
-cmd = "cxxmodule/examples/build-pixi-clang/example"
-depends-on = ["build-cxxmodule-examples"]
 
 [feature.clang.tasks.configure-cli]
 description = "Configure the CLI with Clang in the selected build mode"
@@ -275,17 +260,59 @@ cmd = "\"$PLTXT2HTM_CTEST\" --test-dir tests/build-pixi-gcc{{ '-' ~ sanitizer if
 args = [{ arg = "sanitizer", default = "" }]
 depends-on = [{ task = "build-tests", args = ["{{ sanitizer }}"] }]
 
-[feature.gcc.tasks.configure-cxxmodule-tests]
+# cxxmodule needs newer compilers than the core library: Clang >= 23 for the
+# module example and GCC >= 16 for the C++26 reflection used by the tests. Keep
+# those minimums in dedicated environments so the core clang/gcc environments
+# can stay at the library's own minimums (Clang >= 21, GCC >= 15). These are
+# add-on features: each environment combines them with the matching core
+# toolchain feature, which supplies the compiler activation variables.
+[feature.cxxmodule-clang.dependencies]
+clangxx = ">=23"
+
+[feature.cxxmodule-clang.tasks.configure-cxxmodule-examples]
+description = "Configure the C++ module example with Clang"
+cmd = "\"$PLTXT2HTM_CMAKE\" -S cxxmodule/examples -B cxxmodule/examples/build-pixi-clang -G Ninja -DCMAKE_MAKE_PROGRAM=\"$PLTXT2HTM_NINJA\" -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_COMPILER=\"$PLTXT2HTM_CLANGXX\""
+depends-on = ["prepare-tmp"]
+
+[feature.cxxmodule-clang.tasks.build-cxxmodule-examples]
+description = "Build the C++ module example with Clang"
+cmd = "\"$PLTXT2HTM_CMAKE\" --build cxxmodule/examples/build-pixi-clang"
+depends-on = ["configure-cxxmodule-examples"]
+
+[feature.cxxmodule-clang.tasks.run-cxxmodule-example]
+description = "Build and run the C++ module example with Clang"
+cmd = "cxxmodule/examples/build-pixi-clang/example"
+depends-on = ["build-cxxmodule-examples"]
+
+[feature.cxxmodule-gcc.dependencies]
+gxx = ">=16"
+
+[feature.cxxmodule-gcc.tasks.configure-cxxmodule-examples]
+description = "Configure the C++ module example with GCC"
+cmd = "\"$PLTXT2HTM_CMAKE\" -S cxxmodule/examples -B cxxmodule/examples/build-pixi-gcc -G Ninja -DCMAKE_MAKE_PROGRAM=\"$PLTXT2HTM_NINJA\" -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_COMPILER=\"$PLTXT2HTM_GXX\""
+depends-on = ["prepare-tmp"]
+
+[feature.cxxmodule-gcc.tasks.build-cxxmodule-examples]
+description = "Build the C++ module example with GCC"
+cmd = "\"$PLTXT2HTM_CMAKE\" --build cxxmodule/examples/build-pixi-gcc"
+depends-on = ["configure-cxxmodule-examples"]
+
+[feature.cxxmodule-gcc.tasks.run-cxxmodule-example]
+description = "Build and run the C++ module example with GCC"
+cmd = "cxxmodule/examples/build-pixi-gcc/example"
+depends-on = ["build-cxxmodule-examples"]
+
+[feature.cxxmodule-gcc.tasks.configure-cxxmodule-tests]
 description = "Configure the C++ module tests with GCC"
 cmd = "\"$PLTXT2HTM_CMAKE\" -S cxxmodule/tests -B cxxmodule/tests/build-pixi-gcc -G Ninja -DCMAKE_MAKE_PROGRAM=\"$PLTXT2HTM_NINJA\" -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_COMPILER=\"$PLTXT2HTM_GXX\""
 depends-on = ["prepare-tmp"]
 
-[feature.gcc.tasks.build-cxxmodule-tests]
+[feature.cxxmodule-gcc.tasks.build-cxxmodule-tests]
 description = "Build the C++ module tests with GCC"
 cmd = "\"$PLTXT2HTM_CMAKE\" --build cxxmodule/tests/build-pixi-gcc"
 depends-on = ["configure-cxxmodule-tests"]
 
-[feature.gcc.tasks.test-cxxmodule]
+[feature.cxxmodule-gcc.tasks.test-cxxmodule]
 description = "Build and check the C++ module public symbols with GCC"
 cmd = "cxxmodule/tests/build-pixi-gcc/check_public_symbols"
 depends-on = ["build-cxxmodule-tests"]
@@ -319,8 +346,8 @@ args = [{ arg = "package", default = "pltxt2htm" }, { arg = "example", default =
 depends-on = ["prepare-tmp"]
 
 [feature.wasm.dependencies]
-emscripten = ">=4,<5"
-nodejs = ">=22,<25"
+emscripten = ">=4"
+nodejs = ">=22"
 
 [feature.wasm.activation.env]
 PLTXT2HTM_EMCMAKE = "$CONDA_PREFIX/bin/emcmake"
@@ -463,6 +490,14 @@ depends-on = ["prepare-tmp"]
 description = "Generate .dockerignore from .gitignore"
 cmd = "\"$PLTXT2HTM_PYTHON\" scripts/gen_dockerignore.py"
 
+[feature.scripts.tasks.gen-dragonbox-cache]
+description = "Generate the embedded Dragonbox cache binary"
+cmd = "\"$PLTXT2HTM_PYTHON\" scripts/gen_dragonbox_cache.py"
+
+[feature.scripts.tasks.gen-eisel-lemire-cache]
+description = "Generate the Eisel-Lemire textual and embedded caches"
+cmd = "\"$PLTXT2HTM_PYTHON\" scripts/gen_eisel_lemire_cache.py"
+
 [feature.scripts.tasks.gen-html-named-character-references]
 description = "Generate the HTML named character-reference table"
 cmd = "\"$PLTXT2HTM_PYTHON\" scripts/gen_html_named_character_references.py"
@@ -506,6 +541,8 @@ depends-on = [
 default = []
 clang = ["clang"]
 gcc = ["gcc"]
+cxxmodule-clang = ["clang", "cxxmodule-clang"]
+cxxmodule-gcc = ["gcc", "cxxmodule-gcc"]
 rust = ["clang", "rust"]
 wasm = { features = ["wasm"], platforms = ["linux-64", "osx-64", "osx-arm64", "win-64"] }
 csharp = ["clang", "csharp"]

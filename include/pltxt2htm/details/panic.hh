@@ -9,7 +9,7 @@
 #pragma once
 
 #include <cstdio>
-#include "literal_string.hh"
+#include "../container/impl/literal_string_decl.hh"
 #include "trap.hh"
 
 namespace pltxt2htm::details {
@@ -40,11 +40,14 @@ void panic() noexcept;
 
 } // namespace pltxt2htm::details
 
+#include "../container/impl/literal_string_def.inc"
+
 // The declaration above must precede these includes: the stacktrace definitions
 // pull the assert machinery, which reaches this header again.
 #include <cstdint>
 #include <fast_io/fast_io.h>
 #include "../stacktrace/stacktrace.hh"
+
 
 namespace pltxt2htm::details {
 

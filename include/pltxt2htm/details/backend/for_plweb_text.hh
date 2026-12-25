@@ -14,8 +14,10 @@
 #include "../../ast/vertical_align_value.hh"
 #include "frame_context.hh"
 #include "html_escape.hh"
+#include "../../format/format.hh"
 #include "../contracts.hh"
-#include "../utils.hh"
+#include "../literal_string_match.hh"
+#include "../macros/push_features.hh"
 #include "../macros/push_contracts.hh"
 
 namespace pltxt2htm::details {
@@ -78,11 +80,7 @@ entry:
             case ::pltxt2htm::NodeKind::group: {
                 auto const& active_node = node.as_group();
                 call_stack.push_frame(BackendFrame(active_node.get_subast(), ::pltxt2htm::NodeKind::group));
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::space: {
                 result.append(u8"&nbsp;");
@@ -116,28 +114,9 @@ entry:
                 auto const& active_node = node.as_unity_color();
                 call_stack.push_frame(BackendFrame(active_node.get_subast(), ::pltxt2htm::NodeKind::unity_color));
                 result.append(u8"<span style=\"color:");
-                auto const& color_value = active_node.get_color();
-                // Under normal circumstances, `color_value` should never contain characters that could enable XSS in
-                // HTML attributes. To avoid masking upstream bugs (and to keep ignore-mode performance), we only
-                // assert this when checks are enabled. Do not try to hide such errors by routing output through
-                // `append_html_escaped_attribute_value`.
-                if constexpr (::pltxt2htm::details::contract_mode != ::pltxt2htm::details::Contracts::ignore) {
-                    ::pltxt2htm::container::U8String purified_color_value{};
-                    ::pltxt2htm::details::append_html_escaped_attribute_value(
-                        purified_color_value, ::pltxt2htm::container::U8StringView{color_value});
-                    bool const is_valid_color_value{purified_color_value == color_value};
-                    pltxt2htm_assert(
-                        is_valid_color_value,
-                        u8"Color value contains characters that cannot be directly used in HTML attributes. Please "
-                        u8"check the color value or use a different backend that supports escaping.");
-                }
-                result.append(color_value);
+                result.append(active_node.get_color().to_hex_string());
                 result.append(u8";\">");
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::pl_a: {
                 auto const& active_node = node.as_pl_a();
@@ -146,11 +125,7 @@ entry:
                     ::pltxt2htm::details::concat(U8LiteralString{u8"<span style=\"color:"},
                                                  ::pltxt2htm::PlA::get_color_literal(), U8LiteralString{u8";\">"});
                 result.append(::pltxt2htm::container::U8StringView{open_tag});
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::pl_experiment: {
                 auto const& active_node = node.as_pl_experiment();
@@ -161,11 +136,7 @@ entry:
                 // A PlObjectId holds exactly 24 hexadecimal digits, so it never needs attribute escaping.
                 result.append(active_node.get_id().as_string());
                 result.append(u8"\" internal>");
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::pl_discussion: {
                 auto const& active_node = node.as_pl_discussion();
@@ -176,11 +147,7 @@ entry:
                 // A PlObjectId holds exactly 24 hexadecimal digits, so it never needs attribute escaping.
                 result.append(active_node.get_id().as_string());
                 result.append(u8"\" internal>");
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::pl_experiments: {
                 auto const& active_node = node.as_pl_experiments();
@@ -190,11 +157,7 @@ entry:
                 ::pltxt2htm::details::append_html_escaped_text_value(
                     result, ::pltxt2htm::container::U8StringView{experiments_value});
                 result.append(u8"&gt;");
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::pl_discussions: {
                 auto const& active_node = node.as_pl_discussions();
@@ -204,11 +167,7 @@ entry:
                 ::pltxt2htm::details::append_html_escaped_text_value(
                     result, ::pltxt2htm::container::U8StringView{discussions_value});
                 result.append(u8"&gt;");
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::pl_trigger: {
                 auto const& active_node = node.as_pl_trigger();
@@ -218,11 +177,7 @@ entry:
                 ::pltxt2htm::details::append_html_escaped_text_value(
                     result, ::pltxt2htm::container::U8StringView{trigger_value});
                 result.append(u8"&gt;");
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::pl_internal: {
                 auto const& active_node = node.as_pl_internal();
@@ -232,21 +187,13 @@ entry:
                 ::pltxt2htm::details::append_html_escaped_text_value(
                     result, ::pltxt2htm::container::U8StringView{internal_value});
                 result.append(u8"&gt;");
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::pl_user: {
                 auto const& active_node = node.as_pl_user();
                 if constexpr (mode == PlWebTextBackendMode::roundtrip) {
                     call_stack.push_frame(BackendFrame(active_node.get_subast(), ::pltxt2htm::NodeKind::group));
-#if __cpp_break_label >= 202611L
-                    continue entry;
-#else
-                    goto entry;
-#endif
+                    PLTXT2HTM_CONTINUE_LABEL(entry);
                 }
                 else {
                     call_stack.push_frame(BackendFrame(active_node.get_subast(), ::pltxt2htm::NodeKind::pl_user));
@@ -254,11 +201,7 @@ entry:
                     // A PlObjectId holds exactly 24 hexadecimal digits, so it never needs attribute escaping.
                     result.append(active_node.get_id().as_string());
                     result.append(u8"'>");
-#if __cpp_break_label >= 202611L
-                    continue entry;
-#else
-                    goto entry;
-#endif
+                    PLTXT2HTM_CONTINUE_LABEL(entry);
                 }
             }
             case ::pltxt2htm::NodeKind::unity_size: {
@@ -268,20 +211,22 @@ entry:
                 auto const& unity_size = active_node.get_font_size();
                 switch (unity_size.get_unit()) /* -Werror=switch */ {
                 case ::pltxt2htm::Unit::percent: {
-                    result.append(::pltxt2htm::details::double2str(unity_size.get_value()));
+                    ::pltxt2htm::format::append_decimal(result, unity_size.get_value());
                     result.append(u8"%;\">");
                     break;
                 }
                 case ::pltxt2htm::Unit::em: {
-                    result.append(::pltxt2htm::details::double2str(unity_size.get_value()));
+                    ::pltxt2htm::format::append_decimal(result, unity_size.get_value());
                     result.append(u8"em;\">");
                     break;
                 }
                 case ::pltxt2htm::Unit::px: {
                     // Round ceil(unity_size / 2) up to preserve the historical integer mapping
                     // (e.g. size=11 -> 6px) while accepting fractional sizes such as 12.5 -> 7px.
-                    result.append(::pltxt2htm::details::size_t2str(
-                        ::pltxt2htm::details::double_to_size_t_ceil(unity_size.get_value() / 2)));
+                    auto const half_size = unity_size.get_value() / 2;
+                    auto const truncated = static_cast<::std::uint64_t>(half_size);
+                    ::pltxt2htm::format::append_decimal(
+                        result, static_cast<double>(truncated) < half_size ? truncated + 1 : truncated);
                     result.append(u8"px;\">");
                     break;
                 }
@@ -292,18 +237,14 @@ entry:
                     }
 #endif
                 }
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::unity_voffset: {
                 auto const& active_node = node.as_unity_voffset();
                 call_stack.push_frame(BackendFrame(active_node.get_subast(), ::pltxt2htm::NodeKind::unity_voffset));
                 auto const voffset = active_node.get_value();
                 result.append(u8"<span style=\"vertical-align:");
-                result.append(::pltxt2htm::details::ptrdiff_t2str(voffset.value));
+                ::pltxt2htm::format::append_decimal(result, voffset.value);
                 switch (voffset.unit) /* -Werror=switch */ {
                 case ::pltxt2htm::Unit::em: {
                     result.append(u8"em");
@@ -323,11 +264,7 @@ entry:
                     }
                 }
                 result.append(u8";\">");
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::unity_align: {
                 auto const& active_node = node.as_unity_align();
@@ -357,11 +294,7 @@ entry:
                     }
 #endif
                 }
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::unity_margin: {
                 auto const& active_node = node.as_unity_margin();
@@ -372,7 +305,7 @@ entry:
                 if (margin_left.has_value()) {
                     result.append(u8"margin-left:");
                     auto const& margin_value = margin_left.value();
-                    result.append(::pltxt2htm::details::size_t2str(margin_value.value));
+                    ::pltxt2htm::format::append_decimal(result, margin_value.value);
                     switch (margin_value.unit) /* -Werror=switch */ {
                     case ::pltxt2htm::Unit::percent: {
                         result.push_back(u8'%');
@@ -398,7 +331,7 @@ entry:
                 if (margin_right.has_value()) {
                     result.append(u8"margin-right:");
                     auto const& margin_value = margin_right.value();
-                    result.append(::pltxt2htm::details::size_t2str(margin_value.value));
+                    ::pltxt2htm::format::append_decimal(result, margin_value.value);
                     switch (margin_value.unit) /* -Werror=switch */ {
                     case ::pltxt2htm::Unit::percent: {
                         result.push_back(u8'%');
@@ -422,11 +355,7 @@ entry:
                     result.push_back(u8';');
                 }
                 result.append(u8"\">");
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::html_div: {
                 auto const& active_node = node.as_html_div();
@@ -437,7 +366,7 @@ entry:
                 if (margin_left.has_value()) {
                     result.append(u8"margin-left:");
                     auto const& margin_value = margin_left.value();
-                    result.append(::pltxt2htm::details::size_t2str(margin_value.value));
+                    ::pltxt2htm::format::append_decimal(result, margin_value.value);
                     switch (margin_value.unit) /* -Werror=switch */ {
                     case ::pltxt2htm::Unit::percent: {
                         result.push_back(u8'%');
@@ -463,7 +392,7 @@ entry:
                 if (margin_right.has_value()) {
                     result.append(u8"margin-right:");
                     auto const& margin_value = margin_right.value();
-                    result.append(::pltxt2htm::details::size_t2str(margin_value.value));
+                    ::pltxt2htm::format::append_decimal(result, margin_value.value);
                     switch (margin_value.unit) /* -Werror=switch */ {
                     case ::pltxt2htm::Unit::percent: {
                         result.push_back(u8'%');
@@ -487,18 +416,14 @@ entry:
                     result.push_back(u8';');
                 }
                 result.append(u8"\">");
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::html_span: {
                 auto const& active_node = node.as_html_span();
-                auto const& span_color = active_node.get_color();
+                auto const& span_color_optional = active_node.get_color();
                 auto const& span_font_size = active_node.get_font_size();
                 auto const& span_vertical_align = active_node.get_vertical_align();
-                bool const has_color = !span_color.is_empty();
+                bool const has_color = span_color_optional.has_value();
                 bool const has_font_size = span_font_size.has_value();
                 bool const has_vertical_align = span_vertical_align.has_value();
                 call_stack.push_frame(
@@ -509,21 +434,13 @@ entry:
                 result.append(u8"<span style=\"");
                 if (has_color) {
                     result.append(u8"color:");
-                    if constexpr (::pltxt2htm::details::contract_mode != ::pltxt2htm::details::Contracts::ignore) {
-                        ::pltxt2htm::container::U8String purified_color{};
-                        ::pltxt2htm::details::append_html_escaped_attribute_value(
-                            purified_color, ::pltxt2htm::container::U8StringView{span_color});
-                        pltxt2htm_assert(
-                            purified_color == span_color,
-                            u8"Color value contains characters that cannot be directly used in HTML attributes.");
-                    }
-                    result.append(span_color);
+                    result.append(span_color_optional.value().to_hex_string());
                     result.push_back(u8';');
                 }
                 if (has_font_size) {
                     auto const& font_size = span_font_size.value();
                     result.append(u8"font-size:");
-                    result.append(::pltxt2htm::details::double2str(font_size.get_value()));
+                    ::pltxt2htm::format::append_decimal(result, font_size.get_value());
                     switch (font_size.get_unit()) /* -Werror=switch */ {
                     case ::pltxt2htm::Unit::percent: {
                         result.push_back(u8'%');
@@ -554,7 +471,7 @@ entry:
                             ::pltxt2htm::details::vertical_align_keyword_string(vertical_align.get_keyword()));
                     }
                     else {
-                        result.append(::pltxt2htm::details::ptrdiff_t2str(vertical_align.get_length().value));
+                        ::pltxt2htm::format::append_decimal(result, vertical_align.get_length().value);
                         switch (vertical_align.get_length().unit) /* -Werror=switch */ {
                         case ::pltxt2htm::Unit::percent: {
                             result.push_back(u8'%');
@@ -579,11 +496,7 @@ entry:
                     result.push_back(u8';');
                 }
                 result.append(u8"\">");
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::html_a: {
                 auto const& active_node = node.as_html_a();
@@ -598,95 +511,51 @@ entry:
                 else {
                     result.append(u8"\">");
                 }
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::md_double_emphasis_underscore: {
                 auto const& active_node = node.as_md_double_emphasis_underscore();
                 call_stack.push_frame(
                     BackendFrame(active_node.get_subast(), ::pltxt2htm::NodeKind::md_double_emphasis_underscore));
                 result.append(u8"<strong>");
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::md_double_emphasis_asterisk: {
                 auto const& active_node = node.as_md_double_emphasis_asterisk();
                 call_stack.push_frame(
                     BackendFrame(active_node.get_subast(), ::pltxt2htm::NodeKind::md_double_emphasis_asterisk));
                 result.append(u8"<strong>");
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::unity_b: {
                 auto const& active_node = node.as_unity_b();
                 call_stack.push_frame(BackendFrame(active_node.get_subast(), ::pltxt2htm::NodeKind::unity_b));
                 result.append(u8"<strong>");
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::html_strong: {
                 auto const& active_node = node.as_html_strong();
                 call_stack.push_frame(BackendFrame(active_node.get_subast(), ::pltxt2htm::NodeKind::html_strong));
                 result.append(u8"<strong>");
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::html_mark: {
                 auto const& active_node = node.as_html_mark();
                 call_stack.push_frame(BackendFrame(active_node.get_subast(), ::pltxt2htm::NodeKind::html_mark));
-                auto const& mark_background_color = active_node.get_background_color();
+                auto const mark_background_color = active_node.get_background_color().to_hex_string();
                 result.append(u8"<mark style=\"background-color:");
-                if constexpr (::pltxt2htm::details::contract_mode != ::pltxt2htm::details::Contracts::ignore) {
-                    ::pltxt2htm::container::U8String purified_color{};
-                    ::pltxt2htm::details::append_html_escaped_attribute_value(
-                        purified_color, ::pltxt2htm::container::U8StringView{mark_background_color});
-                    pltxt2htm_assert(purified_color == mark_background_color,
-                                     u8"Color value contains characters that cannot be directly used in HTML "
-                                     u8"attributes.");
-                }
                 result.append(mark_background_color);
                 result.append(u8";\">");
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::unity_mark: {
                 auto const& active_node = node.as_unity_mark();
                 call_stack.push_frame(BackendFrame(active_node.get_subast(), ::pltxt2htm::NodeKind::unity_mark));
-                auto const& mark_background_color = active_node.get_background_color();
+                auto const mark_background_color = active_node.get_background_color().to_hex_string();
                 result.append(u8"<mark style=\"background-color:");
-                if constexpr (::pltxt2htm::details::contract_mode != ::pltxt2htm::details::Contracts::ignore) {
-                    ::pltxt2htm::container::U8String purified_color{};
-                    ::pltxt2htm::details::append_html_escaped_attribute_value(
-                        purified_color, ::pltxt2htm::container::U8StringView{mark_background_color});
-                    pltxt2htm_assert(purified_color == mark_background_color,
-                                     u8"Color value contains characters that cannot be directly used in HTML "
-                                     u8"attributes.");
-                }
                 result.append(mark_background_color);
                 result.append(u8";\">");
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::html_p: {
                 auto const& active_node = node.as_html_p();
@@ -716,11 +585,7 @@ entry:
                     }
 #endif
                 }
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::line_break: {
                 if (nested_tag_type == ::pltxt2htm::NodeKind::code_fence) {
@@ -739,233 +604,141 @@ entry:
                 auto const& active_node = node.as_html_h1();
                 call_stack.push_frame(BackendFrame(active_node.get_subast(), ::pltxt2htm::NodeKind::html_h1));
                 result.append(u8"<h1>");
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::md_atx_h1: {
                 auto const& active_node = node.as_md_atx_h1();
                 call_stack.push_frame(BackendFrame(active_node.get_subast(), ::pltxt2htm::NodeKind::md_atx_h1));
                 result.append(u8"<h1>");
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::html_h2: {
                 auto const& active_node = node.as_html_h2();
                 call_stack.push_frame(BackendFrame(active_node.get_subast(), ::pltxt2htm::NodeKind::html_h2));
                 result.append(u8"<h2>");
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::md_atx_h2: {
                 auto const& active_node = node.as_md_atx_h2();
                 call_stack.push_frame(BackendFrame(active_node.get_subast(), ::pltxt2htm::NodeKind::md_atx_h2));
                 result.append(u8"<h2>");
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::html_h3: {
                 auto const& active_node = node.as_html_h3();
                 call_stack.push_frame(BackendFrame(active_node.get_subast(), ::pltxt2htm::NodeKind::html_h3));
                 result.append(u8"<h3>");
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::md_atx_h3: {
                 auto const& active_node = node.as_md_atx_h3();
                 call_stack.push_frame(BackendFrame(active_node.get_subast(), ::pltxt2htm::NodeKind::md_atx_h3));
                 result.append(u8"<h3>");
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::html_h4: {
                 auto const& active_node = node.as_html_h4();
                 call_stack.push_frame(BackendFrame(active_node.get_subast(), ::pltxt2htm::NodeKind::html_h4));
                 result.append(u8"<h4>");
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::md_atx_h4: {
                 auto const& active_node = node.as_md_atx_h4();
                 call_stack.push_frame(BackendFrame(active_node.get_subast(), ::pltxt2htm::NodeKind::md_atx_h4));
                 result.append(u8"<h4>");
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::html_h5: {
                 auto const& active_node = node.as_html_h5();
                 call_stack.push_frame(BackendFrame(active_node.get_subast(), ::pltxt2htm::NodeKind::html_h5));
                 result.append(u8"<h5>");
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::md_atx_h5: {
                 auto const& active_node = node.as_md_atx_h5();
                 call_stack.push_frame(BackendFrame(active_node.get_subast(), ::pltxt2htm::NodeKind::md_atx_h5));
                 result.append(u8"<h5>");
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::html_h6: {
                 auto const& active_node = node.as_html_h6();
                 call_stack.push_frame(BackendFrame(active_node.get_subast(), ::pltxt2htm::NodeKind::html_h6));
                 result.append(u8"<h6>");
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::md_atx_h6: {
                 auto const& active_node = node.as_md_atx_h6();
                 call_stack.push_frame(BackendFrame(active_node.get_subast(), ::pltxt2htm::NodeKind::md_atx_h6));
                 result.append(u8"<h6>");
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::md_del: {
                 auto const& active_node = node.as_md_del();
                 call_stack.push_frame(BackendFrame(active_node.get_subast(), ::pltxt2htm::NodeKind::html_del));
                 result.append(u8"<del>");
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::html_del: {
                 auto const& active_node = node.as_html_del();
                 call_stack.push_frame(BackendFrame(active_node.get_subast(), ::pltxt2htm::NodeKind::html_del));
                 result.append(u8"<del>");
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::html_code: {
                 auto const& active_node = node.as_html_code();
                 call_stack.push_frame(BackendFrame(active_node.get_subast(), ::pltxt2htm::NodeKind::html_code));
                 result.append(u8"<code>");
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::html_u: {
                 auto const& active_node = node.as_html_u();
                 call_stack.push_frame(BackendFrame(active_node.get_subast(), ::pltxt2htm::NodeKind::html_u));
                 result.append(u8"<u>");
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::html_s: {
                 auto const& active_node = node.as_html_s();
                 call_stack.push_frame(BackendFrame(active_node.get_subast(), ::pltxt2htm::NodeKind::html_s));
                 result.append(u8"<s>");
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::html_sup: {
                 auto const& active_node = node.as_html_sup();
                 call_stack.push_frame(BackendFrame(active_node.get_subast(), ::pltxt2htm::NodeKind::html_sup));
                 result.append(u8"<sup>");
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::html_sub: {
                 auto const& active_node = node.as_html_sub();
                 call_stack.push_frame(BackendFrame(active_node.get_subast(), ::pltxt2htm::NodeKind::html_sub));
                 result.append(u8"<sub>");
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::md_single_emphasis_underscore: {
                 auto const& active_node = node.as_md_single_emphasis_underscore();
                 call_stack.push_frame(
                     BackendFrame(active_node.get_subast(), ::pltxt2htm::NodeKind::md_single_emphasis_underscore));
                 result.append(u8"<em>");
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::md_single_emphasis_asterisk: {
                 auto const& active_node = node.as_md_single_emphasis_asterisk();
                 call_stack.push_frame(
                     BackendFrame(active_node.get_subast(), ::pltxt2htm::NodeKind::md_single_emphasis_asterisk));
                 result.append(u8"<em>");
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::unity_i: {
                 auto const& active_node = node.as_unity_i();
                 call_stack.push_frame(BackendFrame(active_node.get_subast(), ::pltxt2htm::NodeKind::unity_i));
                 result.append(u8"<em>");
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::html_em: {
                 auto const& active_node = node.as_html_em();
                 call_stack.push_frame(BackendFrame(active_node.get_subast(), ::pltxt2htm::NodeKind::html_em));
                 result.append(u8"<em>");
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::md_hr:
                 [[fallthrough]];
@@ -982,11 +755,7 @@ entry:
                 pltxt2htm_assert(list_ul.get_subast().is_empty() == false, u8"List container must not be empty");
                 call_stack.push_frame(BackendFrame(list_ul.get_subast(), ::pltxt2htm::NodeKind::list_ul));
                 result.append(u8"<ul>");
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::list_ol: {
                 auto const& active_node = node.as_list_ol();
@@ -996,15 +765,11 @@ entry:
                 result.append(u8"<ol");
                 if (list_ol.get_start() != 1) {
                     result.append(u8" start=\"");
-                    result.append(::pltxt2htm::details::size_t2str(list_ol.get_start()));
+                    ::pltxt2htm::format::append_decimal(result, list_ol.get_start());
                     result.push_back(u8'\"');
                 }
                 result.push_back(u8'>');
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::list_li_checkbox: {
                 auto const& active_node = node.as_list_li_checkbox();
@@ -1016,54 +781,34 @@ entry:
                 else {
                     result.append(u8"<input type=\"checkbox\" disabled>");
                 }
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::list_li: {
                 auto const& active_node = node.as_list_li();
                 call_stack.push_frame(BackendFrame(active_node.get_subast(), ::pltxt2htm::NodeKind::list_li));
                 result.append(u8"<li>");
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::md_code_span_1_backtick: {
                 auto const& active_node = node.as_md_code_span_1_backtick();
                 call_stack.push_frame(
                     BackendFrame(active_node.get_subast(), ::pltxt2htm::NodeKind::md_code_span_1_backtick));
                 result.append(u8"<code>");
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::md_code_span_2_backtick: {
                 auto const& active_node = node.as_md_code_span_2_backtick();
                 call_stack.push_frame(
                     BackendFrame(active_node.get_subast(), ::pltxt2htm::NodeKind::md_code_span_2_backtick));
                 result.append(u8"<code>");
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::md_code_span_3_backtick: {
                 auto const& active_node = node.as_md_code_span_3_backtick();
                 call_stack.push_frame(
                     BackendFrame(active_node.get_subast(), ::pltxt2htm::NodeKind::md_code_span_3_backtick));
                 result.append(u8"<code>");
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::md_latex_inline: {
                 auto const& active_node = node.as_md_latex_inline();
@@ -1074,11 +819,7 @@ entry:
                     call_stack.push_frame(
                         BackendFrame(active_node.get_subast(), ::pltxt2htm::NodeKind::md_latex_inline));
                     result.push_back(u8'$');
-#if __cpp_break_label >= 202611L
-                    continue entry;
-#else
-                    goto entry;
-#endif
+                    PLTXT2HTM_CONTINUE_LABEL(entry);
                 }
             }
             case ::pltxt2htm::NodeKind::md_latex_block: {
@@ -1090,52 +831,32 @@ entry:
                     call_stack.push_frame(
                         BackendFrame(active_node.get_subast(), ::pltxt2htm::NodeKind::md_latex_block));
                     result.append(u8"$$");
-#if __cpp_break_label >= 202611L
-                    continue entry;
-#else
-                    goto entry;
-#endif
+                    PLTXT2HTM_CONTINUE_LABEL(entry);
                 }
             }
             case ::pltxt2htm::NodeKind::md_block_quotes: {
                 auto const& active_node = node.as_md_block_quotes();
                 call_stack.push_frame(BackendFrame(active_node.get_subast(), ::pltxt2htm::NodeKind::md_block_quotes));
                 result.append(u8"<blockquote>");
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::html_blockquote: {
                 auto const& active_node = node.as_html_blockquote();
                 call_stack.push_frame(BackendFrame(active_node.get_subast(), ::pltxt2htm::NodeKind::html_blockquote));
                 result.append(u8"<blockquote>");
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::table: {
                 auto const& active_node = node.as_table();
                 call_stack.push_frame(BackendFrame(active_node.get_subast(), ::pltxt2htm::NodeKind::table));
                 result.append(u8"<table>");
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::table_tr: {
                 auto const& active_node = node.as_table_tr();
                 call_stack.push_frame(BackendFrame(active_node.get_subast(), ::pltxt2htm::NodeKind::table_tr));
                 result.append(u8"<tr>");
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::table_td: {
                 auto const& active_node = node.as_table_td();
@@ -1149,11 +870,7 @@ entry:
                     result.append(u8" style=\"text-align:right\"");
                 }
                 result.push_back(u8'>');
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::table_th: {
                 auto const& active_node = node.as_table_th();
@@ -1167,61 +884,37 @@ entry:
                     result.append(u8" style=\"text-align:right\"");
                 }
                 result.push_back(u8'>');
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::table_thead: {
                 auto const& active_node = node.as_table_thead();
                 call_stack.push_frame(BackendFrame(active_node.get_subast(), ::pltxt2htm::NodeKind::table_thead));
                 result.append(u8"<thead>");
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::table_tbody: {
                 auto const& active_node = node.as_table_tbody();
                 call_stack.push_frame(BackendFrame(active_node.get_subast(), ::pltxt2htm::NodeKind::table_tbody));
                 result.append(u8"<tbody>");
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::table_tfoot: {
                 auto const& active_node = node.as_table_tfoot();
                 call_stack.push_frame(BackendFrame(active_node.get_subast(), ::pltxt2htm::NodeKind::table_tfoot));
                 result.append(u8"<tfoot>");
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::table_caption: {
                 auto const& active_node = node.as_table_caption();
                 call_stack.push_frame(BackendFrame(active_node.get_subast(), ::pltxt2htm::NodeKind::table_caption));
                 result.append(u8"<caption>");
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::table_colgroup: {
                 auto const& active_node = node.as_table_colgroup();
                 call_stack.push_frame(BackendFrame(active_node.get_subast(), ::pltxt2htm::NodeKind::table_colgroup));
                 result.append(u8"<colgroup>");
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::table_col: {
                 result.append(u8"<col>");
@@ -1244,22 +937,14 @@ entry:
                 call_stack.push_frame(
                     BackendFrame(active_node.get_subast(), ::pltxt2htm::NodeKind::md_triple_emphasis_underscore));
                 result.append(u8"<em><strong>");
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::md_triple_emphasis_asterisk: {
                 auto const& active_node = node.as_md_triple_emphasis_asterisk();
                 call_stack.push_frame(
                     BackendFrame(active_node.get_subast(), ::pltxt2htm::NodeKind::md_triple_emphasis_asterisk));
                 result.append(u8"<em><strong>");
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::url: {
                 auto const& active_node = node.as_url();
@@ -1282,11 +967,7 @@ entry:
                     result, ::pltxt2htm::container::U8StringView{md_link_url});
                 result.append(u8"\">");
                 call_stack.push_frame(BackendFrame(active_node.get_subast(), ::pltxt2htm::NodeKind::md_link));
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::pl_external: {
                 auto const& active_node = node.as_pl_external();
@@ -1296,11 +977,7 @@ entry:
                     result, ::pltxt2htm::container::U8StringView{ext_url});
                 result.append(u8"\">");
                 call_stack.push_frame(BackendFrame(active_node.get_subast(), ::pltxt2htm::NodeKind::pl_external));
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::unity_link: {
                 auto const& active_node = node.as_unity_link();
@@ -1310,11 +987,7 @@ entry:
                     result, ::pltxt2htm::container::U8StringView{link_url});
                 result.append(u8"\">");
                 call_stack.push_frame(BackendFrame(active_node.get_subast(), ::pltxt2htm::NodeKind::unity_link));
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::md_image: {
                 auto const& active_node = node.as_md_image();
@@ -1346,11 +1019,7 @@ entry:
                     result.append(u8"<pre><code>");
                 }
                 call_stack.push_frame(BackendFrame(active_node.get_subast(), ::pltxt2htm::NodeKind::code_fence));
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::pl_macro_project: {
                 ::pltxt2htm::details::append_html_escaped_attribute_value(result, project);
@@ -1385,11 +1054,7 @@ entry:
             }
             switch (top_frame.get_nested_tag_type()) {
             case ::pltxt2htm::NodeKind::group: {
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::html_span:
                 [[fallthrough]];
@@ -1397,107 +1062,55 @@ entry:
                 [[fallthrough]];
             case ::pltxt2htm::NodeKind::unity_color: {
                 result.append(u8"</span>");
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::pl_experiment: {
                 result.append(u8"</a>");
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::pl_discussion: {
                 result.append(u8"</a>");
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::pl_experiments: {
                 result.append(u8"&lt;/experiments&gt;");
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::pl_discussions: {
                 result.append(u8"&lt;/discussions&gt;");
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::pl_user: {
                 result.append(u8"</span>");
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::pl_trigger: {
                 result.append(u8"&lt;/trigger&gt;");
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::pl_internal: {
                 result.append(u8"&lt;/internal&gt;");
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::unity_size: {
                 result.append(u8"</span>");
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::unity_voffset: {
                 result.append(u8"</span>");
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::unity_align: {
                 result.append(u8"</p>");
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::unity_margin: {
                 result.append(u8"</div>");
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::html_div: {
                 result.append(u8"</div>");
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::md_double_emphasis_underscore:
                 [[fallthrough]];
@@ -1507,27 +1120,15 @@ entry:
                 [[fallthrough]];
             case ::pltxt2htm::NodeKind::html_strong: {
                 result.append(u8"</strong>");
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::html_mark: {
                 result.append(u8"</mark>");
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::unity_mark: {
                 result.append(u8"</mark>");
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::md_single_emphasis_underscore:
                 [[fallthrough]];
@@ -1537,139 +1138,79 @@ entry:
                 [[fallthrough]];
             case ::pltxt2htm::NodeKind::html_em: {
                 result.append(u8"</em>");
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::md_triple_emphasis_underscore:
                 [[fallthrough]];
             case ::pltxt2htm::NodeKind::md_triple_emphasis_asterisk: {
                 result.append(u8"</strong></em>");
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::html_p: {
                 result.append(u8"</p>");
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::md_atx_h1:
                 [[fallthrough]];
             case ::pltxt2htm::NodeKind::html_h1: {
                 result.append(u8"</h1>");
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::md_atx_h2:
                 [[fallthrough]];
             case ::pltxt2htm::NodeKind::html_h2: {
                 result.append(u8"</h2>");
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::md_atx_h3:
                 [[fallthrough]];
             case ::pltxt2htm::NodeKind::html_h3: {
                 result.append(u8"</h3>");
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::md_atx_h4:
                 [[fallthrough]];
             case ::pltxt2htm::NodeKind::html_h4: {
                 result.append(u8"</h4>");
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::md_atx_h5:
                 [[fallthrough]];
             case ::pltxt2htm::NodeKind::html_h5: {
                 result.append(u8"</h5>");
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::md_atx_h6:
                 [[fallthrough]];
             case ::pltxt2htm::NodeKind::html_h6: {
                 result.append(u8"</h6>");
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::md_del:
                 [[fallthrough]];
             case ::pltxt2htm::NodeKind::html_del: {
                 result.append(u8"</del>");
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::html_code: {
                 result.append(u8"</code>");
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::html_u: {
                 result.append(u8"</u>");
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::html_s: {
                 result.append(u8"</s>");
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::html_sup: {
                 result.append(u8"</sup>");
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::html_sub: {
                 result.append(u8"</sub>");
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::list_ul: {
                 result.append(u8"</ul>");
@@ -1687,11 +1228,7 @@ entry:
                         result.append(u8"</li>");
                     }
                 }
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::list_ol: {
                 result.append(u8"</ol>");
@@ -1707,11 +1244,7 @@ entry:
                         result.append(u8"</li>");
                     }
                 }
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::list_li_checkbox:
                 [[fallthrough]];
@@ -1723,19 +1256,11 @@ entry:
                 if (parent_frame.next != parent_frame.end) {
                     auto const next_kind = parent_frame.next->get_node_kind();
                     if (next_kind == ::pltxt2htm::NodeKind::list_ul || next_kind == ::pltxt2htm::NodeKind::list_ol) {
-#if __cpp_break_label >= 202611L
-                        continue entry;
-#else
-                        goto entry;
-#endif
+                        PLTXT2HTM_CONTINUE_LABEL(entry);
                     }
                 }
                 result.append(u8"</li>");
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::md_code_span_1_backtick:
                 [[fallthrough]];
@@ -1743,121 +1268,65 @@ entry:
                 [[fallthrough]];
             case ::pltxt2htm::NodeKind::md_code_span_3_backtick: {
                 result.append(u8"</code>");
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::md_latex_inline: {
                 pltxt2htm_assert(mode != PlWebTextBackendMode::roundtrip,
                                  u8"Unexpected md_latex_inline node in roundtrip mode");
                 result.push_back(u8'$');
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::md_latex_block: {
                 pltxt2htm_assert(mode != PlWebTextBackendMode::roundtrip,
                                  u8"Unexpected md_latex_block node in roundtrip mode");
                 result.append(u8"$$");
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::md_block_quotes:
                 [[fallthrough]];
             case ::pltxt2htm::NodeKind::html_blockquote: {
                 result.append(u8"</blockquote>");
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::table: {
                 result.append(u8"</table>");
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::table_tr: {
                 result.append(u8"</tr>");
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::table_td: {
                 result.append(u8"</td>");
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::table_th: {
                 result.append(u8"</th>");
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::table_thead: {
                 result.append(u8"</thead>");
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::table_tbody: {
                 result.append(u8"</tbody>");
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::table_tfoot: {
                 result.append(u8"</tfoot>");
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::table_caption: {
                 result.append(u8"</caption>");
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::table_colgroup: {
                 result.append(u8"</colgroup>");
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::code_fence: {
                 result.append(u8"</code></pre>");
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::pl_external:
                 [[fallthrough]];
@@ -1869,11 +1338,7 @@ entry:
                 [[fallthrough]];
             case ::pltxt2htm::NodeKind::html_a: {
                 result.append(u8"</a>");
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             default:
                 [[unlikely]] {
@@ -1887,3 +1352,4 @@ entry:
 } // namespace pltxt2htm::details
 
 #include "../macros/pop_contracts.hh"
+#include "../macros/pop_features.hh"

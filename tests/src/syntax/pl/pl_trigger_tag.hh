@@ -1,6 +1,7 @@
 #pragma once
 
 #include <doctest_config.hh>
+#include <precompile.hh>
 
 TEST_SUITE("pl_trigger_tag") {
     // ---- plunity backend: <trigger=value> is output verbatim ----
