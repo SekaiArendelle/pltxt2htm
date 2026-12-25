@@ -310,8 +310,7 @@ TEST_SUITE("character_processing") {
         auto const first_pass = ::pltxt2htm_test::pltxt2fixedadv_htmld(u8"\"");
         auto const& expected = u8"&quot;";
         CHECK(first_pass == expected);
-        auto const first_pass_view = ::pltxt2htm::container::U8StringView{first_pass.data(), first_pass.size()};
-        auto const second_pass = ::pltxt2htm_test::pltxt2fixedadv_htmld(first_pass_view);
+        auto const second_pass = ::pltxt2htm_test::pltxt2fixedadv_htmld(first_pass);
         CHECK(second_pass == expected);
     }
 
@@ -319,8 +318,7 @@ TEST_SUITE("character_processing") {
         auto const first_pass = ::pltxt2htm_test::pltxt2fixedadv_htmld(u8"<");
         auto const& expected = u8"&lt;";
         CHECK(first_pass == expected);
-        auto const first_pass_view = ::pltxt2htm::container::U8StringView{first_pass.data(), first_pass.size()};
-        auto const second_pass = ::pltxt2htm_test::pltxt2fixedadv_htmld(first_pass_view);
+        auto const second_pass = ::pltxt2htm_test::pltxt2fixedadv_htmld(first_pass);
         CHECK(second_pass == expected);
     }
 

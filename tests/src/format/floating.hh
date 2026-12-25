@@ -140,8 +140,7 @@ inline void check_font_size_syntax_round_trip(::pltxt2htm::container::U8StringVi
     pltext.append(decimal);
     pltext.append(u8"px\">text</span>");
 
-    auto html =
-        ::pltxt2htm_test::pltxt2fixedadv_htmld(::pltxt2htm::container::U8StringView{pltext.data(), pltext.size()});
+    auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(pltext);
     auto expected = ::pltxt2htm::container::U8String{u8"<span style=\"font-size:"};
     expected.append(expected_decimal);
     expected.append(u8"px;\">text</span>");
@@ -349,8 +348,7 @@ TEST_SUITE("format_floating") {
                 continue;
             }
             auto const text = format_to_string(value);
-            ::pltxt2htm::container::U8StringView const view{text.data(), text.size()};
-            check_font_size_syntax_round_trip(view, view);
+            check_font_size_syntax_round_trip(text, text);
             ++checked;
         }
         CHECK(checked > 0);

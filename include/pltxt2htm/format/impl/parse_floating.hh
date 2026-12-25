@@ -83,8 +83,8 @@ constexpr auto try_parse_decimal(::pltxt2htm::container::U8StringView str) noexc
     }
 
     ::pltxt2htm::format::details::ParsedDecimal parsed{
-        .integer = ::pltxt2htm::container::U8StringView{str.data(), integer_end},
-        .fraction = ::pltxt2htm::container::U8StringView{str.data() + fraction_begin, consumed - fraction_begin},
+        .integer = str.subview(0, integer_end),
+        .fraction = str.subview(fraction_begin, consumed - fraction_begin),
     };
     ::std::size_t significant_digits{};
     ::pltxt2htm::format::details::scan_decimal_digits(parsed.integer, parsed, significant_digits);

@@ -112,7 +112,7 @@ entry:
                 call_stack.push_frame(BackendFrame(active_node.get_subast(), ::pltxt2htm::NodeKind::pl_a));
                 constexpr auto open_tag = ::pltxt2htm::details::concat(
                     U8LiteralString{u8"<color="}, ::pltxt2htm::PlA::get_color_literal(), U8LiteralString{u8">"});
-                result.append(::pltxt2htm::container::U8StringView{open_tag});
+                result.append(open_tag);
                 PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::pl_experiment: {
