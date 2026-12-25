@@ -255,8 +255,8 @@ TEST_SUITE("stacktrace_front") {
         namespace details = ::pltxt2htm::stacktrace::details;
         static_assert(details::is_stacktrace_backend<details::NoneBackend>);
 #if defined(_WIN32)
-        static_assert(details::is_stacktrace_backend<details::DbgHelpBackend>);
-        static_assert(::std::same_as<details::DefaultBackend, details::DbgHelpBackend>);
+        static_assert(details::is_stacktrace_backend<details::NtBackend>);
+        static_assert(::std::same_as<details::DefaultBackend, details::NtBackend>);
 #else
         static_assert(::std::same_as<details::DefaultBackend, details::NoneBackend>);
 #endif
@@ -285,9 +285,9 @@ TEST_SUITE("stacktrace_front") {
         using TestNtEntry = details::NtStacktraceEntry<TestNativeAddressResolver>;
         static_assert(details::is_stacktrace_entry<TestNtEntry>);
         static_assert(details::is_stacktrace_capture_backend<details::NtCaptureBackend, TestNtEntry>);
-        static_assert(details::is_stacktrace_entry<details::DbgHelpStacktraceEntry>);
+        static_assert(details::is_stacktrace_entry<details::NtBackendStacktraceEntry>);
         static_assert(
-            details::is_stacktrace_capture_backend<details::NtCaptureBackend, details::DbgHelpStacktraceEntry>);
+            details::is_stacktrace_capture_backend<details::NtCaptureBackend, details::NtBackendStacktraceEntry>);
         static_assert(!details::is_stacktrace_capture_backend<details::NtCaptureBackend, details::NoneStacktraceEntry>);
 #endif
 #if !defined(__GLIBCXX__) && __has_include(<stacktrace>) && defined(__cpp_lib_stacktrace) \

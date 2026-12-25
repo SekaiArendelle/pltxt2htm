@@ -12,10 +12,8 @@
  *          `Stacktrace`; it must follow the class definition (any later position
  *          is fine).
  * @details Backend policy bundles pair an entry type with a capture backend;
- *          shared facilities may live in platform directories such as
- *          `impl/nt/`, while resolver policies live with the resolver they
- *          implement. `details::is_stacktrace_backend` describes the bundle
- *          shape. `details::BasicStacktrace` is the shared front-end
+ *          Windows facilities live together in `impl/nt/`. `details::is_stacktrace_backend`
+ *          describes the bundle shape. `details::BasicStacktrace` is the shared
  *          parameterized over a bundle, and the public names alias the
  *          platform-selected default.
  */
@@ -32,7 +30,7 @@
 #include "impl/backend_concept.hh"
 
 #if defined(_WIN32)
-    #include "impl/dbghelp/backend.hh"
+    #include "impl/nt/backend.hh"
 #else
     #include "impl/none/backend.hh"
 #endif
@@ -48,7 +46,7 @@ namespace details {
  *        available, otherwise the no-resolver backend.
  */
 #if defined(_WIN32)
-using DefaultBackend = DbgHelpBackend;
+using DefaultBackend = NtBackend;
 #else
 using DefaultBackend = NoneBackend;
 #endif
