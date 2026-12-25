@@ -21,6 +21,24 @@
 #include <pltxt2htm/pltxt2htm.hh>
 #include <pltxt2htm/details/parser/html_parser.hh>
 
+namespace {
+
+constexpr void append_hex_bytes(::pltxt2htm::container::U8String& output, ::std::uint8_t const* const data,
+                                ::std::size_t const size) noexcept {
+    constexpr ::pltxt2htm::container::U8StringView hex_digits{u8"0123456789abcdef"};
+    output.reserve(output.size() + size * 3);
+    for (::std::size_t index{}; index < size; ++index) {
+        if (index != 0) {
+            output.push_back(u8' ');
+        }
+        auto const byte = data[index];
+        output.push_back(hex_digits[byte >> 4]);
+        output.push_back(hex_digits[byte & 0x0FU]);
+    }
+}
+
+} // namespace
+
 extern "C" int LLVMFuzzerTestOneInput(::std::uint8_t const* const data, ::std::size_t const size) noexcept {
     ::pltxt2htm::container::U8String str(size + 1);
     ::std::memcpy(str.data(), data, size);
@@ -36,10 +54,15 @@ extern "C" int LLVMFuzzerTestOneInput(::std::uint8_t const* const data, ::std::s
             html2_ast, u8"_", u8"_", u8"_", u8"_", u8"_");
 
     if (html1 != html2) {
+        ::pltxt2htm::container::U8String original_bytes{};
+        append_hex_bytes(original_bytes, data, size);
         ::fast_io::perr(::fast_io::u8c_stderr(),
                         u8"Mismatch detected in roundtrip conversion:\n"
                         u8"Original pltext: ",
                         str,
+                        u8"\n"
+                        u8"Original input bytes: ",
+                        original_bytes,
                         u8"\n"
                         u8"First pass HTML: ",
                         html1,
