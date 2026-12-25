@@ -1,5 +1,6 @@
 #pragma once
 
+#include <compare>
 #include <concepts>
 #include <cstddef>
 #include <cstdint>
@@ -115,5 +116,150 @@ consteval auto test_non_zero_conversions() noexcept -> bool {
 }
 
 static_assert(test_non_zero_conversions());
+
+namespace non_zero_tests {
+
+using ::pltxt2htm::container::NonZeroU8;
+using ::pltxt2htm::container::NonZeroU16;
+using ::pltxt2htm::container::NonZeroU32;
+using ::pltxt2htm::container::NonZeroU64;
+
+static_assert(::std::is_convertible_v<NonZeroU8, NonZeroU32>);
+static_assert(!::std::is_convertible_v<NonZeroU32, NonZeroU8>);
+static_assert(::std::is_assignable_v<NonZeroU32&, NonZeroU8>);
+static_assert(!::std::is_assignable_v<NonZeroU8&, NonZeroU32>);
+static_assert(!::std::is_assignable_v<NonZeroU32&, unsigned>);
+
+constexpr auto a = NonZeroU8::from(12);
+constexpr auto b = NonZeroU16::from(2);
+constexpr auto wide = NonZeroU64::from(268);
+constexpr NonZeroU64 widened = a;
+static_assert(NonZeroU8{wide} == a && a == widened && widened == a);
+static_assert(a < wide && wide > a && a >= b && b <= a && a != wide);
+static_assert(a > -1 && -1 < a && a > true && false < a && a < 257 && 257U > a);
+static_assert(NonZeroU64::from(::std::numeric_limits<::std::uint64_t>::max()) > -1);
+static_assert(a < 12.5 && 12.5 > a && (a <=> 12.0f) == ::std::partial_ordering::equivalent);
+static_assert((a <=> ::std::numeric_limits<double>::quiet_NaN()) == ::std::partial_ordering::unordered);
+static_assert(::std::same_as<decltype(a <=> b), ::std::strong_ordering>);
+static_assert(::std::same_as<decltype(a <=> 1.0), ::std::partial_ordering>);
+
+static_assert(::std::same_as<decltype(a + a), int>);
+static_assert(::std::same_as<decltype(a + wide), ::std::uint64_t>);
+static_assert(a + wide == 280 && wide + a == 280 && a / wide == 0 && wide / a == 22);
+static_assert(wide - a == 256 && wide % a == 4 && a % wide == 12);
+static_assert((wide & a) == 12 && (a | wide) == 268 && (a ^ wide) == 256);
+static_assert((wide >> b) == 67 && (wide << b) == 1072);
+static_assert(a + (-15) == -3 && -15 + a == -3 && a / (-3) == -4 && -25 / a == -2);
+static_assert(::std::same_as<decltype(1U << wide), unsigned>);
+static_assert(::std::same_as<decltype(a >> wide), int>);
+static_assert(+a == 12 && -a == -12 && ~a == ~12 && !a == false);
+static_assert(a + b == 14 && a - b == 10 && a * b == 24 && a / b == 6 && a % b == 0);
+static_assert(a - a == 0 && a * 0 == 0 && a / 257U == 0 && a % 257U == 12);
+static_assert(3 + a == 15 && 3 - a == -9 && 3 * a == 36 && 25 / a == 2 && 25 % a == 1);
+static_assert((a & b) == 0 && (a | b) == 14 && (a ^ a) == 0 && (a << b) == 48 && (a >> b) == 3);
+static_assert((3 & b) == 2 && (1 | b) == 3 && (3 ^ b) == 1 && (3 << b) == 12 && (8 >> b) == 2);
+static_assert((a << 8) == 3072 && (a >> 8) == 0);
+
+template<typename T>
+concept can_add = requires(T value) {
+    a + value;
+    value + a;
+};
+static_assert(can_add<int> && can_add<NonZeroU32> && !can_add<::std::nullptr_t>);
+static_assert(::std::same_as<decltype(++::std::declval<NonZeroU8&>()), NonZeroU8&>);
+static_assert(::std::same_as<decltype(::std::declval<NonZeroU8&>()--), NonZeroU8>);
+
+template<typename T>
+constexpr auto compound_operations(T value) noexcept -> bool {
+    static_assert(::std::same_as<decltype(value += b), T&>);
+    (value += b) *= b;
+    if (value != 28) {
+        return false;
+    }
+    value -= b;
+    value /= b;
+    value %= a;
+    if (value != 1) {
+        return false;
+    }
+    value |= a;
+    value ^= b;
+    value &= a;
+    if (value != 12) {
+        return false;
+    }
+    value <<= b;
+    if (value != 48) {
+        return false;
+    }
+    value >>= b;
+    return value == 12;
+}
+
+static_assert(compound_operations(a) && compound_operations(12));
+
+constexpr auto mutations() noexcept -> bool {
+    auto value = a;
+    value %= 257U;
+    auto larger = wide;
+    larger = value;
+    return larger == 12 && ++value == 13 && value++ == 13 && value == 14 && --value == 13 && value-- == 13 &&
+           value == a;
+}
+
+static_assert(mutations());
+
+#if !defined(PLTXT2HTM_CONTRACTS) || PLTXT2HTM_CONTRACTS != 2
+template<unsigned N>
+concept can_narrow = requires { typename ::std::integral_constant<unsigned, NonZeroU8{NonZeroU32::from(N)}.get()>; };
+
+template<unsigned N>
+constexpr auto add_to_one() noexcept -> unsigned {
+    auto value = NonZeroU8::from(1);
+    value += N;
+    return value.get();
+}
+
+template<unsigned N>
+concept can_add_to_one = requires { typename ::std::integral_constant<unsigned, add_to_one<N>()>; };
+static_assert(can_narrow<257> && !can_narrow<256>);
+static_assert(can_add_to_one<254> && !can_add_to_one<255>);
+
+template<int N>
+concept can_divide = requires { typename ::std::integral_constant<int, a / N>; };
+template<int N>
+concept can_modulo = requires { typename ::std::integral_constant<int, a % N>; };
+template<int N>
+concept can_shift = requires { typename ::std::integral_constant<int, (a << N)>; };
+static_assert(can_divide<2> && !can_divide<0> && can_modulo<2> && !can_modulo<0>);
+constexpr auto promoted_width = ::std::numeric_limits<unsigned>::digits;
+static_assert(can_shift<promoted_width - 1> && !can_shift<promoted_width> && !can_shift<-1>);
+
+constexpr auto increment(NonZeroU8 value) noexcept -> unsigned {
+    return (++value).get();
+}
+
+constexpr auto decrement(NonZeroU8 value) noexcept -> unsigned {
+    return (--value).get();
+}
+
+constexpr auto double_value(NonZeroU8 value) noexcept -> unsigned {
+    return (value *= 2).get();
+}
+
+template<auto operation, unsigned N>
+concept can_mutate = requires { typename ::std::integral_constant<unsigned, operation(NonZeroU8::from(N))>; };
+static_assert(can_mutate<increment, 254> && !can_mutate<increment, 255>);
+static_assert(can_mutate<decrement, 2> && !can_mutate<decrement, 1>);
+static_assert(can_mutate<double_value, 129> && !can_mutate<double_value, 128>);
+#endif
+
+TEST_CASE("NonZero integer operations") {
+    CHECK(compound_operations(a));
+    CHECK(compound_operations(12));
+    CHECK(mutations());
+}
+
+} // namespace non_zero_tests
 
 #include <pltxt2htm/details/macros/pop_macro_hygiene.hh>
