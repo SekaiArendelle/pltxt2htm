@@ -154,6 +154,117 @@ TEST_SUITE("unity_size_tag") {
         CHECK(html == answer);
     }
 
+    TEST_CASE("px-unit") {
+        auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(u8"<size=7px>text</size>");
+        auto const& answer = u8"<span style=\"font-size:4px;\">text</span>";
+        CHECK(html == answer);
+    }
+
+    TEST_CASE("px-fractional") {
+        auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(u8"<size=12.5px>text</size>");
+        auto const& answer = u8"<span style=\"font-size:7px;\">text</span>";
+        CHECK(html == answer);
+    }
+
+    TEST_CASE("px-case-insensitive-tag-with-spaces") {
+        auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(u8"<SIZE=7px \t>text</siZE  >");
+        auto const& answer = u8"<span style=\"font-size:4px;\">text</span>";
+        CHECK(html == answer);
+    }
+
+    TEST_CASE("px-unclosed") {
+        auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(u8"<size=7px>text");
+        auto const& answer = u8"<span style=\"font-size:4px;\">text</span>";
+        CHECK(html == answer);
+    }
+
+    TEST_CASE("px-nested-unitless-same-flattened") {
+        auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(u8"<size=7px>hello<size=7>world</size></size>");
+        auto const& answer = u8"<span style=\"font-size:4px;\">helloworld</span>";
+        CHECK(html == answer);
+    }
+
+    TEST_CASE("px-domain-maximum") {
+        auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(u8"<size=1000000px>text</size>");
+        auto const& answer = u8"<span style=\"font-size:500000px;\">text</span>";
+        CHECK(html == answer);
+    }
+
+    TEST_CASE("px-reject-0px") {
+        auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(u8"<size=0px>text</size>");
+        auto const& answer = u8"&lt;size=0px&gt;text&lt;/size&gt;";
+        CHECK(html == answer);
+    }
+
+    TEST_CASE("px-reject-1000001px") {
+        auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(u8"<size=1000001px>text</size>");
+        auto const& answer = u8"&lt;size=1000001px&gt;text&lt;/size&gt;";
+        CHECK(html == answer);
+    }
+
+    TEST_CASE("px-reject-7p") {
+        auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(u8"<size=7p>text</size>");
+        auto const& answer = u8"&lt;size=7p&gt;text&lt;/size&gt;";
+        CHECK(html == answer);
+    }
+
+    TEST_CASE("px-reject-7PX") {
+        auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(u8"<size=7PX>text</size>");
+        auto const& answer = u8"&lt;size=7PX&gt;text&lt;/size&gt;";
+        CHECK(html == answer);
+    }
+
+    TEST_CASE("px-reject-7pX") {
+        auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(u8"<size=7pX>text</size>");
+        auto const& answer = u8"&lt;size=7pX&gt;text&lt;/size&gt;";
+        CHECK(html == answer);
+    }
+
+    TEST_CASE("px-reject-7Px") {
+        auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(u8"<size=7Px>text</size>");
+        auto const& answer = u8"&lt;size=7Px&gt;text&lt;/size&gt;";
+        CHECK(html == answer);
+    }
+
+    TEST_CASE("px-reject-7pxx") {
+        auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(u8"<size=7pxx>text</size>");
+        auto const& answer = u8"&lt;size=7pxx&gt;text&lt;/size&gt;";
+        CHECK(html == answer);
+    }
+
+    TEST_CASE("px-reject-7px%") {
+        auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(u8"<size=7px%>text</size>");
+        auto const& answer = u8"&lt;size=7px%&gt;text&lt;/size&gt;";
+        CHECK(html == answer);
+    }
+
+    TEST_CASE("px-reject-7empx") {
+        auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(u8"<size=7empx>text</size>");
+        auto const& answer = u8"&lt;size=7empx&gt;text&lt;/size&gt;";
+        CHECK(html == answer);
+    }
+
+    TEST_CASE("px-separated-unit-rejected") {
+        auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(u8"<size=7 px>text</size>");
+        auto const& answer = u8"&lt;size=7&nbsp;px&gt;text&lt;/size&gt;";
+        CHECK(html == answer);
+    }
+
+    TEST_CASE("plunity-px-normalized-to-unitless") {
+        auto text = ::pltxt2htm_test::pltxt2plunity_introduction(u8"<size=7px>text</size>");
+        CHECK(text == u8"<size=7>text</size>");
+        auto fractional = ::pltxt2htm_test::pltxt2plunity_introduction(u8"<size=12.5px>text</size>");
+        CHECK(fractional == u8"<size=12.5>text</size>");
+    }
+
+    TEST_CASE("roundtrip-px") {
+        auto html = ::pltxt2htm_test::pltxt2roundtrip_htmld(u8"<size=7px>text</size>");
+        CHECK(html == u8"<span style=\"font-size:4px;\">text</span>");
+        auto reparsed_html =
+            ::pltxt2htm_test::pltxt4htmlunittest(::pltxt2htm::container::U8StringView{html.data(), html.size()});
+        CHECK(reparsed_html == html);
+    }
+
     TEST_CASE("percent-unit") {
         auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(u8"<size=80%>hello</size>");
         auto const& answer = u8"<span style=\"font-size:80%;\">hello</span>";
