@@ -234,6 +234,18 @@ TEST_SUITE("format_floating") {
         CHECK(format_to_string(1e308).size() == 309);
     }
 
+    TEST_CASE("dragonbox-exact-right-endpoint") {
+        // Fixed formatting bypasses Dragonbox for these integers.
+        using ::pltxt2htm::format::details::to_shortest_decimal;
+        auto const excluded = to_shortest_decimal(1, 1077);
+        CHECK(excluded.significand == 18014398509481988ull);
+        CHECK(excluded.exponent == 0);
+
+        auto const included = to_shortest_decimal(6, 1077);
+        CHECK(included.significand == 1801439850948201ull);
+        CHECK(included.exponent == 1);
+    }
+
     TEST_CASE("large-integral-values") {
         // Integral values are emitted as their exact expansion, matching
         // std::to_chars, even when that needs more than 64 bits.
