@@ -1022,19 +1022,19 @@ entry:
                 PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::pl_macro_project: {
-                ::pltxt2htm::details::append_html_escaped_attribute_value(result, project);
+                ::pltxt2htm::details::append_html_escaped_text_value(result, project);
                 continue;
             }
             case ::pltxt2htm::NodeKind::pl_macro_visitor: {
-                ::pltxt2htm::details::append_html_escaped_attribute_value(result, visitor);
+                ::pltxt2htm::details::append_html_escaped_text_value(result, visitor);
                 continue;
             }
             case ::pltxt2htm::NodeKind::pl_macro_author: {
-                ::pltxt2htm::details::append_html_escaped_attribute_value(result, author);
+                ::pltxt2htm::details::append_html_escaped_text_value(result, author);
                 continue;
             }
             case ::pltxt2htm::NodeKind::pl_macro_coauthors: {
-                ::pltxt2htm::details::append_html_escaped_attribute_value(result, coauthors);
+                ::pltxt2htm::details::append_html_escaped_text_value(result, coauthors);
                 continue;
             }
 #ifdef PLTXT2HTM_ENABLE_RUNTIME_EXHAUSTIVE_SWITCH_CHECK
