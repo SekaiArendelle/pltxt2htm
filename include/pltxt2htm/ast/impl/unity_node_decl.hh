@@ -99,8 +99,8 @@ public:
 
 /**
  * @brief Unity font size tag node
- * @details Represents &lt;size=value&gt;...&lt;/size&gt; or &lt;size=value%&gt;...&lt;/size&gt;
- *          (TMP_Text rich text) with a font size value and its unit.
+ * @details Represents TMP_Text &lt;size=...&gt; rich text with a font size value and its unit.
+ *          Accepts unitless values or lowercase px, %, and em suffixes; px is equivalent to unitless.
  */
 class UnitySize {
     ::pltxt2htm::Ast subast;

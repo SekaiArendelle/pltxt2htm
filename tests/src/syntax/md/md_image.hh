@@ -1,6 +1,7 @@
 #pragma once
 
 #include <doctest_config.hh>
+#include <precompile.hh>
 
 TEST_SUITE("md_image") {
     TEST_CASE("alt-tab-preserved") {
@@ -26,8 +27,7 @@ TEST_SUITE("md_image") {
         auto const first_pass = ::pltxt2htm_test::pltxt2roundtrip_htmld(u8"![ alt](https://example.com/image.png)");
         auto const& expected = u8"<img src=\"https://example.com/image.png\" alt=\"&nbsp;alt\">";
         CHECK(first_pass == expected);
-        auto const second_pass = ::pltxt2htm_test::pltxt4htmlunittest(
-            ::pltxt2htm::container::U8StringView{first_pass.data(), first_pass.size()});
+        auto const second_pass = ::pltxt2htm_test::pltxt4htmlunittest(first_pass);
         CHECK(second_pass == first_pass);
     }
 
@@ -35,8 +35,7 @@ TEST_SUITE("md_image") {
         auto pltext = ::pltxt2htm::container::U8String{u8"!["};
         pltext.push_back(char8_t{0x80});
         pltext.append(u8"](https://example.com/image.png)");
-        auto html =
-            ::pltxt2htm_test::pltxt2fixedadv_htmld(::pltxt2htm::container::U8StringView{pltext.data(), pltext.size()});
+        auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(pltext);
         auto const& answer = u8"<img src=\"https://example.com/image.png\" alt=\"�\">";
         CHECK(html == answer);
     }

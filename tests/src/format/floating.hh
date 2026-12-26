@@ -10,8 +10,9 @@
 
 #include <pltxt2htm/format/format.hh>
 
-#include "doctest_config.hh"
-#include "format/details/support.hh"
+#include <doctest_config.hh>
+#include <precompile.hh>
+#include <format/details/support.hh>
 
 #include <pltxt2htm/details/macros/push_macro_hygiene.hh>
 
@@ -22,11 +23,90 @@ namespace pltxt2htm_test::format_floating_details {
  * @details The library promises the same text as std::to_chars for finite
  *          values, so this is an independent implementation to compare against.
  */
-[[nodiscard]] inline auto std_fixed(double const value) -> ::std::string {
+template<typename T>
+[[nodiscard]] inline auto std_fixed(T const value) -> ::std::string {
     char buffer[512];
     auto const result = ::std::to_chars(buffer, buffer + sizeof(buffer), value, ::std::chars_format::fixed);
     CHECK(result.ec == ::std::errc{});
     return ::std::string{buffer, result.ptr};
+}
+
+template<typename T>
+[[nodiscard]] inline auto std_fixed_precision(T const value, int const precision) -> ::std::string {
+    char buffer[2048];
+    auto const result = ::std::to_chars(buffer, buffer + sizeof(buffer), value, ::std::chars_format::fixed, precision);
+    REQUIRE(result.ec == ::std::errc{});
+    return ::std::string{buffer, result.ptr};
+}
+
+[[nodiscard]] inline auto halve_fractional_decimal(::std::string const& text) -> ::std::string {
+    REQUIRE(text.starts_with("0."));
+    ::std::string result{"0."};
+    int carry{};
+    for (auto it = text.begin() + 2; it != text.end(); ++it) {
+        auto const value = (*it - '0') + carry * 10;
+        result.push_back(static_cast<char>('0' + value / 2));
+        carry = value % 2;
+    }
+    while (result.size() > 2 && result.back() == '0') {
+        result.pop_back();
+    }
+    REQUIRE(carry == 0);
+    return result;
+}
+
+[[nodiscard]] inline auto decimal_pow2(::std::uint32_t const exponent) -> ::std::string {
+    ::std::string result{"1"};
+    for (::std::uint32_t i{}; i < exponent; ++i) {
+        int carry{};
+        for (auto it = result.rbegin(); it != result.rend(); ++it) {
+            auto const value = (*it - '0') * 2 + carry;
+            *it = static_cast<char>('0' + value % 10);
+            carry = value / 10;
+        }
+        if (carry != 0) {
+            result.insert(result.begin(), static_cast<char>('0' + carry));
+        }
+    }
+    return result;
+}
+
+[[nodiscard]] inline auto add_decimal_integers(::std::string const& left, ::std::string const& right) -> ::std::string {
+    auto const size = left.size() > right.size() ? left.size() : right.size();
+    ::std::string result(size + 1, '0');
+    int carry{};
+    for (::std::size_t i{}; i < size; ++i) {
+        int sum = carry;
+        if (i < left.size()) {
+            sum += left[left.size() - 1 - i] - '0';
+        }
+        if (i < right.size()) {
+            sum += right[right.size() - 1 - i] - '0';
+        }
+        result[size - i] = static_cast<char>('0' + sum % 10);
+        carry = sum / 10;
+    }
+    result[0] = static_cast<char>('0' + carry);
+    if (result[0] == '0') {
+        result.erase(result.begin());
+    }
+    return result;
+}
+
+[[nodiscard]] inline auto decrement_decimal_integer(::std::string text) -> ::std::string {
+    REQUIRE(!text.empty());
+    for (auto it = text.rbegin(); it != text.rend(); ++it) {
+        if (*it == '0') {
+            *it = '9';
+            continue;
+        }
+        --(*it);
+        break;
+    }
+    if (text.size() > 1 && text.front() == '0') {
+        text.erase(text.begin());
+    }
+    return text;
 }
 
 [[nodiscard]]
@@ -60,8 +140,7 @@ inline void check_font_size_syntax_round_trip(::pltxt2htm::container::U8StringVi
     pltext.append(decimal);
     pltext.append(u8"px\">text</span>");
 
-    auto html =
-        ::pltxt2htm_test::pltxt2fixedadv_htmld(::pltxt2htm::container::U8StringView{pltext.data(), pltext.size()});
+    auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(pltext);
     auto expected = ::pltxt2htm::container::U8String{u8"<span style=\"font-size:"};
     expected.append(expected_decimal);
     expected.append(u8"px;\">text</span>");
@@ -69,22 +148,51 @@ inline void check_font_size_syntax_round_trip(::pltxt2htm::container::U8StringVi
 }
 
 inline void check_parse(::pltxt2htm::container::U8StringView const text, ::std::size_t const end, double const value) {
-    auto const result = ::pltxt2htm::format::try_parse_decimal(text);
+    auto const result = ::pltxt2htm::format::try_parse_decimal<double>(text);
     REQUIRE(result.has_value());
     CHECK(result.value().consumed == end);
     CHECK(result.value().value == value);
 }
 
 inline void check_parse_rejected(::pltxt2htm::container::U8StringView const text) {
-    CHECK(::pltxt2htm::format::try_parse_decimal(text).has_value() == false);
+    CHECK(::pltxt2htm::format::try_parse_decimal<double>(text).has_value() == false);
 }
 
-static_assert(::pltxt2htm::format::try_parse_decimal(u8"12.5").value().consumed == 4);
-static_assert(::pltxt2htm::format::try_parse_decimal(u8"12.5").value().value == 12.5);
-static_assert(::pltxt2htm::format::try_parse_decimal(u8"0").value().value == 0.0);
-static_assert(::pltxt2htm::format::try_parse_decimal(u8"1.").has_value() == false);
-static_assert(::pltxt2htm::format::try_parse_decimal(u8".5").has_value() == false);
-static_assert(::pltxt2htm::format::try_parse_decimal(u8"18446744073709551616").has_value() == false);
+static_assert(::pltxt2htm::format::try_parse_decimal<double>(u8"12.5").value().consumed == 4);
+static_assert(::pltxt2htm::format::try_parse_decimal<double>(u8"12.5").value().value == 12.5);
+static_assert(::pltxt2htm::format::try_parse_decimal<double>(u8"0").value().value == 0.0);
+static_assert(::pltxt2htm::format::try_parse_decimal<double>(u8"1.").has_value() == false);
+static_assert(::pltxt2htm::format::try_parse_decimal<double>(u8".5").has_value() == false);
+static_assert(::pltxt2htm::format::try_parse_decimal<double>(u8"18446744073709551616").value().value ==
+              18446744073709551616.0);
+static_assert(::pltxt2htm::format::try_parse_decimal<float>(u8"12.5").value().value == 12.5f);
+static_assert(::pltxt2htm::format::try_parse_decimal<float>(u8"0.1").value().value == 0.1f);
+static_assert(
+    ::pltxt2htm::format::try_parse_decimal<double>(u8"9007199254740993.0000000000000000000000000000000000000001")
+        .value()
+        .value == 9007199254740994.0);
+
+template<typename T>
+inline void check_parse_matches_std_from_chars(::std::string const& text) {
+    using ::pltxt2htm_test::format_details::as_view;
+
+    T oracle{};
+    auto const oracle_result = ::std::from_chars(text.data(), text.data() + text.size(), oracle);
+    auto const result = ::pltxt2htm::format::try_parse_decimal<T>(as_view(text));
+    INFO("input: ", text.c_str());
+    if (oracle_result.ec != ::std::errc{}) {
+        CHECK(!result.has_value());
+        return;
+    }
+    REQUIRE(result.has_value());
+    CHECK(result.value().consumed == text.size());
+    if constexpr (sizeof(T) == sizeof(::std::uint32_t)) {
+        CHECK(::std::bit_cast<::std::uint32_t>(result.value().value) == ::std::bit_cast<::std::uint32_t>(oracle));
+    }
+    else {
+        CHECK(::std::bit_cast<::std::uint64_t>(result.value().value) == ::std::bit_cast<::std::uint64_t>(oracle));
+    }
+}
 
 } // namespace pltxt2htm_test::format_floating_details
 
@@ -123,6 +231,18 @@ TEST_SUITE("format_floating") {
         CHECK(format_to_string(numeric_limits<double>::denorm_min()).size() == 326);
         CHECK(format_to_string(1e-320).size() == 322);
         CHECK(format_to_string(1e308).size() == 309);
+    }
+
+    TEST_CASE("dragonbox-exact-right-endpoint") {
+        // Fixed formatting bypasses Dragonbox for these integers.
+        using ::pltxt2htm::format::details::to_shortest_decimal;
+        auto const excluded = to_shortest_decimal(1, 1077);
+        CHECK(excluded.significand == 18014398509481988ull);
+        CHECK(excluded.exponent == 0);
+
+        auto const included = to_shortest_decimal(6, 1077);
+        CHECK(included.significand == 1801439850948201ull);
+        CHECK(included.exponent == 1);
     }
 
     TEST_CASE("large-integral-values") {
@@ -240,8 +360,7 @@ TEST_SUITE("format_floating") {
                 continue;
             }
             auto const text = format_to_string(value);
-            ::pltxt2htm::container::U8StringView const view{text.data(), text.size()};
-            check_font_size_syntax_round_trip(view, view);
+            check_font_size_syntax_round_trip(text, text);
             ++checked;
         }
         CHECK(checked > 0);
@@ -339,9 +458,9 @@ TEST_SUITE("format_floating") {
         using ::pltxt2htm_test::format_floating_details::check_parse;
         using ::pltxt2htm_test::format_floating_details::check_parse_rejected;
 
-        // The integer part must fit a uint64_t.
-        check_parse_rejected(u8"18446744073709551616");
-        check_parse_rejected(u8"999999999999999999999999999999");
+        // The integer part is not limited to uint64_t.
+        check_parse(u8"18446744073709551616", 20, 18446744073709551616.0);
+        check_parse(u8"999999999999999999999999999999", 30, 1e30);
         // Values above the font-size domain are fine for the generic parser.
         check_parse(u8"9999999999", 10, 9999999999.0);
 
@@ -357,16 +476,15 @@ TEST_SUITE("format_floating") {
         text.push_back('1');
         check_parse(as_view(text), text.size(), 1e-38);
 
-        // One digit beyond the supported scale is rejected, not approximated to zero.
+        // Decimal scale is no longer artificially limited.
         text.insert(text.size() - 1, 1, '0');
-        check_parse_rejected(as_view(text));
+        check_parse(as_view(text), text.size(), 1e-39);
 
-        // A rejected value may still round to exactly 1e-20: the scale limit counts
-        // digits, it is not a comparison on the rounded value.
+        // A deep decimal may round up to a much larger nearby value.
         text = "0.";
         text.append(20, '0');
         text.append(19, '9');
-        check_parse_rejected(as_view(text));
+        check_parse(as_view(text), text.size(), 1e-20);
         double rejected_oracle{};
         auto const rejected_conv = ::std::from_chars(text.data(), text.data() + text.size(), rejected_oracle);
         REQUIRE(rejected_conv.ec == ::std::errc{});
@@ -377,7 +495,7 @@ TEST_SUITE("format_floating") {
         text.append(50, '0');
         check_parse(as_view(text), text.size(), 0.0);
         text.push_back('1');
-        check_parse_rejected(as_view(text));
+        check_parse(as_view(text), text.size(), 1e-51);
     }
 
     TEST_CASE("try-parse-decimal-matches-std-from-chars") {
@@ -385,7 +503,6 @@ TEST_SUITE("format_floating") {
 
         ::std::uint64_t state{0x9e3779b97f4a7c15ull};
         ::std::size_t matched{};
-        ::std::size_t rejected{};
         for (::std::size_t i{}; i < 4000; ++i) {
             state = state * 6364136223846793005ull + 1442695040888963407ull;
             ::std::string text{};
@@ -419,23 +536,170 @@ TEST_SUITE("format_floating") {
             REQUIRE(oracle_result.ptr == text.data() + text.size());
 
             INFO("input: ", text.c_str());
-            auto const result = ::pltxt2htm::format::try_parse_decimal(as_view(text));
+            auto const result = ::pltxt2htm::format::try_parse_decimal<double>(as_view(text));
             if (result.has_value()) {
                 CHECK(result.value().consumed == text.size());
                 CHECK(result.value().value == oracle);
                 ++matched;
             }
             else {
-                // The integer part always fits uint64_t here, so only the documented
-                // small-scale limitation may reject: a zero integer part whose first
-                // significant fraction digit sits beyond place 20.
-                CHECK(text.starts_with("0."));
-                CHECK(oracle <= 1e-20);
-                ++rejected;
+                CHECK(oracle == 0);
+                CHECK(text.find_first_not_of("0.") != ::std::string::npos);
             }
         }
         CHECK(matched > 0);
-        CHECK(rejected > 0);
+    }
+
+    TEST_CASE("try-parse-decimal-float-matches-std-from-chars") {
+        using ::pltxt2htm_test::format_details::as_view;
+
+        ::std::uint64_t state{0x9e3779b97f4a7c15ull};
+        for (::std::size_t i{}; i < 4000; ++i) {
+            state = state * 6364136223846793005ull + 1442695040888963407ull;
+            ::std::string text = ::std::to_string(state % 1000000000ull);
+            text.push_back('.');
+            auto const digits = 1 + static_cast<::std::size_t>(state % 45);
+            for (::std::size_t d{}; d < digits; ++d) {
+                text.push_back(static_cast<char>('0' + static_cast<int>((state >> (d + 1)) % 10)));
+            }
+            float oracle{};
+            auto const oracle_result = ::std::from_chars(text.data(), text.data() + text.size(), oracle);
+            REQUIRE(oracle_result.ec == ::std::errc{});
+            INFO("input: ", text.c_str());
+            auto const result = ::pltxt2htm::format::try_parse_decimal<float>(as_view(text));
+            REQUIRE(result.has_value());
+            CHECK(::std::bit_cast<::std::uint32_t>(result.value().value) == ::std::bit_cast<::std::uint32_t>(oracle));
+        }
+    }
+
+    TEST_CASE("try-parse-decimal-boundary-round-trip") {
+        using ::pltxt2htm_test::format_floating_details::check_parse_matches_std_from_chars;
+        using ::pltxt2htm_test::format_floating_details::std_fixed;
+        using ::std::ldexp;
+        using ::std::numeric_limits;
+
+        for (double const value : {numeric_limits<double>::denorm_min(), numeric_limits<double>::min(),
+                                   numeric_limits<double>::max(), numeric_limits<double>::max() / 2}) {
+            check_parse_matches_std_from_chars<double>(std_fixed(value));
+        }
+        for (int exponent = -1074; exponent <= 1023; ++exponent) {
+            check_parse_matches_std_from_chars<double>(std_fixed(ldexp(1.0, exponent)));
+        }
+        for (float const value : {numeric_limits<float>::denorm_min(), numeric_limits<float>::min(),
+                                  numeric_limits<float>::max(), numeric_limits<float>::max() / 2}) {
+            check_parse_matches_std_from_chars<float>(std_fixed(value));
+        }
+        for (int exponent = -149; exponent <= 127; ++exponent) {
+            check_parse_matches_std_from_chars<float>(std_fixed(ldexp(1.0f, exponent)));
+        }
+    }
+
+    TEST_CASE("try-parse-decimal-rounding-boundaries") {
+        using ::pltxt2htm_test::format_floating_details::add_decimal_integers;
+        using ::pltxt2htm_test::format_floating_details::check_parse_matches_std_from_chars;
+        using ::pltxt2htm_test::format_floating_details::decimal_pow2;
+        using ::pltxt2htm_test::format_floating_details::decrement_decimal_integer;
+        using ::pltxt2htm_test::format_floating_details::halve_fractional_decimal;
+        using ::pltxt2htm_test::format_floating_details::std_fixed_precision;
+        using ::std::numeric_limits;
+
+        // Binary64 exact midpoints: 2^53+1 ties to even, and the long trailing
+        // digits break the tie upward.
+        check_parse_matches_std_from_chars<double>("9007199254740993");
+        check_parse_matches_std_from_chars<double>("9007199254740993.0");
+        check_parse_matches_std_from_chars<double>("9007199254740995");
+        check_parse_matches_std_from_chars<double>("9007199254740993.0000000000000000000000000000000000000001");
+        check_parse_matches_std_from_chars<double>(
+            "0.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001");
+        // Binary32 exact midpoints.
+        check_parse_matches_std_from_chars<float>("16777217");
+        check_parse_matches_std_from_chars<float>("16777219");
+        check_parse_matches_std_from_chars<float>("16777217.00000000000000000000000000000001");
+        // Overflow and non-zero underflow are rejected; exact zero is accepted.
+        check_parse_matches_std_from_chars<double>(::std::string{"1"} + ::std::string(309, '0'));
+        check_parse_matches_std_from_chars<float>(::std::string{"1"} + ::std::string(39, '0'));
+        check_parse_matches_std_from_chars<double>(::std::string{"0."} + ::std::string(400, '0') + "1");
+        check_parse_matches_std_from_chars<float>(::std::string{"0."} + ::std::string(50, '0') + "1");
+        check_parse_matches_std_from_chars<double>(::std::string{"0."} + ::std::string(400, '0'));
+        check_parse_matches_std_from_chars<float>(::std::string{"0."} + ::std::string(50, '0'));
+
+        // Very long inputs exceed the bigint digit limit; the dropped non-zero
+        // tail must still break an exact midpoint upward, while an all-zero tail
+        // leaves the tie to even.
+        check_parse_matches_std_from_chars<double>("9007199254740993." + ::std::string(800, '0') + "1");
+        check_parse_matches_std_from_chars<double>("9007199254740993." + ::std::string(800, '0'));
+        check_parse_matches_std_from_chars<float>("16777217." + ::std::string(120, '0') + "1");
+        check_parse_matches_std_from_chars<float>("16777217." + ::std::string(120, '0'));
+        check_parse_matches_std_from_chars<double>("1." + ::std::string(900, '3'));
+        check_parse_matches_std_from_chars<float>("1." + ::std::string(900, '3'));
+
+        // Exact subnormal ties and their immediate decimal neighbours.
+        auto const double_tie =
+            halve_fractional_decimal(std_fixed_precision(numeric_limits<double>::denorm_min(), 1075));
+        check_parse_matches_std_from_chars<double>(double_tie);
+        auto double_above = double_tie;
+        ++double_above.back();
+        check_parse_matches_std_from_chars<double>(double_above);
+        auto double_below = double_tie;
+        --double_below.back();
+        check_parse_matches_std_from_chars<double>(double_below);
+        auto const float_tie = halve_fractional_decimal(std_fixed_precision(numeric_limits<float>::denorm_min(), 150));
+        check_parse_matches_std_from_chars<float>(float_tie);
+        auto float_above = float_tie;
+        ++float_above.back();
+        check_parse_matches_std_from_chars<float>(float_above);
+        auto float_below = float_tie;
+        --float_below.back();
+        check_parse_matches_std_from_chars<float>(float_below);
+
+        // Exact overflow thresholds: max finite plus half an ulp. The tie rounds
+        // to infinity, while one decimal unit below stays finite.
+        auto const double_max = std_fixed_precision(numeric_limits<double>::max(), 0);
+        auto const double_threshold = add_decimal_integers(double_max, decimal_pow2(970));
+        check_parse_matches_std_from_chars<double>(double_max);
+        check_parse_matches_std_from_chars<double>(double_threshold);
+        check_parse_matches_std_from_chars<double>(decrement_decimal_integer(double_threshold));
+        auto const float_max = std_fixed_precision(numeric_limits<float>::max(), 0);
+        auto const float_threshold = add_decimal_integers(float_max, decimal_pow2(103));
+        check_parse_matches_std_from_chars<float>(float_max);
+        check_parse_matches_std_from_chars<float>(float_threshold);
+        check_parse_matches_std_from_chars<float>(decrement_decimal_integer(float_threshold));
+
+        // Exactly at and just beyond the bigint digit limits.
+        check_parse_matches_std_from_chars<double>("9007199254740993." + ::std::string(753, '0'));
+        check_parse_matches_std_from_chars<double>("9007199254740993." + ::std::string(754, '0'));
+        check_parse_matches_std_from_chars<double>("9007199254740993." + ::std::string(753, '0') + "1");
+        check_parse_matches_std_from_chars<float>("16777217." + ::std::string(106, '0'));
+        check_parse_matches_std_from_chars<float>("16777217." + ::std::string(107, '0'));
+        check_parse_matches_std_from_chars<float>("16777217." + ::std::string(106, '0') + "1");
+    }
+
+    TEST_CASE("try-parse-decimal-long-random-matches-std-from-chars") {
+        using ::pltxt2htm_test::format_floating_details::check_parse_matches_std_from_chars;
+
+        ::std::uint64_t state{0x243f6a8885a308d3ull};
+        for (::std::size_t i{}; i < 1000; ++i) {
+            state = state * 6364136223846793005ull + 1442695040888963407ull;
+            ::std::string text{};
+            if (i % 5 == 0) {
+                text.append(1 + static_cast<::std::size_t>(state % 8), '0');
+            }
+            auto const integer_digits = 1 + static_cast<::std::size_t>((state >> 8) % 60);
+            for (::std::size_t d{}; d < integer_digits; ++d) {
+                state = state * 6364136223846793005ull + 1442695040888963407ull;
+                text.push_back(static_cast<char>('0' + static_cast<int>((state >> 32) % 10)));
+            }
+            if (i % 3 != 0) {
+                text.push_back('.');
+                auto const fraction_digits = 1 + static_cast<::std::size_t>((state >> 16) % 320);
+                for (::std::size_t d{}; d < fraction_digits; ++d) {
+                    state = state * 6364136223846793005ull + 1442695040888963407ull;
+                    text.push_back(static_cast<char>('0' + static_cast<int>((state >> 32) % 10)));
+                }
+            }
+            check_parse_matches_std_from_chars<double>(text);
+            check_parse_matches_std_from_chars<float>(text);
+        }
     }
 }
 

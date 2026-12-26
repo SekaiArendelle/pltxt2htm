@@ -17,6 +17,7 @@
 #include "ast/value_unit.hh"
 #include "ast/vertical_align_value.hh"
 #include "details/literal_string_match.hh"
+#include "details/macros/push_features.hh"
 #include "details/macros/push_contracts.hh"
 
 namespace pltxt2htm {
@@ -633,11 +634,7 @@ entry:
                 auto&& subast = active_node.get_subast();
                 call_stack.push_frame(::pltxt2htm::details::OptimizerFrame<typename ::pltxt2htm::Ast::iterator>(
                     ::std::addressof(subast), ::pltxt2htm::NodeKind::group, subast.begin()));
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::unity_color: {
                 auto&& active_node = node.as_unity_color();
@@ -678,9 +675,7 @@ entry:
                     if (nested_tag_type == ::pltxt2htm::NodeKind::pl_a) {
                         static constexpr auto anchor_color_literal = ::pltxt2htm::PlA::get_color_literal();
                         static constexpr auto anchor_color =
-                            ::pltxt2htm::Color::try_parse(::pltxt2htm::container::U8StringView{anchor_color_literal})
-                                .value()
-                                .color;
+                            ::pltxt2htm::Color::try_parse(anchor_color_literal).value().color;
                         return active_node.get_color() != anchor_color;
                     }
                     return true; // Different tag types, so not the same
@@ -693,11 +688,7 @@ entry:
                     call_stack.push_frame(::pltxt2htm::details::OptimizerFrame<typename ::pltxt2htm::Ast::iterator>(
                         ::std::addressof(subast), subast.begin(), ::pltxt2htm::NodeKind::unity_color,
                         ::pltxt2htm::details::OptimizerContextWithColorInfo{active_node.get_color()}));
-#if __cpp_break_label >= 202611L
-                    continue entry;
-#else
-                    goto entry;
-#endif
+                    PLTXT2HTM_CONTINUE_LABEL(entry);
                 }
                 // Optimization: If the color is the same as the parent node, then ignore the nested tag.
                 node = ::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::Group>(::std::move(subast));
@@ -824,9 +815,7 @@ entry:
                 if (nested_tag_type == ::pltxt2htm::NodeKind::pl_a) {
                     static constexpr auto anchor_color_literal = ::pltxt2htm::PlA::get_color_literal();
                     static constexpr auto anchor_color =
-                        ::pltxt2htm::Color::try_parse(::pltxt2htm::container::U8StringView{anchor_color_literal})
-                            .value()
-                            .color;
+                        ::pltxt2htm::Color::try_parse(anchor_color_literal).value().color;
                     auto const& node_color = active_node.get_color();
                     auto const& node_fs = active_node.get_font_size();
                     auto const& node_va = active_node.get_vertical_align();
@@ -846,22 +835,14 @@ entry:
                     ::std::addressof(subast), subast.begin(),
                     ::pltxt2htm::details::OptimizerContextWithHtmlSpanInfo{
                         .color = span_color, .font_size = span_font_size, .vertical_align = span_vertical_align}));
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::html_a: {
                 auto&& active_node = node.as_html_a();
                 auto&& subast = active_node.get_subast();
                 call_stack.push_frame(::pltxt2htm::details::OptimizerFrame<typename ::pltxt2htm::Ast::iterator>(
                     ::std::addressof(subast), ::pltxt2htm::NodeKind::html_a, subast.begin()));
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::pl_a: {
                 auto&& active_node = node.as_pl_a();
@@ -893,17 +874,13 @@ entry:
                 auto const is_different_tag = bool{[nested_tag_type, &call_stack] constexpr noexcept {
                     static constexpr auto anchor_color_literal = ::pltxt2htm::PlA::get_color_literal();
                     static constexpr auto anchor_color =
-                        ::pltxt2htm::Color::try_parse(::pltxt2htm::container::U8StringView{anchor_color_literal})
-                            .value()
-                            .color;
+                        ::pltxt2htm::Color::try_parse(anchor_color_literal).value().color;
                     if (nested_tag_type == ::pltxt2htm::NodeKind::pl_a) {
                         return false;
                     }
                     if (nested_tag_type == ::pltxt2htm::NodeKind::unity_color) {
                         static constexpr auto unity_anchor_color =
-                            ::pltxt2htm::Color::try_parse(::pltxt2htm::container::U8StringView{anchor_color_literal})
-                                .value()
-                                .color;
+                            ::pltxt2htm::Color::try_parse(anchor_color_literal).value().color;
                         return unity_anchor_color != call_stack.current_frame().get_color();
                     }
                     if (nested_tag_type == ::pltxt2htm::NodeKind::html_span) {
@@ -919,11 +896,7 @@ entry:
                     }
                     call_stack.push_frame(::pltxt2htm::details::OptimizerFrame<typename ::pltxt2htm::Ast::iterator>(
                         ::std::addressof(subast), ::pltxt2htm::NodeKind::pl_a, subast.begin()));
-#if __cpp_break_label >= 202611L
-                    continue entry;
-#else
-                    goto entry;
-#endif
+                    PLTXT2HTM_CONTINUE_LABEL(entry);
                 }
                 // Optimization: If the color is the same as the parent node, then ignore the nested tag.
                 node = ::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::Group>(::std::move(subast));
@@ -965,23 +938,23 @@ entry:
                     ast.erase(current_iter);
                     continue;
                 }
-                auto const& equal_sign_tag_id = [&]() -> ::pltxt2htm::container::U8StringView {
+                auto const equal_sign_tag_id = [&]() -> ::pltxt2htm::container::U8StringView {
                     switch (node.get_node_kind()) {
                     case ::pltxt2htm::NodeKind::pl_experiment: {
                         auto&& active_node = node.as_pl_experiment();
-                        return ::pltxt2htm::container::U8StringView{active_node.get_id().as_string()};
+                        return active_node.get_id().as_string();
                     }
                     case ::pltxt2htm::NodeKind::pl_experiments: {
                         auto&& active_node = node.as_pl_experiments();
-                        return ::pltxt2htm::container::U8StringView{active_node.get_value()};
+                        return active_node.get_value();
                     }
                     case ::pltxt2htm::NodeKind::pl_discussion: {
                         auto&& active_node = node.as_pl_discussion();
-                        return ::pltxt2htm::container::U8StringView{active_node.get_id().as_string()};
+                        return active_node.get_id().as_string();
                     }
                     case ::pltxt2htm::NodeKind::pl_discussions: {
                         auto&& active_node = node.as_pl_discussions();
-                        return ::pltxt2htm::container::U8StringView{active_node.get_value()};
+                        return active_node.get_value();
                     }
                     default:
                         [[unlikely]] {
@@ -991,13 +964,8 @@ entry:
                 }();
                 call_stack.push_frame(::pltxt2htm::details::OptimizerFrame<typename ::pltxt2htm::Ast::iterator>(
                     ::std::addressof(subast), node.get_node_kind(), subast.begin(),
-                    ::pltxt2htm::details::OptimizerContextWithEqualSignTagInfo{
-                        ::pltxt2htm::container::U8StringView{equal_sign_tag_id}}));
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                    ::pltxt2htm::details::OptimizerContextWithEqualSignTagInfo{equal_sign_tag_id}));
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::pl_user: {
                 auto&& active_node = node.as_pl_user();
@@ -1030,13 +998,8 @@ entry:
                 if (is_different_tag) {
                     call_stack.push_frame(::pltxt2htm::details::OptimizerFrame<typename ::pltxt2htm::Ast::iterator>(
                         ::std::addressof(subast), ::pltxt2htm::NodeKind::pl_user, subast.begin(),
-                        ::pltxt2htm::details::OptimizerContextWithEqualSignTagInfo{
-                            ::pltxt2htm::container::U8StringView{equal_sign_tag_id}}));
-#if __cpp_break_label >= 202611L
-                    continue entry;
-#else
-                    goto entry;
-#endif
+                        ::pltxt2htm::details::OptimizerContextWithEqualSignTagInfo{equal_sign_tag_id}));
+                    PLTXT2HTM_CONTINUE_LABEL(entry);
                 }
                 node = ::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::Group>(::std::move(subast));
                 ++current_iter;
@@ -1052,13 +1015,8 @@ entry:
                 }
                 call_stack.push_frame(::pltxt2htm::details::OptimizerFrame<typename ::pltxt2htm::Ast::iterator>(
                     ::std::addressof(subast), node.get_node_kind(), subast.begin(),
-                    ::pltxt2htm::details::OptimizerContextWithEqualSignTagInfo{::pltxt2htm::container::U8StringView{
-                        active_node.get_value().data(), active_node.get_value().size()}}));
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                    ::pltxt2htm::details::OptimizerContextWithEqualSignTagInfo{active_node.get_value()}));
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::pl_internal: {
                 auto&& active_node = node.as_pl_internal();
@@ -1070,13 +1028,8 @@ entry:
                 }
                 call_stack.push_frame(::pltxt2htm::details::OptimizerFrame<typename ::pltxt2htm::Ast::iterator>(
                     ::std::addressof(subast), node.get_node_kind(), subast.begin(),
-                    ::pltxt2htm::details::OptimizerContextWithEqualSignTagInfo{::pltxt2htm::container::U8StringView{
-                        active_node.get_value().data(), active_node.get_value().size()}}));
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                    ::pltxt2htm::details::OptimizerContextWithEqualSignTagInfo{active_node.get_value()}));
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::pl_external: {
                 auto&& active_node = node.as_pl_external();
@@ -1088,11 +1041,7 @@ entry:
                 }
                 call_stack.push_frame(::pltxt2htm::details::OptimizerFrame<typename ::pltxt2htm::Ast::iterator>(
                     ::std::addressof(subast), ::pltxt2htm::NodeKind::pl_external, subast.begin()));
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::unity_link: {
                 auto&& active_node = node.as_unity_link();
@@ -1104,11 +1053,7 @@ entry:
                 }
                 call_stack.push_frame(::pltxt2htm::details::OptimizerFrame<typename ::pltxt2htm::Ast::iterator>(
                     ::std::addressof(subast), ::pltxt2htm::NodeKind::unity_link, subast.begin()));
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::unity_size: {
                 auto&& active_node = node.as_unity_size();
@@ -1141,11 +1086,7 @@ entry:
                     call_stack.push_frame(::pltxt2htm::details::OptimizerFrame<typename ::pltxt2htm::Ast::iterator>(
                         ::std::addressof(subast), subast.begin(),
                         ::pltxt2htm::details::OptimizerContextWithUnitySizeTagInfo{active_node.get_font_size()}));
-#if __cpp_break_label >= 202611L
-                    continue entry;
-#else
-                    goto entry;
-#endif
+                    PLTXT2HTM_CONTINUE_LABEL(entry);
                 }
                 node = ::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::Group>(::std::move(subast));
                 ++current_iter;
@@ -1182,11 +1123,7 @@ entry:
                     call_stack.push_frame(::pltxt2htm::details::OptimizerFrame<typename ::pltxt2htm::Ast::iterator>(
                         ::std::addressof(subast), subast.begin(),
                         ::pltxt2htm::details::OptimizerContextWithUnityVoffsetTagInfo{active_node.get_value()}));
-#if __cpp_break_label >= 202611L
-                    continue entry;
-#else
-                    goto entry;
-#endif
+                    PLTXT2HTM_CONTINUE_LABEL(entry);
                 }
                 node = ::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::Group>(::std::move(subast));
                 ++current_iter;
@@ -1197,22 +1134,14 @@ entry:
                 auto&& subast = active_node.get_subast();
                 call_stack.push_frame(::pltxt2htm::details::OptimizerFrame<typename ::pltxt2htm::Ast::iterator>(
                     ::std::addressof(subast), ::pltxt2htm::NodeKind::unity_align, subast.begin()));
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::unity_margin: {
                 auto&& active_node = node.as_unity_margin();
                 auto&& subast = active_node.get_subast();
                 call_stack.push_frame(::pltxt2htm::details::OptimizerFrame<typename ::pltxt2htm::Ast::iterator>(
                     ::std::addressof(subast), ::pltxt2htm::NodeKind::unity_margin, subast.begin()));
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::md_double_emphasis_underscore:
                 [[fallthrough]];
@@ -1254,11 +1183,7 @@ entry:
                     }
                     call_stack.push_frame(::pltxt2htm::details::OptimizerFrame<typename ::pltxt2htm::Ast::iterator>(
                         ::std::addressof(subast), node.get_node_kind(), subast.begin()));
-#if __cpp_break_label >= 202611L
-                    continue entry;
-#else
-                    goto entry;
-#endif
+                    PLTXT2HTM_CONTINUE_LABEL(entry);
                 }
                 node = ::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::Group>(::std::move(subast));
                 ++current_iter;
@@ -1269,22 +1194,14 @@ entry:
                 auto&& subast = active_node.get_subast();
                 call_stack.push_frame(::pltxt2htm::details::OptimizerFrame<typename ::pltxt2htm::Ast::iterator>(
                     ::std::addressof(subast), ::pltxt2htm::NodeKind::html_p, subast.begin()));
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::html_div: {
                 auto&& active_node = node.as_html_div();
                 auto&& subast = active_node.get_subast();
                 call_stack.push_frame(::pltxt2htm::details::OptimizerFrame<typename ::pltxt2htm::Ast::iterator>(
                     ::std::addressof(subast), ::pltxt2htm::NodeKind::html_div, subast.begin()));
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::line_break:
                 [[fallthrough]];
@@ -1305,132 +1222,84 @@ entry:
                 auto&& subast = active_node.get_subast();
                 call_stack.push_frame(::pltxt2htm::details::OptimizerFrame<typename ::pltxt2htm::Ast::iterator>(
                     ::std::addressof(subast), ::pltxt2htm::NodeKind::html_h1, subast.begin()));
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::md_atx_h1: {
                 auto&& active_node = node.as_md_atx_h1();
                 auto&& subast = active_node.get_subast();
                 call_stack.push_frame(::pltxt2htm::details::OptimizerFrame<typename ::pltxt2htm::Ast::iterator>(
                     ::std::addressof(subast), ::pltxt2htm::NodeKind::md_atx_h1, subast.begin()));
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::html_h2: {
                 auto&& active_node = node.as_html_h2();
                 auto&& subast = active_node.get_subast();
                 call_stack.push_frame(::pltxt2htm::details::OptimizerFrame<typename ::pltxt2htm::Ast::iterator>(
                     ::std::addressof(subast), ::pltxt2htm::NodeKind::html_h2, subast.begin()));
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::md_atx_h2: {
                 auto&& active_node = node.as_md_atx_h2();
                 auto&& subast = active_node.get_subast();
                 call_stack.push_frame(::pltxt2htm::details::OptimizerFrame<typename ::pltxt2htm::Ast::iterator>(
                     ::std::addressof(subast), ::pltxt2htm::NodeKind::md_atx_h2, subast.begin()));
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::html_h3: {
                 auto&& active_node = node.as_html_h3();
                 auto&& subast = active_node.get_subast();
                 call_stack.push_frame(::pltxt2htm::details::OptimizerFrame<typename ::pltxt2htm::Ast::iterator>(
                     ::std::addressof(subast), ::pltxt2htm::NodeKind::html_h3, subast.begin()));
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::md_atx_h3: {
                 auto&& active_node = node.as_md_atx_h3();
                 auto&& subast = active_node.get_subast();
                 call_stack.push_frame(::pltxt2htm::details::OptimizerFrame<typename ::pltxt2htm::Ast::iterator>(
                     ::std::addressof(subast), ::pltxt2htm::NodeKind::md_atx_h3, subast.begin()));
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::html_h4: {
                 auto&& active_node = node.as_html_h4();
                 auto&& subast = active_node.get_subast();
                 call_stack.push_frame(::pltxt2htm::details::OptimizerFrame<typename ::pltxt2htm::Ast::iterator>(
                     ::std::addressof(subast), ::pltxt2htm::NodeKind::html_h4, subast.begin()));
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::md_atx_h4: {
                 auto&& active_node = node.as_md_atx_h4();
                 auto&& subast = active_node.get_subast();
                 call_stack.push_frame(::pltxt2htm::details::OptimizerFrame<typename ::pltxt2htm::Ast::iterator>(
                     ::std::addressof(subast), ::pltxt2htm::NodeKind::md_atx_h4, subast.begin()));
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::html_h5: {
                 auto&& active_node = node.as_html_h5();
                 auto&& subast = active_node.get_subast();
                 call_stack.push_frame(::pltxt2htm::details::OptimizerFrame<typename ::pltxt2htm::Ast::iterator>(
                     ::std::addressof(subast), ::pltxt2htm::NodeKind::html_h5, subast.begin()));
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::md_atx_h5: {
                 auto&& active_node = node.as_md_atx_h5();
                 auto&& subast = active_node.get_subast();
                 call_stack.push_frame(::pltxt2htm::details::OptimizerFrame<typename ::pltxt2htm::Ast::iterator>(
                     ::std::addressof(subast), ::pltxt2htm::NodeKind::md_atx_h5, subast.begin()));
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::html_h6: {
                 auto&& active_node = node.as_html_h6();
                 auto&& subast = active_node.get_subast();
                 call_stack.push_frame(::pltxt2htm::details::OptimizerFrame<typename ::pltxt2htm::Ast::iterator>(
                     ::std::addressof(subast), ::pltxt2htm::NodeKind::html_h6, subast.begin()));
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::md_atx_h6: {
                 auto&& active_node = node.as_md_atx_h6();
                 auto&& subast = active_node.get_subast();
                 call_stack.push_frame(::pltxt2htm::details::OptimizerFrame<typename ::pltxt2htm::Ast::iterator>(
                     ::std::addressof(subast), ::pltxt2htm::NodeKind::md_atx_h6, subast.begin()));
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::md_del:
                 [[fallthrough]];
@@ -1461,11 +1330,7 @@ entry:
                     }
                     call_stack.push_frame(::pltxt2htm::details::OptimizerFrame<typename ::pltxt2htm::Ast::iterator>(
                         ::std::addressof(subast), ::pltxt2htm::NodeKind::html_del, subast.begin()));
-#if __cpp_break_label >= 202611L
-                    continue entry;
-#else
-                    goto entry;
-#endif
+                    PLTXT2HTM_CONTINUE_LABEL(entry);
                 }
                 node = ::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::Group>(::std::move(subast));
                 ++current_iter;
@@ -1483,11 +1348,7 @@ entry:
                     }
                     call_stack.push_frame(::pltxt2htm::details::OptimizerFrame<typename ::pltxt2htm::Ast::iterator>(
                         ::std::addressof(subast), ::pltxt2htm::NodeKind::html_code, subast.begin()));
-#if __cpp_break_label >= 202611L
-                    continue entry;
-#else
-                    goto entry;
-#endif
+                    PLTXT2HTM_CONTINUE_LABEL(entry);
                 }
                 node = ::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::Group>(::std::move(subast));
                 ++current_iter;
@@ -1506,11 +1367,7 @@ entry:
                     call_stack.push_frame(::pltxt2htm::details::OptimizerFrame<typename ::pltxt2htm::Ast::iterator>(
                         ::std::addressof(subast), subast.begin(), ::pltxt2htm::NodeKind::html_mark,
                         ::pltxt2htm::details::OptimizerContextWithColorInfo{node_background_color}));
-#if __cpp_break_label >= 202611L
-                    continue entry;
-#else
-                    goto entry;
-#endif
+                    PLTXT2HTM_CONTINUE_LABEL(entry);
                 }
                 if (node_background_color == call_stack.current_frame().get_color() &&
                     ::pltxt2htm::details::is_idempotent_background_color(node_background_color)) {
@@ -1526,11 +1383,7 @@ entry:
                 call_stack.push_frame(::pltxt2htm::details::OptimizerFrame<typename ::pltxt2htm::Ast::iterator>(
                     ::std::addressof(subast), subast.begin(), ::pltxt2htm::NodeKind::html_mark,
                     ::pltxt2htm::details::OptimizerContextWithColorInfo{node_background_color}));
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::unity_mark: {
                 auto&& active_node = node.as_unity_mark();
@@ -1545,11 +1398,7 @@ entry:
                     call_stack.push_frame(::pltxt2htm::details::OptimizerFrame<typename ::pltxt2htm::Ast::iterator>(
                         ::std::addressof(subast), subast.begin(), ::pltxt2htm::NodeKind::unity_mark,
                         ::pltxt2htm::details::OptimizerContextWithColorInfo{node_background_color}));
-#if __cpp_break_label >= 202611L
-                    continue entry;
-#else
-                    goto entry;
-#endif
+                    PLTXT2HTM_CONTINUE_LABEL(entry);
                 }
                 if (node_background_color == call_stack.current_frame().get_color() &&
                     ::pltxt2htm::details::is_idempotent_background_color(node_background_color)) {
@@ -1565,11 +1414,7 @@ entry:
                 call_stack.push_frame(::pltxt2htm::details::OptimizerFrame<typename ::pltxt2htm::Ast::iterator>(
                     ::std::addressof(subast), subast.begin(), ::pltxt2htm::NodeKind::unity_mark,
                     ::pltxt2htm::details::OptimizerContextWithColorInfo{node_background_color}));
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::html_u: {
                 auto&& active_node = node.as_html_u();
@@ -1583,11 +1428,7 @@ entry:
                     }
                     call_stack.push_frame(::pltxt2htm::details::OptimizerFrame<typename ::pltxt2htm::Ast::iterator>(
                         ::std::addressof(subast), ::pltxt2htm::NodeKind::html_u, subast.begin()));
-#if __cpp_break_label >= 202611L
-                    continue entry;
-#else
-                    goto entry;
-#endif
+                    PLTXT2HTM_CONTINUE_LABEL(entry);
                 }
                 node = ::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::Group>(::std::move(subast));
                 ++current_iter;
@@ -1605,11 +1446,7 @@ entry:
                     }
                     call_stack.push_frame(::pltxt2htm::details::OptimizerFrame<typename ::pltxt2htm::Ast::iterator>(
                         ::std::addressof(subast), ::pltxt2htm::NodeKind::html_s, subast.begin()));
-#if __cpp_break_label >= 202611L
-                    continue entry;
-#else
-                    goto entry;
-#endif
+                    PLTXT2HTM_CONTINUE_LABEL(entry);
                 }
                 node = ::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::Group>(::std::move(subast));
                 ++current_iter;
@@ -1625,11 +1462,7 @@ entry:
                 }
                 call_stack.push_frame(::pltxt2htm::details::OptimizerFrame<typename ::pltxt2htm::Ast::iterator>(
                     ::std::addressof(subast), ::pltxt2htm::NodeKind::html_sup, subast.begin()));
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::html_sub: {
                 auto&& active_node = node.as_html_sub();
@@ -1641,11 +1474,7 @@ entry:
                 }
                 call_stack.push_frame(::pltxt2htm::details::OptimizerFrame<typename ::pltxt2htm::Ast::iterator>(
                     ::std::addressof(subast), ::pltxt2htm::NodeKind::html_sub, subast.begin()));
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::md_single_emphasis_underscore:
                 [[fallthrough]];
@@ -1687,11 +1516,7 @@ entry:
                     }
                     call_stack.push_frame(::pltxt2htm::details::OptimizerFrame<typename ::pltxt2htm::Ast::iterator>(
                         ::std::addressof(subast), node.get_node_kind(), subast.begin()));
-#if __cpp_break_label >= 202611L
-                    continue entry;
-#else
-                    goto entry;
-#endif
+                    PLTXT2HTM_CONTINUE_LABEL(entry);
                 }
                 node = ::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::Group>(::std::move(subast));
                 ++current_iter;
@@ -1706,187 +1531,119 @@ entry:
                 auto&& subast = active_node.get_subast();
                 call_stack.push_frame(::pltxt2htm::details::OptimizerFrame<typename ::pltxt2htm::Ast::iterator>(
                     ::std::addressof(subast), ::pltxt2htm::NodeKind::list_ul, subast.begin()));
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::list_ol: {
                 auto&& active_node = node.as_list_ol();
                 auto&& subast = active_node.get_subast();
                 call_stack.push_frame(::pltxt2htm::details::OptimizerFrame<typename ::pltxt2htm::Ast::iterator>(
                     ::std::addressof(subast), ::pltxt2htm::NodeKind::list_ol, subast.begin()));
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::list_li_checkbox: {
                 auto&& active_node = node.as_list_li_checkbox();
                 auto&& subast = active_node.get_subast();
                 call_stack.push_frame(::pltxt2htm::details::OptimizerFrame<typename ::pltxt2htm::Ast::iterator>(
                     ::std::addressof(subast), ::pltxt2htm::NodeKind::list_li_checkbox, subast.begin()));
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::list_li: {
                 auto&& active_node = node.as_list_li();
                 auto&& subast = active_node.get_subast();
                 call_stack.push_frame(::pltxt2htm::details::OptimizerFrame<typename ::pltxt2htm::Ast::iterator>(
                     ::std::addressof(subast), ::pltxt2htm::NodeKind::list_li, subast.begin()));
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::md_code_span_1_backtick: {
                 auto&& active_node = node.as_md_code_span_1_backtick();
                 auto&& subast = active_node.get_subast();
                 call_stack.push_frame(::pltxt2htm::details::OptimizerFrame<typename ::pltxt2htm::Ast::iterator>(
                     ::std::addressof(subast), ::pltxt2htm::NodeKind::md_code_span_1_backtick, subast.begin()));
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::md_code_span_2_backtick: {
                 auto&& active_node = node.as_md_code_span_2_backtick();
                 auto&& subast = active_node.get_subast();
                 call_stack.push_frame(::pltxt2htm::details::OptimizerFrame<typename ::pltxt2htm::Ast::iterator>(
                     ::std::addressof(subast), ::pltxt2htm::NodeKind::md_code_span_2_backtick, subast.begin()));
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::md_code_span_3_backtick: {
                 auto&& active_node = node.as_md_code_span_3_backtick();
                 auto&& subast = active_node.get_subast();
                 call_stack.push_frame(::pltxt2htm::details::OptimizerFrame<typename ::pltxt2htm::Ast::iterator>(
                     ::std::addressof(subast), ::pltxt2htm::NodeKind::md_code_span_3_backtick, subast.begin()));
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::html_blockquote: {
                 auto&& active_node = node.as_html_blockquote();
                 auto&& subast = active_node.get_subast();
                 call_stack.push_frame(::pltxt2htm::details::OptimizerFrame<typename ::pltxt2htm::Ast::iterator>(
                     ::std::addressof(subast), ::pltxt2htm::NodeKind::html_blockquote, subast.begin()));
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::table: {
                 auto&& active_node = node.as_table();
                 auto&& subast = active_node.get_subast();
                 call_stack.push_frame(::pltxt2htm::details::OptimizerFrame<typename ::pltxt2htm::Ast::iterator>(
                     ::std::addressof(subast), ::pltxt2htm::NodeKind::table, subast.begin()));
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::table_caption: {
                 auto&& active_node = node.as_table_caption();
                 auto&& subast = active_node.get_subast();
                 call_stack.push_frame(::pltxt2htm::details::OptimizerFrame<typename ::pltxt2htm::Ast::iterator>(
                     ::std::addressof(subast), ::pltxt2htm::NodeKind::table_caption, subast.begin()));
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::table_colgroup: {
                 auto&& active_node = node.as_table_colgroup();
                 auto&& subast = active_node.get_subast();
                 call_stack.push_frame(::pltxt2htm::details::OptimizerFrame<typename ::pltxt2htm::Ast::iterator>(
                     ::std::addressof(subast), ::pltxt2htm::NodeKind::table_colgroup, subast.begin()));
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::table_thead: {
                 auto&& active_node = node.as_table_thead();
                 auto&& subast = active_node.get_subast();
                 call_stack.push_frame(::pltxt2htm::details::OptimizerFrame<typename ::pltxt2htm::Ast::iterator>(
                     ::std::addressof(subast), ::pltxt2htm::NodeKind::table_thead, subast.begin()));
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::table_tbody: {
                 auto&& active_node = node.as_table_tbody();
                 auto&& subast = active_node.get_subast();
                 call_stack.push_frame(::pltxt2htm::details::OptimizerFrame<typename ::pltxt2htm::Ast::iterator>(
                     ::std::addressof(subast), ::pltxt2htm::NodeKind::table_tbody, subast.begin()));
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::table_tfoot: {
                 auto&& active_node = node.as_table_tfoot();
                 auto&& subast = active_node.get_subast();
                 call_stack.push_frame(::pltxt2htm::details::OptimizerFrame<typename ::pltxt2htm::Ast::iterator>(
                     ::std::addressof(subast), ::pltxt2htm::NodeKind::table_tfoot, subast.begin()));
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::table_tr: {
                 auto&& active_node = node.as_table_tr();
                 auto&& subast = active_node.get_subast();
                 call_stack.push_frame(::pltxt2htm::details::OptimizerFrame<typename ::pltxt2htm::Ast::iterator>(
                     ::std::addressof(subast), ::pltxt2htm::NodeKind::table_tr, subast.begin()));
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::table_th: {
                 auto&& active_node = node.as_table_th();
                 auto&& subast = active_node.get_subast();
                 call_stack.push_frame(::pltxt2htm::details::OptimizerFrame<typename ::pltxt2htm::Ast::iterator>(
                     ::std::addressof(subast), ::pltxt2htm::NodeKind::table_th, subast.begin()));
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::table_td: {
                 auto&& active_node = node.as_table_td();
                 auto&& subast = active_node.get_subast();
                 call_stack.push_frame(::pltxt2htm::details::OptimizerFrame<typename ::pltxt2htm::Ast::iterator>(
                     ::std::addressof(subast), ::pltxt2htm::NodeKind::table_td, subast.begin()));
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::md_triple_emphasis_underscore:
                 [[fallthrough]];
@@ -1954,11 +1711,7 @@ entry:
                 }
                 call_stack.push_frame(::pltxt2htm::details::OptimizerFrame<typename ::pltxt2htm::Ast::iterator>(
                     ::std::addressof(subast), node.get_node_kind(), subast.begin()));
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::table_col:
                 [[fallthrough]];
@@ -2006,11 +1759,7 @@ entry:
         call_stack.discard_current_frame();
         if (has_parent) {
             ++(call_stack.current_frame().iter);
-#if __cpp_break_label >= 202611L
-            continue entry;
-#else
-            goto entry;
-#endif
+            PLTXT2HTM_CONTINUE_LABEL(entry);
         }
         return;
     }
@@ -2020,3 +1769,4 @@ entry:
 } // namespace pltxt2htm
 
 #include "details/macros/pop_contracts.hh"
+#include "details/macros/pop_features.hh"

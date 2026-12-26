@@ -1,6 +1,7 @@
 #pragma once
 
 #include <doctest_config.hh>
+#include <precompile.hh>
 
 TEST_SUITE("md_ul_list") {
     TEST_CASE("basic") {
@@ -213,8 +214,7 @@ TEST_SUITE("md_ul_list") {
             u8"&amp;</li></ul><ul><li></li><li>~~~&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&quot;&nbsp;&nbsp;&amp;</li></ul></"
             u8"li></ul>";
         CHECK(once == once_answer);
-        auto twice =
-            ::pltxt2htm_test::pltxt4htmlunittest(::pltxt2htm::container::U8StringView{once.data(), once.size()});
+        auto twice = ::pltxt2htm_test::pltxt4htmlunittest(once);
         CHECK(twice == once);
     }
     TEST_CASE("list-closed-at-end-of-input") {

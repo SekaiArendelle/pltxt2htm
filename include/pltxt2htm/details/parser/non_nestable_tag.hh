@@ -166,8 +166,7 @@ constexpr auto try_parse_external_tag(::pltxt2htm::container::U8StringView pltex
     auto const tag_len = result.value().tag_len;
 
     auto&& [_, url_str] = result.value();
-    auto const url_vw = ::pltxt2htm::container::U8StringView{url_str};
-    auto opt_url = ::pltxt2htm::Url::try_init_unicode(url_vw);
+    auto opt_url = ::pltxt2htm::Url::try_init_unicode(url_str);
     if (opt_url.has_value() == false) {
         return TryParseExternalTagResult{tag_len};
     }

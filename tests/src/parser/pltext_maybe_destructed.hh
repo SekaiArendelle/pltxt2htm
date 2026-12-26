@@ -1,6 +1,7 @@
 #pragma once
 
 #include <doctest_config.hh>
+#include <precompile.hh>
 
 TEST_SUITE("pltext_maybe_destructed") {
     TEST_CASE("blockquote-with-link") {

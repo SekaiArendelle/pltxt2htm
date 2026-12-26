@@ -10,7 +10,7 @@
 
 #include <string>
 
-#include <precompile.hh>
+#include <pltxt2htm/container/string.hh>
 
 namespace pltxt2htm_test::details {
 

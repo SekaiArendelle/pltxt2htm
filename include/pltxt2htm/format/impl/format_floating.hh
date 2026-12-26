@@ -223,11 +223,14 @@ constexpr auto to_shortest_decimal(::std::uint64_t binary_significand, int binar
     auto remainder = z_result.integer_part - big_divisor * decimal_significand;
     bool use_larger_divisor{};
     if (remainder < delta) {
-        if ((remainder | static_cast<::std::uint64_t>(!z_result.is_integer) | static_cast<::std::uint64_t>(is_even)) ==
-            0) {
+        if (remainder == 0 && z_result.is_integer && !is_even) {
+            // The right endpoint is excluded. Preserve the dividend for the smaller divisor.
             --decimal_significand;
+            remainder = big_divisor;
         }
-        use_larger_divisor = true;
+        else {
+            use_larger_divisor = true;
+        }
     }
     else if (remainder == delta) {
         auto const x_result = ::pltxt2htm::format::details::dragonbox_multiply_parity(two_significand - 1, cache, beta);

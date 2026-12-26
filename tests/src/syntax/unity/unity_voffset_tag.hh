@@ -1,6 +1,7 @@
 #pragma once
 
 #include <doctest_config.hh>
+#include <precompile.hh>
 
 TEST_SUITE("unity_voffset_tag") {
     TEST_CASE("basic-5px") {
@@ -53,22 +54,19 @@ TEST_SUITE("unity_voffset_tag") {
 
     TEST_CASE("roundtrip-basic") {
         auto html = ::pltxt2htm_test::pltxt2roundtrip_htmld(u8"<voffset=5>hello</voffset>");
-        auto reparsed_html =
-            ::pltxt2htm_test::pltxt4htmlunittest(::pltxt2htm::container::U8StringView{html.data(), html.size()});
+        auto reparsed_html = ::pltxt2htm_test::pltxt4htmlunittest(html);
         CHECK(reparsed_html == html);
     }
 
     TEST_CASE("roundtrip-negative") {
         auto html = ::pltxt2htm_test::pltxt2roundtrip_htmld(u8"<voffset=-5>hello</voffset>");
-        auto reparsed_html =
-            ::pltxt2htm_test::pltxt4htmlunittest(::pltxt2htm::container::U8StringView{html.data(), html.size()});
+        auto reparsed_html = ::pltxt2htm_test::pltxt4htmlunittest(html);
         CHECK(reparsed_html == html);
     }
 
     TEST_CASE("roundtrip-em") {
         auto html = ::pltxt2htm_test::pltxt2roundtrip_htmld(u8"<voffset=5em>hello</voffset>");
-        auto reparsed_html =
-            ::pltxt2htm_test::pltxt4htmlunittest(::pltxt2htm::container::U8StringView{html.data(), html.size()});
+        auto reparsed_html = ::pltxt2htm_test::pltxt4htmlunittest(html);
         CHECK(reparsed_html == html);
     }
 
