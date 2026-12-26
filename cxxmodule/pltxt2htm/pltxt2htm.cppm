@@ -104,7 +104,7 @@ using ::pltxt2htm::VerticalAlignKeyword;
 using ::pltxt2htm::VerticalAlignKind;
 using ::pltxt2htm::VerticalAlignValue;
 
-// ast2 types
+// ast types
 using ::pltxt2htm::PlTxtNode;
 using ::pltxt2htm::Ast;
 

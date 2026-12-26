@@ -44,15 +44,6 @@ TEST_SUITE("character_processing") {
                encoded.code_units[2] == char8_t{0x98} && encoded.code_units[3] == char8_t{0x80};
     }
 
-    [[nodiscard]]
-    constexpr auto parsed_url_scheme_size(::pltxt2htm::container::U8StringView text) noexcept -> ::std::size_t {
-        auto const result = ::pltxt2htm::details::try_parse_url_scheme(text);
-        if (result.has_value() == false) {
-            return 0;
-        }
-        return result.value().get();
-    }
-
     static_assert(entity_decoder_is_constexpr());
     static_assert(utf8_helpers_are_constexpr());
     static_assert(
@@ -63,10 +54,14 @@ TEST_SUITE("character_processing") {
     static_assert(::pltxt2htm::details::is_ascii_control_code_point(char32_t{0x1F}));
     static_assert(::pltxt2htm::details::is_ascii_control_code_point(char32_t{0x7F}));
     static_assert(::pltxt2htm::details::is_ascii_control_code_point(U' ') == false);
-    static_assert(parsed_url_scheme_size(u8"http://x") == 7);
-    static_assert(parsed_url_scheme_size(u8"HTTPS://x") == 8);
-    static_assert(parsed_url_scheme_size(u8"http:/") == 0);
-    static_assert(parsed_url_scheme_size(u8"ftp://x") == 0);
+    static_assert(::pltxt2htm::details::try_parse_url_scheme(u8"http://x").value().get() == 7);
+    static_assert(::pltxt2htm::details::try_parse_url_scheme(u8"HTTPS://x").value().get() == 8);
+    static_assert(::pltxt2htm::details::try_parse_url_scheme(u8"http:/").has_value() == false);
+    static_assert(::pltxt2htm::details::try_parse_url_scheme(u8"ftp://x").has_value() == false);
+    static_assert(::pltxt2htm::details::scan_plain_ascii_run(u8"http://x") == 0);
+    static_assert(::pltxt2htm::details::scan_plain_ascii_run(u8"HTTPS://x") == 0);
+    static_assert(::pltxt2htm::details::scan_plain_ascii_run(u8"http:/") == 6);
+    static_assert(::pltxt2htm::details::scan_plain_ascii_run(u8"ftp://x") == 7);
     static_assert(::pltxt2htm::details::scan_plain_ascii_run(u8"plain text") == 5);
     static_assert(::pltxt2htm::details::scan_plain_ascii_run(u8"hello") == 5);
     static_assert(::pltxt2htm::details::scan_plain_ascii_run(u8"abchttps://example.com") == 3);
