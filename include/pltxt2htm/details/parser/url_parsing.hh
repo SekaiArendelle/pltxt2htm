@@ -12,6 +12,7 @@
 #include "../../container/string.hh"
 #include "../../container/string_view.hh"
 #include "../utf8.hh"
+#include "../ascii.hh"
 #include "../literal_string_match.hh"
 #include "character_reference.hh"
 
@@ -254,7 +255,7 @@ constexpr auto try_parse_url_path_unicode(::pltxt2htm::container::U8StringView p
     ::std::size_t current_index{};
     while (current_index < pltext_size) {
         auto const chr = pltext[current_index];
-        if (chr < u8'!' || chr == u8'<' || chr == u8'>' || chr == u8'\"') {
+        if (::pltxt2htm::details::is_url_path_unicode_char(chr) == false) {
             break;
         }
         ++current_index;
