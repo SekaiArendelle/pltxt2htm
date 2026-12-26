@@ -3,6 +3,7 @@
 #include <compare>
 #include <concepts>
 #include <cstdint>
+#include <limits>
 #include <memory>
 #include <type_traits>
 
@@ -173,6 +174,27 @@ concept multiply_expression_available = requires(L const& factor, R const& value
 } // namespace pltxt2htm_test::numeric_details
 
 TEST_SUITE("numeric_integers") {
+    TEST_CASE_TEMPLATE("numeric-limits", T, ::pltxt2htm::numeric::UInt128, ::pltxt2htm::numeric::UInt192) {
+        using Limits = ::std::numeric_limits<T>;
+        constexpr bool is_128 = ::std::same_as<T, ::pltxt2htm::numeric::UInt128>;
+        static_assert(Limits::is_specialized && Limits::is_integer && Limits::is_exact);
+        static_assert(!Limits::is_signed && Limits::is_bounded && Limits::is_modulo);
+        static_assert(Limits::radix == 2 && Limits::digits == (is_128 ? 128 : 192));
+        static_assert(Limits::digits10 == (is_128 ? 38 : 57) && Limits::max_digits10 == 0);
+        static_assert(!Limits::has_infinity && !Limits::has_quiet_NaN && !Limits::has_signaling_NaN);
+        static_assert(::std::same_as<decltype(Limits::min()), T> && Limits::min() == T{});
+        static_assert(::std::same_as<decltype(Limits::lowest()), T> && Limits::lowest() == T{});
+        static_assert(::std::same_as<decltype(Limits::max()), T> && Limits::max() == T{-1});
+        static_assert(::std::same_as<decltype(Limits::epsilon()), T> && Limits::epsilon() == T{});
+        static_assert(::std::same_as<decltype(Limits::round_error()), T> && Limits::round_error() == T{});
+        static_assert(::std::same_as<decltype(Limits::infinity()), T> && Limits::infinity() == T{});
+        static_assert(::std::same_as<decltype(Limits::quiet_NaN()), T> && Limits::quiet_NaN() == T{});
+        static_assert(::std::same_as<decltype(Limits::signaling_NaN()), T> && Limits::signaling_NaN() == T{});
+        static_assert(::std::same_as<decltype(Limits::denorm_min()), T> && Limits::denorm_min() == T{});
+        static_assert(Limits::max() + 1u == Limits::min());
+        static_assert(::std::numeric_limits<T const>::max() == Limits::max());
+    }
+
     TEST_CASE_TEMPLATE("adl-only-operator-lookup", T, ::pltxt2htm::numeric::UInt128, ::pltxt2htm::numeric::UInt192) {
         using namespace ::pltxt2htm_test::numeric_details;
         static_assert(!ordinary_lookup::binary_visible<T, int>);
