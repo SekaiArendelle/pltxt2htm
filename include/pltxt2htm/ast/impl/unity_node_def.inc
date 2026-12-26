@@ -37,6 +37,8 @@ constexpr ::pltxt2htm::UnityVoffset::UnityVoffset(::pltxt2htm::Ast&& subast_,
                                                   ::pltxt2htm::ValueWithUnit<::std::ptrdiff_t> value_) noexcept
     : subast(::std::move(subast_)),
       value(value_) {
+    pltxt2htm_assert(value.unit == ::pltxt2htm::Unit::px || value.unit == ::pltxt2htm::Unit::em,
+                     u8"voffset only supports px and em");
 }
 
 constexpr ::pltxt2htm::UnityVoffset::UnityVoffset(::pltxt2htm::UnityVoffset&&) noexcept = default;
