@@ -10,52 +10,12 @@ DOCTEST_CLANG_SUPPRESS_WARNING_WITH_PUSH("-Wunused-macros")
 
 DOCTEST_CLANG_SUPPRESS_WARNING_POP
 
-DOCTEST_SUPPRESS_COMMON_WARNINGS_PUSH
-
-DOCTEST_CLANG_SUPPRESS_WARNING_PUSH
-DOCTEST_CLANG_SUPPRESS_WARNING("-Wglobal-constructors")
-DOCTEST_CLANG_SUPPRESS_WARNING("-Wexit-time-destructors")
-DOCTEST_CLANG_SUPPRESS_WARNING("-Wsign-conversion")
-DOCTEST_CLANG_SUPPRESS_WARNING("-Wshorten-64-to-32")
-DOCTEST_CLANG_SUPPRESS_WARNING("-Wmissing-variable-declarations")
-DOCTEST_CLANG_SUPPRESS_WARNING("-Wswitch")
-DOCTEST_CLANG_SUPPRESS_WARNING("-Wswitch-enum")
-DOCTEST_CLANG_SUPPRESS_WARNING("-Wcovered-switch-default")
-DOCTEST_CLANG_SUPPRESS_WARNING("-Wmissing-noreturn")
-DOCTEST_CLANG_SUPPRESS_WARNING("-Wdisabled-macro-expansion")
-DOCTEST_CLANG_SUPPRESS_WARNING("-Wmissing-braces")
-DOCTEST_CLANG_SUPPRESS_WARNING("-Wmissing-field-initializers")
-DOCTEST_CLANG_SUPPRESS_WARNING("-Wunused-member-function")
-DOCTEST_CLANG_SUPPRESS_WARNING("-Wnonportable-system-include-path")
-
-DOCTEST_GCC_SUPPRESS_WARNING_PUSH
-DOCTEST_GCC_SUPPRESS_WARNING("-Wconversion")
-DOCTEST_GCC_SUPPRESS_WARNING("-Wsign-conversion")
-DOCTEST_GCC_SUPPRESS_WARNING("-Wmissing-field-initializers")
-DOCTEST_GCC_SUPPRESS_WARNING("-Wmissing-braces")
-DOCTEST_GCC_SUPPRESS_WARNING("-Wswitch")
-DOCTEST_GCC_SUPPRESS_WARNING("-Wswitch-enum")
-DOCTEST_GCC_SUPPRESS_WARNING("-Wswitch-default")
-DOCTEST_GCC_SUPPRESS_WARNING("-Wunsafe-loop-optimizations")
-DOCTEST_GCC_SUPPRESS_WARNING("-Wold-style-cast")
-DOCTEST_GCC_SUPPRESS_WARNING("-Wunused-function")
-DOCTEST_GCC_SUPPRESS_WARNING("-Wmultiple-inheritance")
-DOCTEST_GCC_SUPPRESS_WARNING("-Wsuggest-attribute")
-
-DOCTEST_MSVC_SUPPRESS_WARNING_PUSH
-DOCTEST_MSVC_SUPPRESS_WARNING(4267) // 'var' : conversion from 'x' to 'y', possible loss of data
-DOCTEST_MSVC_SUPPRESS_WARNING(4530) // C++ exception handler used, but unwind semantics not enabled
-DOCTEST_MSVC_SUPPRESS_WARNING(4577) // 'noexcept' used with no exception handling mode specified
-DOCTEST_MSVC_SUPPRESS_WARNING(4774) // format string expected in argument is not a string literal
-DOCTEST_MSVC_SUPPRESS_WARNING(4365) // conversion from 'int' to 'unsigned', signed/unsigned mismatch
-DOCTEST_MSVC_SUPPRESS_WARNING(5039) // pointer to potentially throwing function passed to extern C
-DOCTEST_MSVC_SUPPRESS_WARNING(4800) // forcing value to bool 'true' or 'false' (performance warning)
-DOCTEST_MSVC_SUPPRESS_WARNING(5245) // unreferenced function with internal linkage has been removed
-
 DOCTEST_MAKE_STD_HEADERS_CLEAN_FROM_WARNINGS_ON_WALL_BEGIN
 
 // required includes - will go only in one translation unit!
 #include <ctime>
+#include <charconv>
+#include <span>
 #include <cmath>
 #include <climits>
 // borland (Embarcadero) compiler requires math.h and not cmath - https://github.com/doctest/doctest/pull/37
@@ -212,6 +172,13 @@ namespace {
             __FILE__ ":" DOCTEST_TOSTR(__LINE__) ": Internal doctest error: " msg))
 #endif // DOCTEST_INTERNAL_ERROR
 
+    template<typename T>
+    T checkedSize(std::size_t value) {
+        if (!std::in_range<T>(value))
+            DOCTEST_INTERNAL_ERROR("Size exceeds the range of the destination type");
+        return static_cast<T>(value);
+    }
+
     // case insensitive strcmp
     int stricmp(const char* a, const char* b) {
         for(;; a++, b++) {
@@ -287,20 +254,21 @@ namespace timer_large_integer
 using ticks_t = timer_large_integer::type;
 
 #ifdef DOCTEST_CONFIG_GETCURRENTTICKS
-    ticks_t getCurrentTicks() { return DOCTEST_CONFIG_GETCURRENTTICKS(); }
+    static ticks_t getCurrentTicks() { return DOCTEST_CONFIG_GETCURRENTTICKS(); }
 #elif defined(DOCTEST_PLATFORM_WINDOWS)
-    ticks_t getCurrentTicks() {
-        static LARGE_INTEGER hz = { {0} }, hzo = { {0} };
+    static ticks_t getCurrentTicks() {
+        static LARGE_INTEGER hz{};
+        static LARGE_INTEGER hzo{};
         if(!hz.QuadPart) {
             QueryPerformanceFrequency(&hz);
             QueryPerformanceCounter(&hzo);
         }
         LARGE_INTEGER t;
         QueryPerformanceCounter(&t);
-        return ((t.QuadPart - hzo.QuadPart) * LONGLONG(1000000)) / hz.QuadPart;
+        return static_cast<ticks_t>(((t.QuadPart - hzo.QuadPart) * 1000000) / hz.QuadPart);
     }
 #else  // DOCTEST_PLATFORM_WINDOWS
-    ticks_t getCurrentTicks() {
+    static ticks_t getCurrentTicks() {
         timeval t;
         gettimeofday(&t, nullptr);
         return static_cast<ticks_t>(t.tv_sec) * 1000000 + static_cast<ticks_t>(t.tv_usec);
@@ -494,17 +462,19 @@ using ticks_t = timer_large_integer::type;
         }
     };
 
-    ContextState* g_cs = nullptr;
+    static ContextState* g_cs = nullptr;
 
     // used to avoid locks for the debug output
     // TODO: figure out if this is indeed necessary/correct - seems like either there still
     // could be a race or that there wouldn't be a race even if using the context directly
-    DOCTEST_THREAD_LOCAL bool g_no_colors;
+    static DOCTEST_THREAD_LOCAL bool g_no_colors;
 
 #endif // DOCTEST_CONFIG_DISABLE
 } // namespace detail
 
 char* String::allocate(size_type sz) {
+    if (sz == npos)
+        DOCTEST_INTERNAL_ERROR("String capacity must include the null terminator");
     if (sz <= last) {
         buf[sz] = '\0';
         setLast(last - sz);
@@ -545,7 +515,8 @@ String::~String() {
 } // NOLINT(clang-analyzer-cplusplus.NewDeleteLeaks)
 
 String::String(const char* in)
-        : String(in, strlen(in)) {}
+    : String(in, checkedSize<size_type>(strlen(in))) {
+}
 
 String::String(const char* in, size_type in_size) {
     memcpy(allocate(in_size), in, in_size);
@@ -645,13 +616,11 @@ char& String::operator[](size_type i) {
     return data.ptr[i];
 }
 
-DOCTEST_GCC_SUPPRESS_WARNING_WITH_PUSH("-Wmaybe-uninitialized")
 String::size_type String::size() const {
     if(isOnStack())
         return last - (size_type(buf[last]) & 31); // using "last" would work only if "len" is 32
     return data.size;
 }
-DOCTEST_GCC_SUPPRESS_WARNING_POP
 
 String::size_type String::capacity() const {
     if(isOnStack())
@@ -738,6 +707,9 @@ namespace Color {
 
 // clang-format off
 const char* assertString(assertType::Enum at) {
+    // The is_* flags describe parts of assertions, not complete assertion kinds.
+    DOCTEST_CLANG_SUPPRESS_WARNING_WITH_PUSH("-Wswitch-enum")
+    DOCTEST_GCC_SUPPRESS_WARNING_WITH_PUSH("-Wswitch-enum")
     DOCTEST_MSVC_SUPPRESS_WARNING_WITH_PUSH(4061) // enum 'x' in switch of enum 'y' is not explicitly handled
     #define DOCTEST_GENERATE_ASSERT_TYPE_CASE(assert_type) case assertType::DT_ ## assert_type: return #assert_type
     #define DOCTEST_GENERATE_ASSERT_TYPE_CASES(assert_type) \
@@ -774,6 +746,8 @@ const char* assertString(assertType::Enum at) {
         default: DOCTEST_INTERNAL_ERROR("Tried stringifying invalid assert type!");
     }
     DOCTEST_MSVC_SUPPRESS_WARNING_POP
+    DOCTEST_GCC_SUPPRESS_WARNING_POP
+    DOCTEST_CLANG_SUPPRESS_WARNING_POP
 }
 // clang-format on
 
@@ -787,8 +761,6 @@ const char* failureString(assertType::Enum at) {
     return "";
 }
 
-DOCTEST_CLANG_SUPPRESS_WARNING_WITH_PUSH("-Wnull-dereference")
-DOCTEST_GCC_SUPPRESS_WARNING_WITH_PUSH("-Wnull-dereference")
 // depending on the current options this will remove the path of filenames
 const char* skipPathFromFilename(const char* file) {
 #ifndef DOCTEST_CONFIG_DISABLE
@@ -824,8 +796,6 @@ const char* skipPathFromFilename(const char* file) {
 #endif // DOCTEST_CONFIG_DISABLE
     return file;
 }
-DOCTEST_CLANG_SUPPRESS_WARNING_POP
-DOCTEST_GCC_SUPPRESS_WARNING_POP
 
 bool SubcaseSignature::operator==(const SubcaseSignature& other) const {
     return m_line == other.m_line
@@ -1097,19 +1067,18 @@ namespace {
         unsigned long long hash = 5381;
         char c;
         while ((c = *str++))
-            hash = ((hash << 5) + hash) + c; // hash * 33 + c
+            hash = ((hash << 5) + hash) + static_cast<unsigned long long>(c); // hash * 33 + c
         return hash;
     }
 
     unsigned long long hash(const SubcaseSignature& sig) {
-        return hash(hash(hash(sig.m_file), hash(sig.m_name.c_str())), sig.m_line);
+        return hash(hash(hash(sig.m_file), hash(sig.m_name.c_str())), static_cast<unsigned long long>(sig.m_line));
     }
 
     unsigned long long hash(const std::vector<SubcaseSignature>& sigs, size_t count) {
         unsigned long long running = 0;
-        auto end = sigs.begin() + count;
-        for (auto it = sigs.begin(); it != end; it++) {
-            running = hash(running, hash(*it));
+        for (auto const& sig : std::span{sigs}.first(count)) {
+            running = hash(running, hash(sig));
         }
         return running;
     }
@@ -1157,17 +1126,12 @@ namespace detail {
                     == g_cs->fullyTraversedSubcases.end()) {
                 if (checkFilters()) { return; }
                 // This subcase is part of the one to be executed next.
-                g_cs->nextSubcaseStack.clear();
-                g_cs->nextSubcaseStack.insert(g_cs->nextSubcaseStack.end(),
-                    g_cs->subcaseStack.begin(), g_cs->subcaseStack.begin() + g_cs->currentSubcaseDepth);
+                auto const prefix = std::span{g_cs->subcaseStack}.first(g_cs->currentSubcaseDepth);
+                g_cs->nextSubcaseStack.assign(prefix.begin(), prefix.end());
                 g_cs->nextSubcaseStack.push_back(m_signature);
             }
         }
     }
-
-    DOCTEST_MSVC_SUPPRESS_WARNING_WITH_PUSH(4996) // std::uncaught_exception is deprecated in C++17
-    DOCTEST_GCC_SUPPRESS_WARNING_WITH_PUSH("-Wdeprecated-declarations")
-    DOCTEST_CLANG_SUPPRESS_WARNING_WITH_PUSH("-Wdeprecated-declarations")
 
     Subcase::~Subcase() {
         if (m_entered) {
@@ -1183,12 +1147,7 @@ namespace detail {
                 g_cs->fullyTraversedSubcases.insert(hash(g_cs->subcaseStack));
             }
 
-#if defined(__cpp_lib_uncaught_exceptions) && __cpp_lib_uncaught_exceptions >= 201411L && (!defined(__MAC_OS_X_VERSION_MIN_REQUIRED) || __MAC_OS_X_VERSION_MIN_REQUIRED >= 101200)
-            if(std::uncaught_exceptions() > 0
-#else
-            if(std::uncaught_exception()
-#endif
-                && g_cs->shouldLogCurrentException) {
+            if (std::uncaught_exceptions() > 0 && g_cs->shouldLogCurrentException) {
                 DOCTEST_ITERATE_THROUGH_REPORTERS(
                         test_case_exception, {"exception thrown in subcase - will translate later "
                                                 "when the whole test case has been exited (cannot "
@@ -1200,10 +1159,6 @@ namespace detail {
             DOCTEST_ITERATE_THROUGH_REPORTERS(subcase_end, DOCTEST_EMPTY);
         }
     }
-
-    DOCTEST_CLANG_SUPPRESS_WARNING_POP
-    DOCTEST_GCC_SUPPRESS_WARNING_POP
-    DOCTEST_MSVC_SUPPRESS_WARNING_POP
 
     Subcase::operator bool() const { return m_entered; }
 
@@ -1283,7 +1238,7 @@ namespace detail {
     }
 
     // all the registered tests
-    std::set<TestCase>& getRegisteredTests() {
+    static std::set<TestCase>& getRegisteredTests() {
         static std::set<TestCase> data;
         return data;
     }
@@ -1318,7 +1273,6 @@ namespace {
         return suiteOrderComparator(lhs, rhs);
     }
 
-    DOCTEST_CLANG_SUPPRESS_WARNING_WITH_PUSH("-Wdeprecated-declarations")
     void color_to_stream(std::ostream& s, Color::Enum code) {
         static_cast<void>(s);    // for DOCTEST_CONFIG_COLORS_NONE or DOCTEST_CONFIG_COLORS_WINDOWS
         static_cast<void>(code); // for DOCTEST_CONFIG_COLORS_NONE
@@ -1363,10 +1317,12 @@ namespace {
                 stdoutHandle = GetStdHandle(STD_OUTPUT_HANDLE);
                 CONSOLE_SCREEN_BUFFER_INFO csbiInfo;
                 GetConsoleScreenBufferInfo(stdoutHandle, &csbiInfo);
-                origFgAttrs = csbiInfo.wAttributes & ~(BACKGROUND_GREEN | BACKGROUND_RED |
-                    BACKGROUND_BLUE | BACKGROUND_INTENSITY);
-                origBgAttrs = csbiInfo.wAttributes & ~(FOREGROUND_GREEN | FOREGROUND_RED |
-                    FOREGROUND_BLUE | FOREGROUND_INTENSITY);
+                origFgAttrs =
+                    csbiInfo.wAttributes &
+                    static_cast<WORD>(~(BACKGROUND_GREEN | BACKGROUND_RED | BACKGROUND_BLUE | BACKGROUND_INTENSITY));
+                origBgAttrs =
+                    csbiInfo.wAttributes &
+                    static_cast<WORD>(~(FOREGROUND_GREEN | FOREGROUND_RED | FOREGROUND_BLUE | FOREGROUND_INTENSITY));
             }
         } ch;
 
@@ -1392,7 +1348,6 @@ namespace {
             // clang-format on
 #endif // DOCTEST_CONFIG_COLORS_WINDOWS
     }
-    DOCTEST_CLANG_SUPPRESS_WARNING_POP
 
     std::vector<const IExceptionTranslator*>& getExceptionTranslators() {
         static std::vector<const IExceptionTranslator*> data;
@@ -1406,8 +1361,6 @@ namespace {
         for(auto& curr : translators)
             if(curr->translate(res))
                 return res;
-        // clang-format off
-        DOCTEST_GCC_SUPPRESS_WARNING_WITH_PUSH("-Wcatch-value")
         try {
             throw;
         } catch(std::exception& ex) {
@@ -1419,8 +1372,6 @@ namespace {
         } catch(...) {
             return "unknown exception";
         }
-        DOCTEST_GCC_SUPPRESS_WARNING_POP
-// clang-format on
 #else  // DOCTEST_CONFIG_NO_EXCEPTIONS
         return "";
 #endif // DOCTEST_CONFIG_NO_EXCEPTIONS
@@ -1504,7 +1455,7 @@ namespace detail {
             getExceptionTranslators().push_back(et);
     }
 
-    DOCTEST_THREAD_LOCAL std::vector<IContextScope*> g_infoContexts; // for logging with INFO()
+    static DOCTEST_THREAD_LOCAL std::vector<IContextScope*> g_infoContexts; // for logging with INFO()
 
     ContextScopeBase::ContextScopeBase() {
         g_infoContexts.push_back(this);
@@ -1518,29 +1469,17 @@ namespace detail {
         g_infoContexts.push_back(this);
     }
 
-    DOCTEST_MSVC_SUPPRESS_WARNING_WITH_PUSH(4996) // std::uncaught_exception is deprecated in C++17
-    DOCTEST_GCC_SUPPRESS_WARNING_WITH_PUSH("-Wdeprecated-declarations")
-    DOCTEST_CLANG_SUPPRESS_WARNING_WITH_PUSH("-Wdeprecated-declarations")
-
     // destroy cannot be inlined into the destructor because that would mean calling stringify after
     // ContextScope has been destroyed (base class destructors run after derived class destructors).
     // Instead, ContextScope calls this method directly from its destructor.
     void ContextScopeBase::destroy() {
-#if defined(__cpp_lib_uncaught_exceptions) && __cpp_lib_uncaught_exceptions >= 201411L && (!defined(__MAC_OS_X_VERSION_MIN_REQUIRED) || __MAC_OS_X_VERSION_MIN_REQUIRED >= 101200)
-        if(std::uncaught_exceptions() > 0) {
-#else
-        if(std::uncaught_exception()) {
-#endif
+        if (std::uncaught_exceptions() > 0) {
             std::ostringstream s;
             this->stringify(&s);
             g_cs->stringifiedContexts.push_back(s.str().c_str());
         }
         g_infoContexts.pop_back();
     }
-
-    DOCTEST_CLANG_SUPPRESS_WARNING_POP
-    DOCTEST_GCC_SUPPRESS_WARNING_POP
-    DOCTEST_MSVC_SUPPRESS_WARNING_POP
 } // namespace detail
 namespace {
     using namespace detail;
@@ -1684,8 +1623,8 @@ namespace {
         static UINT         prev_error_mode_1;
         static int          prev_error_mode_2;
         static unsigned int prev_abort_behavior;
-        static int          prev_report_mode;
-        static _HFILE       prev_report_file;
+        [[maybe_unused]] static int prev_report_mode;
+        [[maybe_unused]] static _HFILE prev_report_file;
         static void (DOCTEST_CDECL *prev_sigabrt_handler)(int);
         static std::terminate_handler original_terminate_handler;
         static bool isSet;
@@ -1985,7 +1924,6 @@ namespace {
             ScopedElement( XmlWriter* writer );
 
             ScopedElement( ScopedElement&& other ) DOCTEST_NOEXCEPT;
-            ScopedElement& operator=( ScopedElement&& other ) DOCTEST_NOEXCEPT;
 
             ~ScopedElement();
 
@@ -2104,7 +2042,7 @@ namespace {
         // (see: https://www.w3.org/TR/xml/#syntax)
 
         for( std::size_t idx = 0; idx < m_str.size(); ++ idx ) {
-            uchar c = m_str[idx];
+            uchar c = static_cast<uchar>(m_str[idx]);
             switch (c) {
             case '<':   os << "&lt;"; break;
             case '&':   os << "&amp;"; break;
@@ -2164,7 +2102,7 @@ namespace {
                 bool valid = true;
                 uint32_t value = headerValue(c);
                 for (std::size_t n = 1; n < encBytes; ++n) {
-                    uchar nc = m_str[idx + n];
+                    uchar nc = static_cast<uchar>(m_str[idx + n]);
                     valid &= ((nc & 0xC0) == 0x80);
                     value = (value << 6) | (nc & 0x3F);
                 }
@@ -2206,16 +2144,6 @@ namespace {
     :   m_writer( other.m_writer ){
         other.m_writer = nullptr;
     }
-    XmlWriter::ScopedElement& XmlWriter::ScopedElement::operator=( ScopedElement&& other ) DOCTEST_NOEXCEPT {
-        if ( m_writer ) {
-            m_writer->endElement();
-        }
-        m_writer = other.m_writer;
-        other.m_writer = nullptr;
-        return *this;
-    }
-
-
     XmlWriter::ScopedElement::~ScopedElement() {
         if( m_writer )
             m_writer->endElement();
@@ -2363,7 +2291,9 @@ namespace {
             }
         }
 
-        unsigned line(unsigned l) const { return opt.no_line_numbers ? 0 : l; }
+        auto line(auto l) const {
+            return opt.no_line_numbers ? decltype(l){} : l;
+        }
 
         void test_case_start_impl(const TestCaseData& in) {
             bool open_ts_tag = false;
@@ -2724,7 +2654,9 @@ namespace {
                 : xml(*co.cout)
                 , opt(co) {}
 
-        unsigned line(unsigned l) const { return opt.no_line_numbers ? 0 : l; }
+        auto line(auto l) const {
+            return opt.no_line_numbers ? decltype(l){} : l;
+        }
 
         // =========================================================================================
         // WHAT FOLLOWS ARE OVERRIDES OF THE VIRTUAL METHODS OF THE REPORTER INTERFACE
@@ -2957,7 +2889,7 @@ namespace {
                 return;
 
             separator_to_stream();
-            file_line_to_stream(tc->m_file.c_str(), tc->m_line, "\n");
+            file_line_to_stream(tc->m_file.c_str(), checkedSize<int>(tc->m_line), "\n");
             if(tc->m_description)
                 s << Color::Yellow << "DESCRIPTION: " << Color::None << tc->m_description << "\n";
             if(tc->m_test_suite && tc->m_test_suite[0] != '\0')
@@ -3200,7 +3132,7 @@ namespace {
               << Color::None << " | " << (p.numTestCasesFailed > 0 ? Color::Red : Color::None)
               << std::setw(failwidth) << p.numTestCasesFailed << " failed" << Color::None << " |";
             if(opt.no_skipped_summary == false) {
-                const int numSkipped = p.numTestCases - p.numTestCasesPassingFilters;
+                const auto numSkipped = p.numTestCases - p.numTestCasesPassingFilters;
                 s << " " << (numSkipped == 0 ? Color::None : Color::Yellow) << numSkipped
                   << " skipped" << Color::None;
             }
@@ -3271,7 +3203,7 @@ namespace {
 
             logTestStart();
 
-            file_line_to_stream(tc->m_file.c_str(), tc->m_line, " ");
+            file_line_to_stream(tc->m_file.c_str(), checkedSize<int>(tc->m_line), " ");
             successOrFailColoredStringToStream(false, e.is_crash ? assertType::is_require :
                                                                    assertType::is_check);
             s << Color::Red << (e.is_crash ? "test case CRASHED: " : "test case THREW exception: ")
@@ -3393,8 +3325,7 @@ namespace {
                     if(value) {
                         // parsing the value of an option
                         temp += strlen(pattern);
-                        const unsigned len = strlen(temp);
-                        if(len) {
+                        if (*temp != '\0') {
                             *value = temp;
                             return true;
                         }
@@ -3486,11 +3417,16 @@ namespace {
             return false;
 
         if(type) {
-            // integer
-            // TODO: change this to use std::stoi or something else! currently it uses undefined behavior - assumes '0' on failed parse...
-            int theInt = std::atoi(parsedValue.c_str());
-            if (theInt != 0) {
-                res = theInt; //!OCLINT parameter reassignment
+            // Preserve atoi's whitespace, optional plus, numeric prefix and zero-as-unset semantics.
+            auto first = parsedValue.c_str();
+            auto const last = first + parsedValue.size();
+            while (first != last && std::isspace(static_cast<unsigned char>(*first)))
+                ++first;
+            if (first != last && *first == '+' && first + 1 != last && first[1] != '-')
+                ++first;
+            int value{};
+            if (std::from_chars(first, last, value).ec == std::errc{} && value != 0) {
+                res = value;
                 return true;
             }
         } else {
@@ -3571,10 +3507,11 @@ void Context::parseArgs(int argc, const char* const* argv, bool withDefaults) {
     else if(withDefaults)                                                                          \
     p->var = default
 
+// Negative option values historically wrap for unsigned fields (e.g. --last=-1).
 #define DOCTEST_PARSE_INT_OPTION(name, sname, var, default)                                        \
     if(parseIntOption(argc, argv, DOCTEST_CONFIG_OPTIONS_PREFIX name "=", option_int, intRes) ||   \
        parseIntOption(argc, argv, DOCTEST_CONFIG_OPTIONS_PREFIX sname "=", option_int, intRes))    \
-        p->var = intRes;                                                                           \
+        p->var = static_cast<decltype(p->var)>(intRes);                                             \
     else if(withDefaults)                                                                          \
     p->var = default
 
@@ -3798,7 +3735,7 @@ int Context::run() {
     std::vector<const TestCase*> testArray;
     for(auto& curr : getRegisteredTests())
         testArray.push_back(&curr);
-    p->numTestCases = testArray.size();
+    p->numTestCases = checkedSize<unsigned>(testArray.size());
 
     // sort the collected records
     if(!testArray.empty()) {
@@ -3812,14 +3749,9 @@ int Context::run() {
             std::srand(p->rand_seed);
 
             // random_shuffle implementation
-            const auto first = &testArray[0];
-            for(size_t i = testArray.size() - 1; i > 0; --i) {
-                int idxToSwap = std::rand() % (i + 1);
-
-                const auto temp = first[i];
-
-                first[i]         = first[idxToSwap];
-                first[idxToSwap] = temp;
+            for (auto i = testArray.size() - 1; i > 0; --i) {
+                auto const index = static_cast<std::size_t>(std::rand()) % (i + 1);
+                std::swap(testArray[i], testArray[index]);
             }
         } else if(p->order_by.compare("none", true) == 0) {
             // means no sorting - beneficial for death tests which call into the executable
@@ -3924,13 +3856,10 @@ int Context::run() {
 #ifndef DOCTEST_CONFIG_NO_EXCEPTIONS
                 try {
 #endif // DOCTEST_CONFIG_NO_EXCEPTIONS
-// MSVC 2015 diagnoses fatalConditionHandler as unused (because reset() is a static method)
-DOCTEST_MSVC_SUPPRESS_WARNING_WITH_PUSH(4101) // unreferenced local variable
                     FatalConditionHandler fatalConditionHandler; // Handle signals
                     // execute the test
                     tc.m_test();
                     fatalConditionHandler.reset();
-DOCTEST_MSVC_SUPPRESS_WARNING_POP
 #ifndef DOCTEST_CONFIG_NO_EXCEPTIONS
                 } catch(const TestFailureException&) {
                     p->failure_flags |= TestCaseFailureReason::AssertFailure;
@@ -3981,12 +3910,16 @@ DOCTEST_MSVC_SUPPRESS_WARNING_POP
 
 DOCTEST_DEFINE_INTERFACE(IReporter)
 
-int IReporter::get_num_active_contexts() { return detail::g_infoContexts.size(); }
+int IReporter::get_num_active_contexts() {
+    return checkedSize<int>(detail::g_infoContexts.size());
+}
 const IContextScope* const* IReporter::get_active_contexts() {
     return get_num_active_contexts() ? &detail::g_infoContexts[0] : nullptr;
 }
 
-int IReporter::get_num_stringified_contexts() { return detail::g_cs->stringifiedContexts.size(); }
+int IReporter::get_num_stringified_contexts() {
+    return checkedSize<int>(detail::g_cs->stringifiedContexts.size());
+}
 const String* IReporter::get_stringified_contexts() {
     return get_num_stringified_contexts() ? &detail::g_cs->stringifiedContexts[0] : nullptr;
 }
@@ -4003,12 +3936,6 @@ namespace detail {
 } // namespace doctest
 
 #endif // DOCTEST_CONFIG_DISABLE
-
-DOCTEST_CLANG_SUPPRESS_WARNING_POP
-DOCTEST_MSVC_SUPPRESS_WARNING_POP
-DOCTEST_GCC_SUPPRESS_WARNING_POP
-
-DOCTEST_SUPPRESS_COMMON_WARNINGS_POP
 
 #endif // DOCTEST_LIBRARY_IMPLEMENTATION
 
