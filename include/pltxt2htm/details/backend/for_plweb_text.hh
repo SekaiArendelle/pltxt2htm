@@ -944,13 +944,13 @@ entry:
             }
             case ::pltxt2htm::NodeKind::url: {
                 auto const& active_node = node.as_url();
-                auto const& url_str = active_node.as_string();
-                ::pltxt2htm::container::U8String escaped;
-                ::pltxt2htm::details::append_html_escaped_attribute_value(escaped, url_str);
                 result.append(u8"<a href=\"");
-                result.append(escaped);
+                auto const begin = result.size();
+                ::pltxt2htm::details::append_html_escaped_attribute_value(result, active_node.as_string());
+                auto const length = result.size() - begin;
                 result.append(u8"\">");
-                result.append(escaped);
+                // Keep offsets across possible reallocations. BasicString supports self-append.
+                result.append(result.data() + begin, length);
                 result.append(u8"</a>");
                 continue;
             }
