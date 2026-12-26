@@ -6,6 +6,7 @@
 
 #include <doctest/doctest.h>
 #include <pltxt2htm/numeric/bit.hh>
+#include <pltxt2htm/numeric/ubitint.hh>
 
 #include "details/integer_test_support.hh"
 
@@ -203,7 +204,8 @@ TEST_SUITE("numeric_integers") {
 #endif
     }
 
-    TEST_CASE_TEMPLATE("shift-integral-promotion", T, ::pltxt2htm::numeric::UInt128, ::pltxt2htm::numeric::UInt192) {
+    TEST_CASE_TEMPLATE("shift-integral-promotion", T, ::pltxt2htm::numeric::UInt128, ::pltxt2htm::numeric::UInt192,
+                       ::pltxt2htm::numeric::UBitInt<192>) {
         static_assert(::std::same_as<decltype(static_cast<unsigned char>(1) << T{8}), int>);
         static_assert(::std::same_as<decltype(static_cast<unsigned char>(128) >> T{8}), int>);
         static_assert((static_cast<unsigned char>(1) << T{8}) == 256);
