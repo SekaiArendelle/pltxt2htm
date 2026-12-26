@@ -12,6 +12,7 @@
 #include "../../container/non_zero.hh"
 #include "../../container/optional.hh"
 #include "../../container/string_view.hh"
+#include "../ascii.hh"
 #include "../literal_string_match.hh"
 #include "../../format/format.hh"
 #include "../../ast/ast.hh"
@@ -3878,39 +3879,37 @@ struct TryParseMdUrlResult {
 
 /**
  * @brief Parse a Markdown URL ending at the first closing parenthesis.
- * @details Retry with percent encoding for destinations containing spaces or other
- *          disallowed bytes. The consumed size excludes ')' and counts original bytes.
+ * @details Encode only bytes rejected by the Unicode path parser before validation.
+ *          The consumed size excludes ')' and counts original bytes.
  */
 [[nodiscard]]
 constexpr auto try_parse_md_url(::pltxt2htm::container::U8StringView pltext) noexcept
     -> ::pltxt2htm::container::Optional<TryParseMdUrlResult> {
     ::std::size_t raw_size{};
     auto const pltext_size = pltext.size();
-    while (raw_size < pltext_size && pltext[raw_size] != u8')') {
-        ++raw_size;
+    ::pltxt2htm::container::U8String encoded{};
+    ::std::size_t run_start{};
+    for (; raw_size < pltext_size; ++raw_size) {
+        auto const chr = pltext[raw_size];
+        if (chr == u8')') {
+            break;
+        }
+        if (::pltxt2htm::details::is_url_path_unicode_char(chr) == false) {
+            encoded.append(pltext.data() + run_start, raw_size - run_start);
+            ::pltxt2htm::details::append_percent_encoded_url_byte(encoded, chr);
+            run_start = raw_size + 1;
+        }
     }
     if (raw_size == pltext_size) {
         return ::pltxt2htm::container::nullopt;
     }
 
-    auto const raw_url = pltext.subview(0, raw_size);
-    auto parsed = ::pltxt2htm::Url::try_init(raw_url);
-    if (parsed.has_value()) {
-        return TryParseMdUrlResult{.consumed_size = raw_size, .url = ::std::move(parsed.value())};
+    auto destination = pltext.subview(0, raw_size);
+    if (run_start != 0) {
+        encoded.append(pltext.data() + run_start, raw_size - run_start);
+        destination = ::pltxt2htm::container::U8StringView{encoded};
     }
-
-    ::pltxt2htm::container::U8String encoded{};
-    encoded.reserve(raw_size);
-    for (::std::size_t index{}; index < raw_size; ++index) {
-        auto const chr = raw_url[index];
-        if (chr >= u8'!' && chr <= u8'~' && chr != u8'<' && chr != u8'>' && chr != u8'"') {
-            encoded.push_back(chr);
-        }
-        else {
-            ::pltxt2htm::details::append_percent_encoded_url_byte(encoded, chr);
-        }
-    }
-    parsed = ::pltxt2htm::Url::try_init(::pltxt2htm::container::U8StringView{encoded});
+    auto parsed = ::pltxt2htm::Url::try_init(destination);
     if (parsed.has_value() == false) {
         return ::pltxt2htm::container::nullopt;
     }

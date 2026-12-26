@@ -46,6 +46,20 @@ TEST_SUITE("url") {
         CHECK_FALSE(::pltxt2htm::details::try_parse_md_url(u8"example.com/a").has_value());
     }
 
+    TEST_CASE("markdown-destination-encodes-only-disallowed-bytes") {
+        auto const parsed = ::pltxt2htm::details::try_parse_md_url(u8"example.com/\u4E2D<\"\t>%20)tail");
+        REQUIRE(parsed.has_value());
+        CHECK(::pltxt2htm::container::U8StringView{parsed.value().url.as_string()} ==
+              u8"example.com/%E4%B8%AD%3C%22%09%3E%20");
+        auto const trailing = ::pltxt2htm::details::try_parse_md_url(u8"example.com/a )tail");
+        REQUIRE(trailing.has_value());
+        CHECK(trailing.value().consumed_size == ::pltxt2htm::container::U8StringView{u8"example.com/a "}.size());
+        CHECK(::pltxt2htm::container::U8StringView{trailing.value().url.as_string()} == u8"example.com/a%20");
+        CHECK_FALSE(::pltxt2htm::details::try_parse_md_url(u8"example.com/a b").has_value());
+        CHECK_FALSE(::pltxt2htm::details::try_parse_md_url(u8"https://example.invalid/a)").has_value());
+        CHECK_FALSE(::pltxt2htm::details::try_parse_md_url(u8"https://example.com:65536/a b)").has_value());
+    }
+
     TEST_CASE("markdown-destination-decodes-references-once") {
         auto const parsed = ::pltxt2htm::details::try_parse_md_url(u8"example.com/\u4E2D&amp;amp;)tail");
         REQUIRE(parsed.has_value());
