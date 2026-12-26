@@ -5,6 +5,22 @@
 #include <doctest_config.hh>
 
 TEST_SUITE("plain_text") {
+    TEST_CASE("from-utf8-normalizes-the-whole-view") {
+        using ::pltxt2htm::PlainText;
+        using ::pltxt2htm::container::U8String;
+
+        CHECK(PlainText::from_utf8(u8"") == PlainText{});
+        auto const text = PlainText::from_utf8(u8"\u4E2D \u00A0\t\n\r\x7F&amp;\\]");
+        CHECK(text.as_string() == U8String{u8"\u4E2D\u00A0\u00A0\t\n\uFFFD\uFFFD&amp;\\]"});
+    }
+
+    TEST_CASE("from-utf8-recovers-after-invalid-sequences") {
+        constexpr char8_t input[]{0xE2, 0x82, u8'x', 0, 0xFF, u8'y', 0xE2, 0x82};
+        auto const view = ::pltxt2htm::container::U8StringView{input, sizeof(input)};
+        auto const text = ::pltxt2htm::PlainText::from_utf8(view);
+        CHECK(text.as_string() == ::pltxt2htm::container::U8String{u8"\uFFFDx\uFFFD\uFFFDy\uFFFD"});
+    }
+
     // PlainText preserves valid UTF-8 for every code point.
     TEST_CASE("plain-text-preserves-valid-utf8") {
         ::pltxt2htm::PlainText text{};
