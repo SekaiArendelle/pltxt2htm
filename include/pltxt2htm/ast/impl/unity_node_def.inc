@@ -1,5 +1,7 @@
 #pragma once
 
+#include "../../details/macros/push_contracts.hh"
+
 constexpr ::pltxt2htm::UnityColor::UnityColor(::pltxt2htm::Ast&& subast_, ::pltxt2htm::Color color_) noexcept
     : subast(::std::move(subast_)),
       color(color_) {
@@ -103,3 +105,5 @@ constexpr auto ::pltxt2htm::UnityB::operator=(this UnityB & self, ::pltxt2htm::U
     -> ::pltxt2htm::UnityB& = default;
 constexpr auto ::pltxt2htm::UnityB::operator==(this UnityB const&, ::pltxt2htm::UnityB const&) noexcept
     -> bool = default;
+
+#include "../../details/macros/pop_contracts.hh"

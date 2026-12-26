@@ -1,5 +1,7 @@
 #pragma once
 
+#include "../../details/macros/push_contracts.hh"
+
 // Downstream-only definitions; they copy PlTxtNode values, which internal
 // builds disable (see ast_decl.hh).
 #if !defined(PLTXT2HTM_INTERNAL_USE)
@@ -271,3 +273,5 @@ constexpr void ::pltxt2htm::Ast::append_text(this ::pltxt2htm::Ast& self,
         current += node_size;
     }
 }
+
+#include "../../details/macros/pop_contracts.hh"
