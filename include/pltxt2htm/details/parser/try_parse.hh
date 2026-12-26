@@ -4026,14 +4026,6 @@ constexpr auto try_parse_md_image(::pltxt2htm::container::U8StringView pltext) n
         if (chr == u8'\n') {
             return ::pltxt2htm::container::nullopt;
         }
-        if (auto const opt_space_size = ::pltxt2htm::details::try_parse_space(pltext.subview(current_index));
-            opt_space_size.has_value()) {
-            auto const space_size = opt_space_size.value().get();
-            // The space token is stored in the canonical no-break form by `PlainText`.
-            alt.append_code_point(char32_t{0x20});
-            current_index += space_size;
-            continue;
-        }
         if (auto opt_escape = ::pltxt2htm::details::try_parse_md_escape(pltext.subview(current_index));
             opt_escape.has_value()) {
             auto const& escape_result = opt_escape.value();
@@ -4041,9 +4033,7 @@ constexpr auto try_parse_md_image(::pltxt2htm::container::U8StringView pltext) n
             current_index += escape_result.advance_count;
             continue;
         }
-        auto const advance_count = alt.append_first_utf8_code_point(pltext.subview(current_index));
-        current_index += advance_count;
-        continue;
+        current_index += alt.append_first_utf8_code_point(pltext.subview(current_index));
     }
 
     if (current_index >= pltext_size || pltext[current_index] != u8']') {
