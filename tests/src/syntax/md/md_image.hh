@@ -23,6 +23,14 @@ TEST_SUITE("md_image") {
         CHECK(plunity_richtext == plunity_richtext_answer);
     }
 
+    TEST_CASE("mixed-alt-spaces") {
+        auto const& source = u8"![a \u00A0b](https://example.com/image.png)";
+        CHECK(::pltxt2htm_test::pltxt2fixedadv_htmld(source) ==
+              u8"<img src=\"https://example.com/image.png\" alt=\"a&nbsp;&nbsp;b\">");
+        CHECK(::pltxt2htm_test::pltxt2plunity_introduction(source) ==
+              u8"![a\u00A0\u00A0b](https://example.com/image.png)");
+    }
+
     TEST_CASE("roundtrip-alt-space") {
         auto const first_pass = ::pltxt2htm_test::pltxt2roundtrip_htmld(u8"![ alt](https://example.com/image.png)");
         auto const& expected = u8"<img src=\"https://example.com/image.png\" alt=\"&nbsp;alt\">";
