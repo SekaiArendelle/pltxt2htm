@@ -159,11 +159,11 @@ constexpr auto html_find_next_block_after_line_break(
         // Check for an HTML <div style="margin-left:...;margin-right:..."> at a block position.
         if (auto opt_div_tag = ::pltxt2htm::details::try_parse_html_div_tag(pltext.subview(current_index));
             opt_div_tag.has_value()) {
-            auto&& [tag_len, left, right] = opt_div_tag.value();
+            auto&& [tag_len, margins] = opt_div_tag.value();
             ::std::size_t const consumed{tag_len};
             call_stack.push_frame(::pltxt2htm::details::ParserFrame(
                 ::pltxt2htm::details::FrontendContextVariant{::pltxt2htm::details::ParserFrameContextWithMarginsInfo{
-                                                                 pltext.subview(current_index + consumed), left, right},
+                                                                 pltext.subview(current_index + consumed), margins},
                                                              ::pltxt2htm::NodeKind::html_div},
                 ::pltxt2htm::Ast{}));
             return ::pltxt2htm::details::HtmlFindNextBlockAfterLineBreakResult{
@@ -668,8 +668,7 @@ entry:
                                 ::pltxt2htm::details::try_parse_bare_tag<u8"div">(pltext.subview(current_index + 2));
                             opt_tag_len.has_value()) {
                             ::std::size_t const staged_index{current_index};
-                            ::pltxt2htm::HtmlDiv staged_node(::std::move(result), active_frame_data.left,
-                                                             active_frame_data.right);
+                            ::pltxt2htm::HtmlDiv staged_node(::std::move(result), active_frame_data.margins);
                             call_stack.discard_current_frame();
                             auto& parent_frame = call_stack.current_frame();
                             parent_frame.subast.push_back(
@@ -1181,7 +1180,7 @@ entry:
             case ::pltxt2htm::NodeKind::html_div: {
                 auto&& active_frame_data = frame.as_margins_info();
                 parent_ast.push_back(::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::HtmlDiv>(
-                    ::std::move(subast), active_frame_data.left, active_frame_data.right));
+                    ::std::move(subast), active_frame_data.margins));
                 PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::html_a: {

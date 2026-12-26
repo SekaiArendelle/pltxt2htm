@@ -20,6 +20,7 @@
 #include "../../ast/color.hh"
 #include "../../ast/font_size.hh"
 #include "../../ast/value_unit.hh"
+#include "../../ast/margin.hh"
 #include "../../ast/vertical_align_value.hh"
 #include "../macros/push_contracts.hh"
 
@@ -140,8 +141,7 @@ public:
 class ParserFrameContextWithMarginsInfo {
 public:
     ::pltxt2htm::container::U8StringView pltext;
-    ::pltxt2htm::container::Optional<::pltxt2htm::ValueWithUnit<::std::size_t>> left;
-    ::pltxt2htm::container::Optional<::pltxt2htm::ValueWithUnit<::std::size_t>> right;
+    ::pltxt2htm::Margin margins;
 };
 
 /**

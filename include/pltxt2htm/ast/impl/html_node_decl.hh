@@ -18,6 +18,7 @@
 #include "url_node_decl.hh"
 #include "../color.hh"
 #include "../value_unit.hh"
+#include "../margin.hh"
 #include "../font_size.hh"
 #include "../vertical_align_value.hh"
 #include "../node_kind.hh"
@@ -901,67 +902,17 @@ public:
  *          attribute or CSS declaration is rejected by the parser to prevent XSS.
  */
 class HtmlDiv {
-    struct MarginStorage {
-        ::std::size_t left_value{};
-        ::std::size_t right_value{};
-        ::pltxt2htm::Unit left_unit : 2 {::pltxt2htm::Unit::px};
-        ::pltxt2htm::Unit right_unit : 2 {::pltxt2htm::Unit::px};
-        bool has_left : 1 {};
-        bool has_right : 1 {};
-
-        constexpr MarginStorage(
-            ::pltxt2htm::container::Optional<::pltxt2htm::ValueWithUnit<::std::size_t>> const& left,
-            ::pltxt2htm::container::Optional<::pltxt2htm::ValueWithUnit<::std::size_t>> const& right) noexcept {
-            if (left.has_value()) {
-                auto const& value = left.value();
-                left_value = value.value;
-                left_unit = value.unit;
-                has_left = true;
-            }
-            if (right.has_value()) {
-                auto const& value = right.value();
-                right_value = value.value;
-                right_unit = value.unit;
-                has_right = true;
-            }
-        }
-
-        [[nodiscard]]
-        constexpr auto operator==(this MarginStorage const& self, MarginStorage const& other) noexcept -> bool {
-            bool const left_equal{
-                self.has_left == other.has_left &&
-                (self.has_left == false || (self.left_value == other.left_value && self.left_unit == other.left_unit))};
-            return left_equal && self.has_right == other.has_right &&
-                   (self.has_right == false ||
-                    (self.right_value == other.right_value && self.right_unit == other.right_unit));
-        }
-
-        [[nodiscard]]
-        constexpr auto get_left(this MarginStorage const& self) noexcept
-            -> ::pltxt2htm::container::Optional<::pltxt2htm::ValueWithUnit<::std::size_t>> {
-            if (self.has_left == false) {
-                return ::pltxt2htm::container::nullopt;
-            }
-            return ::pltxt2htm::ValueWithUnit<::std::size_t>{.value = self.left_value, .unit = self.left_unit};
-        }
-
-        [[nodiscard]]
-        constexpr auto get_right(this MarginStorage const& self) noexcept
-            -> ::pltxt2htm::container::Optional<::pltxt2htm::ValueWithUnit<::std::size_t>> {
-            if (self.has_right == false) {
-                return ::pltxt2htm::container::nullopt;
-            }
-            return ::pltxt2htm::ValueWithUnit<::std::size_t>{.value = self.right_value, .unit = self.right_unit};
-        }
-    };
-
     ::pltxt2htm::Ast subast;
-    MarginStorage margins;
+    ::pltxt2htm::Margin margins;
 
 public:
-    constexpr HtmlDiv(::pltxt2htm::Ast&& subast_,
-                      ::pltxt2htm::container::Optional<::pltxt2htm::ValueWithUnit<::std::size_t>> left_,
-                      ::pltxt2htm::container::Optional<::pltxt2htm::ValueWithUnit<::std::size_t>> right_) noexcept;
+    constexpr HtmlDiv(::pltxt2htm::Ast&& subast_, ::pltxt2htm::Margin margins_) noexcept;
+
+    constexpr HtmlDiv(::pltxt2htm::Ast&& subast_, ::pltxt2htm::details::LegacyMarginSide left,
+                      ::pltxt2htm::details::LegacyMarginSide right) noexcept
+        : HtmlDiv(::std::move(subast_), ::pltxt2htm::Margin{::pltxt2htm::details::from_legacy_margin_side(left),
+                                                            ::pltxt2htm::details::from_legacy_margin_side(right)}) {
+    }
 #if defined(PLTXT2HTM_INTERNAL_USE)
     constexpr HtmlDiv(::pltxt2htm::HtmlDiv const&) noexcept = delete;
 #else
@@ -986,15 +937,18 @@ public:
     }
 
     [[nodiscard]]
-    constexpr auto get_left(this auto const& self) noexcept
-        -> ::pltxt2htm::container::Optional<::pltxt2htm::ValueWithUnit<::std::size_t>> {
-        return self.margins.get_left();
+    constexpr auto get_margin(this HtmlDiv const& self) noexcept -> ::pltxt2htm::Margin {
+        return self.margins;
     }
 
     [[nodiscard]]
-    constexpr auto get_right(this auto const& self) noexcept
-        -> ::pltxt2htm::container::Optional<::pltxt2htm::ValueWithUnit<::std::size_t>> {
-        return self.margins.get_right();
+    constexpr auto get_left(this HtmlDiv const& self) noexcept -> ::pltxt2htm::details::LegacyMarginSide {
+        return ::pltxt2htm::details::to_legacy_margin_side(self.margins.get_left());
+    }
+
+    [[nodiscard]]
+    constexpr auto get_right(this HtmlDiv const& self) noexcept -> ::pltxt2htm::details::LegacyMarginSide {
+        return ::pltxt2htm::details::to_legacy_margin_side(self.margins.get_right());
     }
 };
 

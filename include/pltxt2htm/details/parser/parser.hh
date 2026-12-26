@@ -209,12 +209,12 @@ constexpr auto find_next_block_after_line_break(::pltxt2htm::container::U8String
         // Check for Unity TMP <margin...> tag (attribute form or legacy single-value form) at line start
         if (auto opt_margin_tag = ::pltxt2htm::details::try_parse_margin_tag(pltext.subview(current_index));
             opt_margin_tag.has_value()) {
-            auto const [tag_len, left, right] = opt_margin_tag.value();
+            auto const [tag_len, margins] = opt_margin_tag.value();
             current_index += tag_len;
             call_stack.push_frame(ParserFrame(
-                FrontendContextVariant{ParserFrameContextWithMarginsInfo{
-                                           .pltext = pltext.subview(current_index), .left = left, .right = right},
-                                       ::pltxt2htm::NodeKind::unity_margin},
+                FrontendContextVariant{
+                    ParserFrameContextWithMarginsInfo{.pltext = pltext.subview(current_index), .margins = margins},
+                    ::pltxt2htm::NodeKind::unity_margin},
                 ::pltxt2htm::Ast{}));
             return FindNextBlockAfterLineBreakResult{.advance_count = current_index,
                                                      .new_frame_been_pushed_into_call_stack = true};
@@ -222,12 +222,12 @@ constexpr auto find_next_block_after_line_break(::pltxt2htm::container::U8String
         // Check for HTML <div style="margin-left:...;margin-right:..."> tag at line start
         if (auto opt_div_tag = ::pltxt2htm::details::try_parse_html_div_tag(pltext.subview(current_index));
             opt_div_tag.has_value()) {
-            auto const [tag_len, left, right] = opt_div_tag.value();
+            auto const [tag_len, margins] = opt_div_tag.value();
             current_index += tag_len;
             call_stack.push_frame(ParserFrame(
-                FrontendContextVariant{ParserFrameContextWithMarginsInfo{
-                                           .pltext = pltext.subview(current_index), .left = left, .right = right},
-                                       ::pltxt2htm::NodeKind::html_div},
+                FrontendContextVariant{
+                    ParserFrameContextWithMarginsInfo{.pltext = pltext.subview(current_index), .margins = margins},
+                    ::pltxt2htm::NodeKind::html_div},
                 ::pltxt2htm::Ast{}));
             return FindNextBlockAfterLineBreakResult{.advance_count = current_index,
                                                      .new_frame_been_pushed_into_call_stack = true};
@@ -1656,8 +1656,7 @@ entry:
                                 ::pltxt2htm::details::try_parse_bare_tag<u8"margin">(pltext.subview(current_index + 2));
                             opt_tag_len.has_value()) {
                             ::std::size_t const staged_index{current_index};
-                            ::pltxt2htm::UnityMargin staged_node(::std::move(result), active_frame_data.left,
-                                                                 active_frame_data.right);
+                            ::pltxt2htm::UnityMargin staged_node(::std::move(result), active_frame_data.margins);
                             call_stack.discard_current_frame();
                             if (call_stack.empty()) {
                                 return ParsePlTxtResult{.subast = ::std::move(staged_node.get_subast()),
@@ -1681,8 +1680,7 @@ entry:
                                 ::pltxt2htm::details::try_parse_bare_tag<u8"div">(pltext.subview(current_index + 2));
                             opt_tag_len.has_value()) {
                             ::std::size_t const staged_index{current_index};
-                            ::pltxt2htm::HtmlDiv staged_node(::std::move(result), active_frame_data.left,
-                                                             active_frame_data.right);
+                            ::pltxt2htm::HtmlDiv staged_node(::std::move(result), active_frame_data.margins);
                             call_stack.discard_current_frame();
                             if (call_stack.empty()) {
                                 return ParsePlTxtResult{.subast = ::std::move(staged_node.get_subast()),
@@ -2367,14 +2365,14 @@ entry:
             case ::pltxt2htm::NodeKind::unity_margin: {
                 auto&& active_frame_data = frame.as_margins_info();
                 parent_ast.push_back(::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::UnityMargin>(
-                    ::std::move(subast), active_frame_data.left, active_frame_data.right));
+                    ::std::move(subast), active_frame_data.margins));
                 parent_index += staged_index;
                 PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::html_div: {
                 auto&& active_frame_data = frame.as_margins_info();
                 parent_ast.push_back(::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::HtmlDiv>(
-                    ::std::move(subast), active_frame_data.left, active_frame_data.right));
+                    ::std::move(subast), active_frame_data.margins));
                 parent_index += staged_index;
                 PLTXT2HTM_CONTINUE_LABEL(entry);
             }
