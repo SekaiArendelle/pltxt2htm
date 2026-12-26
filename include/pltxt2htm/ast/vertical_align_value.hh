@@ -3,7 +3,7 @@
  * @brief Vertical-align value type definitions for pltxt2htm
  * @details Defines the vertical-align value used by &lt;span style="vertical-align:..."&gt;
  *          so the keyword (e.g. super/sub) or numeric length and its unit never
- *          travel independently. Percent/px lengths reuse ::pltxt2htm::ValueWithUnit
+ *          travel independently. px, percent, and em lengths reuse ::pltxt2htm::ValueWithUnit
  *          with a signed value type (::std::ptrdiff_t) so negatives are representable.
  */
 
@@ -37,7 +37,7 @@ enum class VerticalAlignKeyword : unsigned {
  */
 enum class VerticalAlignKind : unsigned {
     keyword = 0, ///< One of the CSS keywords (see ::pltxt2htm::VerticalAlignKeyword).
-    length, ///< A px/percent length (stored in `length`).
+    length, ///< A px, percent, or em length (stored in `length`).
 };
 
 /**
