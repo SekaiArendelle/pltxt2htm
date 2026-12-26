@@ -86,19 +86,19 @@ class UBitInt {
     ::pltxt2htm::container::Array<limb_type, limb_count> limbs{};
 
     template<typename T>
-    static constexpr bool operand_v = details::integer<T> || ::std::same_as<T, UBitInt>;
+    static constexpr bool operand_v = details::integer<T> || ::std::same_as<T, UBitInt<N>>;
 
     template<typename T>
     static constexpr bool any_operand_v = details::integer<T> || is_ubitint<T>;
 
     template<typename L, typename R>
     static constexpr bool mixed_operand_v =
-        operand_v<L> && operand_v<R> && (::std::same_as<L, UBitInt> != ::std::same_as<R, UBitInt>);
+        operand_v<L> && operand_v<R> && (::std::same_as<L, UBitInt<N>> != ::std::same_as<R, UBitInt<N>>);
 
     template<typename T>
     [[nodiscard]]
     static consteval auto operand_width() -> ::std::size_t {
-        if constexpr (::std::same_as<T, UBitInt>) {
+        if constexpr (::std::same_as<T, UBitInt<N>>) {
             return N;
         }
         else {
@@ -128,7 +128,7 @@ class UBitInt {
 
     constexpr void normalize(this UBitInt& self) noexcept {
         if constexpr (unused_bits != 0) {
-            self.limbs[limb_count - 1] &= UBitInt::top_mask();
+            self.limbs[limb_count - 1] &= UBitInt<N>::top_mask();
         }
     }
 
@@ -229,7 +229,7 @@ class UBitInt {
 public:
     constexpr UBitInt() noexcept = default;
 
-    constexpr UBitInt(UBitInt const&) noexcept = default;
+    constexpr UBitInt(UBitInt<N> const&) noexcept = default;
 
     /// Constructs a value from another width, truncating modulo 2^N when narrowing.
     /// @details Widening is implicit; narrowing is explicit.
@@ -248,13 +248,13 @@ public:
 
     constexpr ~UBitInt() noexcept = default;
 
-    constexpr auto operator=(UBitInt const&) & noexcept -> UBitInt& = default;
+    constexpr auto operator=(UBitInt<N> const&) & noexcept -> UBitInt<N>& = default;
 
     /// Constructs a value from an unsigned integer, truncating modulo 2^N.
     /// @details Implicit only when the source width fits in N bits or the source is `bool`;
     ///          wider sources are explicit.
     template<details::unsigned_integer T>
-    constexpr explicit(!UBitInt::lossless_construction_v<T>) UBitInt(T const value) noexcept {
+    constexpr explicit(!UBitInt<N>::lossless_construction_v<T>) UBitInt(T const value) noexcept {
         this->assign_integer(value);
     }
 
@@ -266,8 +266,8 @@ public:
     }
 
     template<details::integer T>
-    constexpr auto operator=(this UBitInt& self, T const& value) noexcept -> UBitInt& {
-        self = UBitInt{value};
+    constexpr auto operator=(this UBitInt& self, T const& value) noexcept -> UBitInt<N>& {
+        self = UBitInt<N>{value};
         return self;
     }
 
@@ -276,7 +276,7 @@ public:
     ///          `bool` is always explicit and reports whether the value is non-zero.
     template<details::integer T>
     [[nodiscard]]
-    constexpr explicit(!UBitInt::lossless_conversion_v<T>) operator T(this UBitInt const& self) noexcept {
+    constexpr explicit(!UBitInt<N>::lossless_conversion_v<T>) operator T(this UBitInt const& self) noexcept {
         if constexpr (::std::same_as<T, bool>) {
             for (::std::size_t i{}; i < limb_count; ++i) {
                 if (self.limbs[i] != 0) {
@@ -316,7 +316,7 @@ public:
     }
 
     [[nodiscard]]
-    constexpr auto operator==(this UBitInt const& self, UBitInt const& other) noexcept -> bool {
+    constexpr auto operator==(this UBitInt const& self, UBitInt<N> const& other) noexcept -> bool {
         for (::std::size_t i{}; i < limb_count; ++i) {
             if (self.limbs[i] != other.limbs[i]) {
                 return false;
@@ -326,7 +326,7 @@ public:
     }
 
     [[nodiscard]]
-    constexpr auto operator<=>(this UBitInt const& self, UBitInt const& other) noexcept -> ::std::strong_ordering {
+    constexpr auto operator<=>(this UBitInt const& self, UBitInt<N> const& other) noexcept -> ::std::strong_ordering {
         for (::std::size_t i = limb_count; i-- > 0;) {
             if (self.limbs[i] != other.limbs[i]) {
                 return self.limbs[i] <=> other.limbs[i];
@@ -360,100 +360,100 @@ public:
     }
 
     template<typename T>
-    constexpr auto operator+=(this UBitInt& self, T const& other) noexcept -> UBitInt&
-        requires (UBitInt::any_operand_v<T>)
+    constexpr auto operator+=(this UBitInt& self, T const& other) noexcept -> UBitInt<N>&
+        requires (UBitInt<N>::any_operand_v<T>)
     {
-        self = static_cast<UBitInt>(self + other);
+        self = static_cast<UBitInt<N>>(self + other);
         return self;
     }
 
     template<typename T>
-    constexpr auto operator-=(this UBitInt& self, T const& other) noexcept -> UBitInt&
-        requires (UBitInt::any_operand_v<T>)
+    constexpr auto operator-=(this UBitInt& self, T const& other) noexcept -> UBitInt<N>&
+        requires (UBitInt<N>::any_operand_v<T>)
     {
-        self = static_cast<UBitInt>(self - other);
+        self = static_cast<UBitInt<N>>(self - other);
         return self;
     }
 
     template<typename T>
-    constexpr auto operator*=(this UBitInt& self, T const& other) noexcept -> UBitInt&
-        requires (UBitInt::any_operand_v<T>)
+    constexpr auto operator*=(this UBitInt& self, T const& other) noexcept -> UBitInt<N>&
+        requires (UBitInt<N>::any_operand_v<T>)
     {
-        self = static_cast<UBitInt>(self * other);
+        self = static_cast<UBitInt<N>>(self * other);
         return self;
     }
 
     template<typename T>
-    constexpr auto operator/=(this UBitInt& self, T const& other) noexcept -> UBitInt&
-        requires (UBitInt::any_operand_v<T>)
+    constexpr auto operator/=(this UBitInt& self, T const& other) noexcept -> UBitInt<N>&
+        requires (UBitInt<N>::any_operand_v<T>)
     {
-        self = static_cast<UBitInt>(self / other);
+        self = static_cast<UBitInt<N>>(self / other);
         return self;
     }
 
     template<typename T>
-    constexpr auto operator%=(this UBitInt& self, T const& other) noexcept -> UBitInt&
-        requires (UBitInt::any_operand_v<T>)
+    constexpr auto operator%=(this UBitInt& self, T const& other) noexcept -> UBitInt<N>&
+        requires (UBitInt<N>::any_operand_v<T>)
     {
-        self = static_cast<UBitInt>(self % other);
+        self = static_cast<UBitInt<N>>(self % other);
         return self;
     }
 
     template<typename T>
-    constexpr auto operator&=(this UBitInt& self, T const& other) noexcept -> UBitInt&
-        requires (UBitInt::any_operand_v<T>)
+    constexpr auto operator&=(this UBitInt& self, T const& other) noexcept -> UBitInt<N>&
+        requires (UBitInt<N>::any_operand_v<T>)
     {
-        self = static_cast<UBitInt>(self & other);
+        self = static_cast<UBitInt<N>>(self & other);
         return self;
     }
 
     template<typename T>
-    constexpr auto operator|=(this UBitInt& self, T const& other) noexcept -> UBitInt&
-        requires (UBitInt::any_operand_v<T>)
+    constexpr auto operator|=(this UBitInt& self, T const& other) noexcept -> UBitInt<N>&
+        requires (UBitInt<N>::any_operand_v<T>)
     {
-        self = static_cast<UBitInt>(self | other);
+        self = static_cast<UBitInt<N>>(self | other);
         return self;
     }
 
     template<typename T>
-    constexpr auto operator^=(this UBitInt& self, T const& other) noexcept -> UBitInt&
-        requires (UBitInt::any_operand_v<T>)
+    constexpr auto operator^=(this UBitInt& self, T const& other) noexcept -> UBitInt<N>&
+        requires (UBitInt<N>::any_operand_v<T>)
     {
-        self = static_cast<UBitInt>(self ^ other);
+        self = static_cast<UBitInt<N>>(self ^ other);
         return self;
     }
 
     template<typename T>
-    constexpr auto operator<<=(this UBitInt& self, T const& count) noexcept -> UBitInt&
-        requires (UBitInt::any_operand_v<T>)
+    constexpr auto operator<<=(this UBitInt& self, T const& count) noexcept -> UBitInt<N>&
+        requires (UBitInt<N>::any_operand_v<T>)
     {
         self = self << count;
         return self;
     }
 
     template<typename T>
-    constexpr auto operator>>=(this UBitInt& self, T const& count) noexcept -> UBitInt&
-        requires (UBitInt::any_operand_v<T>)
+    constexpr auto operator>>=(this UBitInt& self, T const& count) noexcept -> UBitInt<N>&
+        requires (UBitInt<N>::any_operand_v<T>)
     {
         self = self >> count;
         return self;
     }
 
-    constexpr auto operator++(this UBitInt& self) noexcept -> UBitInt& {
+    constexpr auto operator++(this UBitInt& self) noexcept -> UBitInt<N>& {
         return self += 1u;
     }
 
-    constexpr auto operator++(this UBitInt& self, int) noexcept -> UBitInt {
+    constexpr auto operator++(this UBitInt& self, int) noexcept -> UBitInt<N> {
         auto const previous = self;
         ++self;
         return previous;
     }
 
-    constexpr auto operator--(this UBitInt& self) noexcept -> UBitInt& {
+    constexpr auto operator--(this UBitInt& self) noexcept -> UBitInt<N>& {
         return self -= 1u;
     }
 
-    constexpr auto operator--(this UBitInt& self, int) noexcept -> UBitInt {
+    constexpr auto operator--(this UBitInt& self, int) noexcept -> UBitInt<N> {
         auto const previous = self;
         --self;
         return previous;
@@ -461,18 +461,18 @@ public:
 
 private:
     [[nodiscard]]
-    friend constexpr auto operator+(UBitInt const& self) noexcept -> UBitInt {
+    friend constexpr auto operator+(UBitInt<N> const& self) noexcept -> UBitInt<N> {
         return self;
     }
 
     [[nodiscard]]
-    friend constexpr auto operator-(UBitInt const& self) noexcept -> UBitInt {
-        return UBitInt{} - self;
+    friend constexpr auto operator-(UBitInt<N> const& self) noexcept -> UBitInt<N> {
+        return UBitInt<N>{} - self;
     }
 
     [[nodiscard]]
-    friend constexpr auto operator~(UBitInt const& self) noexcept -> UBitInt {
-        auto result = UBitInt{};
+    friend constexpr auto operator~(UBitInt<N> const& self) noexcept -> UBitInt<N> {
+        auto result = UBitInt<N>{};
         for (::std::size_t i{}; i < limb_count; ++i) {
             result.limbs[i] = ~self.limbs[i];
         }
@@ -481,8 +481,8 @@ private:
     }
 
     [[nodiscard]]
-    friend constexpr auto operator+(UBitInt const& left, UBitInt const& right) noexcept -> UBitInt {
-        auto result = UBitInt{};
+    friend constexpr auto operator+(UBitInt<N> const& left, UBitInt<N> const& right) noexcept -> UBitInt<N> {
+        auto result = UBitInt<N>{};
         auto carry = limb_type{};
         for (::std::size_t i{}; i < limb_count; ++i) {
             auto const sum = left.limbs[i] + right.limbs[i];
@@ -499,7 +499,8 @@ private:
     template<::std::size_t M>
         requires (M != N)
     [[nodiscard]]
-    friend constexpr auto operator+(UBitInt const& left, UBitInt<M> const& right) noexcept -> UBitInt<(N > M ? N : M)> {
+    friend constexpr auto operator+(UBitInt<N> const& left, UBitInt<M> const& right) noexcept
+        -> UBitInt<(N > M ? N : M)> {
         using result_type = UBitInt<(N > M ? N : M)>;
         if constexpr (N < M) {
             return result_type{left} + right;
@@ -511,16 +512,16 @@ private:
 
     template<typename L, typename R>
     [[nodiscard]]
-    friend constexpr auto operator+(L const& left, R const& right) noexcept -> UBitInt<UBitInt::mixed_width_v<L, R>>
-        requires (UBitInt::mixed_operand_v<L, R>)
+    friend constexpr auto operator+(L const& left, R const& right) noexcept -> UBitInt<UBitInt<N>::mixed_width_v<L, R>>
+        requires (UBitInt<N>::mixed_operand_v<L, R>)
     {
-        using result_type = UBitInt<UBitInt::mixed_width_v<L, R>>;
+        using result_type = UBitInt<UBitInt<N>::mixed_width_v<L, R>>;
         return result_type{left} + result_type{right};
     }
 
     [[nodiscard]]
-    friend constexpr auto operator-(UBitInt const& left, UBitInt const& right) noexcept -> UBitInt {
-        auto result = UBitInt{};
+    friend constexpr auto operator-(UBitInt<N> const& left, UBitInt<N> const& right) noexcept -> UBitInt<N> {
+        auto result = UBitInt<N>{};
         auto borrow = limb_type{};
         for (::std::size_t i{}; i < limb_count; ++i) {
             auto const difference = left.limbs[i] - right.limbs[i];
@@ -537,7 +538,8 @@ private:
     template<::std::size_t M>
         requires (M != N)
     [[nodiscard]]
-    friend constexpr auto operator-(UBitInt const& left, UBitInt<M> const& right) noexcept -> UBitInt<(N > M ? N : M)> {
+    friend constexpr auto operator-(UBitInt<N> const& left, UBitInt<M> const& right) noexcept
+        -> UBitInt<(N > M ? N : M)> {
         using result_type = UBitInt<(N > M ? N : M)>;
         if constexpr (N < M) {
             return result_type{left} - right;
@@ -549,16 +551,16 @@ private:
 
     template<typename L, typename R>
     [[nodiscard]]
-    friend constexpr auto operator-(L const& left, R const& right) noexcept -> UBitInt<UBitInt::mixed_width_v<L, R>>
-        requires (UBitInt::mixed_operand_v<L, R>)
+    friend constexpr auto operator-(L const& left, R const& right) noexcept -> UBitInt<UBitInt<N>::mixed_width_v<L, R>>
+        requires (UBitInt<N>::mixed_operand_v<L, R>)
     {
-        using result_type = UBitInt<UBitInt::mixed_width_v<L, R>>;
+        using result_type = UBitInt<UBitInt<N>::mixed_width_v<L, R>>;
         return result_type{left} - result_type{right};
     }
 
     [[nodiscard]]
-    friend constexpr auto operator*(UBitInt const& left, UBitInt const& right) noexcept -> UBitInt {
-        auto result = UBitInt{};
+    friend constexpr auto operator*(UBitInt<N> const& left, UBitInt<N> const& right) noexcept -> UBitInt<N> {
+        auto result = UBitInt<N>{};
         for (::std::size_t i{}; i < limb_count; ++i) {
             if (left.limbs[i] == 0) {
                 continue;
@@ -581,7 +583,8 @@ private:
     template<::std::size_t M>
         requires (M != N)
     [[nodiscard]]
-    friend constexpr auto operator*(UBitInt const& left, UBitInt<M> const& right) noexcept -> UBitInt<(N > M ? N : M)> {
+    friend constexpr auto operator*(UBitInt<N> const& left, UBitInt<M> const& right) noexcept
+        -> UBitInt<(N > M ? N : M)> {
         using result_type = UBitInt<(N > M ? N : M)>;
         if constexpr (N < M) {
             return result_type{left} * right;
@@ -593,17 +596,17 @@ private:
 
     template<typename L, typename R>
     [[nodiscard]]
-    friend constexpr auto operator*(L const& left, R const& right) noexcept -> UBitInt<UBitInt::mixed_width_v<L, R>>
-        requires (UBitInt::mixed_operand_v<L, R>)
+    friend constexpr auto operator*(L const& left, R const& right) noexcept -> UBitInt<UBitInt<N>::mixed_width_v<L, R>>
+        requires (UBitInt<N>::mixed_operand_v<L, R>)
     {
-        using result_type = UBitInt<UBitInt::mixed_width_v<L, R>>;
+        using result_type = UBitInt<UBitInt<N>::mixed_width_v<L, R>>;
         return result_type{left} * result_type{right};
     }
 
     [[nodiscard]]
-    friend constexpr auto operator/(UBitInt numerator, UBitInt const& divisor) noexcept -> UBitInt {
+    friend constexpr auto operator/(UBitInt<N> numerator, UBitInt<N> const& divisor) noexcept -> UBitInt<N> {
         pltxt2htm_assert(bit_width_impl(divisor) != 0, u8"division by zero");
-        auto quotient = UBitInt{};
+        auto quotient = UBitInt<N>{};
         if (numerator < divisor) {
             return quotient;
         }
@@ -626,7 +629,8 @@ private:
     template<::std::size_t M>
         requires (M != N)
     [[nodiscard]]
-    friend constexpr auto operator/(UBitInt const& left, UBitInt<M> const& right) noexcept -> UBitInt<(N > M ? N : M)> {
+    friend constexpr auto operator/(UBitInt<N> const& left, UBitInt<M> const& right) noexcept
+        -> UBitInt<(N > M ? N : M)> {
         using result_type = UBitInt<(N > M ? N : M)>;
         if constexpr (N < M) {
             return result_type{left} / right;
@@ -638,21 +642,21 @@ private:
 
     template<typename L, typename R>
     [[nodiscard]]
-    friend constexpr auto operator/(L const& left, R const& right) noexcept -> UBitInt<UBitInt::mixed_width_v<L, R>>
-        requires (UBitInt::mixed_operand_v<L, R>)
+    friend constexpr auto operator/(L const& left, R const& right) noexcept -> UBitInt<UBitInt<N>::mixed_width_v<L, R>>
+        requires (UBitInt<N>::mixed_operand_v<L, R>)
     {
-        using result_type = UBitInt<UBitInt::mixed_width_v<L, R>>;
+        using result_type = UBitInt<UBitInt<N>::mixed_width_v<L, R>>;
         return result_type{left} / result_type{right};
     }
 
     [[nodiscard]]
-    friend constexpr auto operator%(UBitInt numerator, UBitInt const& divisor) noexcept -> UBitInt {
+    friend constexpr auto operator%(UBitInt<N> numerator, UBitInt<N> const& divisor) noexcept -> UBitInt<N> {
         pltxt2htm_assert(bit_width_impl(divisor) != 0, u8"division by zero");
         if (numerator < divisor) {
             return numerator;
         }
-        auto const divisor_minus_one = divisor - UBitInt{limb_type{1}};
-        if ((divisor & divisor_minus_one) == UBitInt{}) {
+        auto const divisor_minus_one = divisor - UBitInt<N>{limb_type{1}};
+        if ((divisor & divisor_minus_one) == UBitInt<N>{}) {
             return numerator & divisor_minus_one;
         }
         auto shift = static_cast<::std::size_t>(bit_width_impl(numerator) - bit_width_impl(divisor));
@@ -673,7 +677,8 @@ private:
     template<::std::size_t M>
         requires (M != N)
     [[nodiscard]]
-    friend constexpr auto operator%(UBitInt const& left, UBitInt<M> const& right) noexcept -> UBitInt<(N > M ? N : M)> {
+    friend constexpr auto operator%(UBitInt<N> const& left, UBitInt<M> const& right) noexcept
+        -> UBitInt<(N > M ? N : M)> {
         using result_type = UBitInt<(N > M ? N : M)>;
         if constexpr (N < M) {
             return result_type{left} % right;
@@ -685,16 +690,16 @@ private:
 
     template<typename L, typename R>
     [[nodiscard]]
-    friend constexpr auto operator%(L const& left, R const& right) noexcept -> UBitInt<UBitInt::mixed_width_v<L, R>>
-        requires (UBitInt::mixed_operand_v<L, R>)
+    friend constexpr auto operator%(L const& left, R const& right) noexcept -> UBitInt<UBitInt<N>::mixed_width_v<L, R>>
+        requires (UBitInt<N>::mixed_operand_v<L, R>)
     {
-        using result_type = UBitInt<UBitInt::mixed_width_v<L, R>>;
+        using result_type = UBitInt<UBitInt<N>::mixed_width_v<L, R>>;
         return result_type{left} % result_type{right};
     }
 
     [[nodiscard]]
-    friend constexpr auto operator&(UBitInt const& left, UBitInt const& right) noexcept -> UBitInt {
-        auto result = UBitInt{};
+    friend constexpr auto operator&(UBitInt<N> const& left, UBitInt<N> const& right) noexcept -> UBitInt<N> {
+        auto result = UBitInt<N>{};
         for (::std::size_t i{}; i < limb_count; ++i) {
             result.limbs[i] = left.limbs[i] & right.limbs[i];
         }
@@ -704,7 +709,8 @@ private:
     template<::std::size_t M>
         requires (M != N)
     [[nodiscard]]
-    friend constexpr auto operator&(UBitInt const& left, UBitInt<M> const& right) noexcept -> UBitInt<(N > M ? N : M)> {
+    friend constexpr auto operator&(UBitInt<N> const& left, UBitInt<M> const& right) noexcept
+        -> UBitInt<(N > M ? N : M)> {
         using result_type = UBitInt<(N > M ? N : M)>;
         if constexpr (N < M) {
             return result_type{left} & right;
@@ -716,16 +722,16 @@ private:
 
     template<typename L, typename R>
     [[nodiscard]]
-    friend constexpr auto operator&(L const& left, R const& right) noexcept -> UBitInt<UBitInt::mixed_width_v<L, R>>
-        requires (UBitInt::mixed_operand_v<L, R>)
+    friend constexpr auto operator&(L const& left, R const& right) noexcept -> UBitInt<UBitInt<N>::mixed_width_v<L, R>>
+        requires (UBitInt<N>::mixed_operand_v<L, R>)
     {
-        using result_type = UBitInt<UBitInt::mixed_width_v<L, R>>;
+        using result_type = UBitInt<UBitInt<N>::mixed_width_v<L, R>>;
         return result_type{left} & result_type{right};
     }
 
     [[nodiscard]]
-    friend constexpr auto operator|(UBitInt const& left, UBitInt const& right) noexcept -> UBitInt {
-        auto result = UBitInt{};
+    friend constexpr auto operator|(UBitInt<N> const& left, UBitInt<N> const& right) noexcept -> UBitInt<N> {
+        auto result = UBitInt<N>{};
         for (::std::size_t i{}; i < limb_count; ++i) {
             result.limbs[i] = left.limbs[i] | right.limbs[i];
         }
@@ -735,7 +741,8 @@ private:
     template<::std::size_t M>
         requires (M != N)
     [[nodiscard]]
-    friend constexpr auto operator|(UBitInt const& left, UBitInt<M> const& right) noexcept -> UBitInt<(N > M ? N : M)> {
+    friend constexpr auto operator|(UBitInt<N> const& left, UBitInt<M> const& right) noexcept
+        -> UBitInt<(N > M ? N : M)> {
         using result_type = UBitInt<(N > M ? N : M)>;
         if constexpr (N < M) {
             return result_type{left} | right;
@@ -747,16 +754,16 @@ private:
 
     template<typename L, typename R>
     [[nodiscard]]
-    friend constexpr auto operator|(L const& left, R const& right) noexcept -> UBitInt<UBitInt::mixed_width_v<L, R>>
-        requires (UBitInt::mixed_operand_v<L, R>)
+    friend constexpr auto operator|(L const& left, R const& right) noexcept -> UBitInt<UBitInt<N>::mixed_width_v<L, R>>
+        requires (UBitInt<N>::mixed_operand_v<L, R>)
     {
-        using result_type = UBitInt<UBitInt::mixed_width_v<L, R>>;
+        using result_type = UBitInt<UBitInt<N>::mixed_width_v<L, R>>;
         return result_type{left} | result_type{right};
     }
 
     [[nodiscard]]
-    friend constexpr auto operator^(UBitInt const& left, UBitInt const& right) noexcept -> UBitInt {
-        auto result = UBitInt{};
+    friend constexpr auto operator^(UBitInt<N> const& left, UBitInt<N> const& right) noexcept -> UBitInt<N> {
+        auto result = UBitInt<N>{};
         for (::std::size_t i{}; i < limb_count; ++i) {
             result.limbs[i] = left.limbs[i] ^ right.limbs[i];
         }
@@ -766,7 +773,8 @@ private:
     template<::std::size_t M>
         requires (M != N)
     [[nodiscard]]
-    friend constexpr auto operator^(UBitInt const& left, UBitInt<M> const& right) noexcept -> UBitInt<(N > M ? N : M)> {
+    friend constexpr auto operator^(UBitInt<N> const& left, UBitInt<M> const& right) noexcept
+        -> UBitInt<(N > M ? N : M)> {
         using result_type = UBitInt<(N > M ? N : M)>;
         if constexpr (N < M) {
             return result_type{left} ^ right;
@@ -778,23 +786,23 @@ private:
 
     template<typename L, typename R>
     [[nodiscard]]
-    friend constexpr auto operator^(L const& left, R const& right) noexcept -> UBitInt<UBitInt::mixed_width_v<L, R>>
-        requires (UBitInt::mixed_operand_v<L, R>)
+    friend constexpr auto operator^(L const& left, R const& right) noexcept -> UBitInt<UBitInt<N>::mixed_width_v<L, R>>
+        requires (UBitInt<N>::mixed_operand_v<L, R>)
     {
-        using result_type = UBitInt<UBitInt::mixed_width_v<L, R>>;
+        using result_type = UBitInt<UBitInt<N>::mixed_width_v<L, R>>;
         return result_type{left} ^ result_type{right};
     }
 
     template<typename R>
     [[nodiscard]]
-    friend constexpr auto operator<<(UBitInt const& self, R const& right) noexcept -> UBitInt
+    friend constexpr auto operator<<(UBitInt<N> const& self, R const& right) noexcept -> UBitInt<N>
         requires (details::integer<R> || is_ubitint<R>)
     {
-        auto const count = UBitInt::shift_count_value(right, N);
+        auto const count = UBitInt<N>::shift_count_value(right, N);
         if (count == 0) {
             return self;
         }
-        auto result = UBitInt{};
+        auto result = UBitInt<N>{};
         auto const limb_shift = count / limb_bits;
         auto const bit_shift = static_cast<unsigned>(count % limb_bits);
         for (::std::size_t i{}; i < limb_count; ++i) {
@@ -813,23 +821,23 @@ private:
 
     template<details::integer L>
     [[nodiscard]]
-    friend constexpr auto operator<<(L const left, UBitInt const& right) noexcept {
+    friend constexpr auto operator<<(L const left, UBitInt<N> const& right) noexcept {
         using promoted = ::pltxt2htm::details::integral_promotion_t<L>;
         constexpr auto width = static_cast<::std::size_t>(sizeof(promoted) * byte_bits);
-        auto const count = UBitInt::shift_count_value(right, width);
+        auto const count = UBitInt<N>::shift_count_value(right, width);
         return left << count;
     }
 
     template<typename R>
     [[nodiscard]]
-    friend constexpr auto operator>>(UBitInt const& self, R const& right) noexcept -> UBitInt
+    friend constexpr auto operator>>(UBitInt<N> const& self, R const& right) noexcept -> UBitInt<N>
         requires (details::integer<R> || is_ubitint<R>)
     {
-        auto const count = UBitInt::shift_count_value(right, N);
+        auto const count = UBitInt<N>::shift_count_value(right, N);
         if (count == 0) {
             return self;
         }
-        auto result = UBitInt{};
+        auto result = UBitInt<N>{};
         auto const limb_shift = count / limb_bits;
         auto const bit_shift = static_cast<unsigned>(count % limb_bits);
         for (::std::size_t i = limb_shift; i < limb_count; ++i) {
@@ -844,33 +852,33 @@ private:
 
     template<details::integer L>
     [[nodiscard]]
-    friend constexpr auto operator>>(L const left, UBitInt const& right) noexcept {
+    friend constexpr auto operator>>(L const left, UBitInt<N> const& right) noexcept {
         using promoted = ::pltxt2htm::details::integral_promotion_t<L>;
         constexpr auto width = static_cast<::std::size_t>(sizeof(promoted) * byte_bits);
-        auto const count = UBitInt::shift_count_value(right, width);
+        auto const count = UBitInt<N>::shift_count_value(right, width);
         return left >> count;
     }
 
     template<typename L, typename R>
     [[nodiscard]]
     friend constexpr auto operator==(L const& left, R const& right) noexcept -> bool
-        requires (UBitInt::mixed_operand_v<L, R>)
+        requires (UBitInt<N>::mixed_operand_v<L, R>)
     {
-        using result_type = UBitInt<UBitInt::mixed_width_v<L, R>>;
+        using result_type = UBitInt<UBitInt<N>::mixed_width_v<L, R>>;
         return result_type{left} == result_type{right};
     }
 
     template<typename L, typename R>
     [[nodiscard]]
     friend constexpr auto operator<=>(L const& left, R const& right) noexcept -> ::std::strong_ordering
-        requires (UBitInt::mixed_operand_v<L, R>)
+        requires (UBitInt<N>::mixed_operand_v<L, R>)
     {
-        using result_type = UBitInt<UBitInt::mixed_width_v<L, R>>;
+        using result_type = UBitInt<UBitInt<N>::mixed_width_v<L, R>>;
         return result_type{left} <=> result_type{right};
     }
 
     template<details::integer L>
-    friend constexpr auto operator+=(L& left, UBitInt const& right) noexcept -> L&
+    friend constexpr auto operator+=(L& left, UBitInt<N> const& right) noexcept -> L&
         requires (!::std::is_const_v<L>)
     {
         left = static_cast<L>(left + right);
@@ -878,7 +886,7 @@ private:
     }
 
     template<details::integer L>
-    friend constexpr auto operator-=(L& left, UBitInt const& right) noexcept -> L&
+    friend constexpr auto operator-=(L& left, UBitInt<N> const& right) noexcept -> L&
         requires (!::std::is_const_v<L>)
     {
         left = static_cast<L>(left - right);
@@ -886,7 +894,7 @@ private:
     }
 
     template<details::integer L>
-    friend constexpr auto operator*=(L& left, UBitInt const& right) noexcept -> L&
+    friend constexpr auto operator*=(L& left, UBitInt<N> const& right) noexcept -> L&
         requires (!::std::is_const_v<L>)
     {
         left = static_cast<L>(left * right);
@@ -894,7 +902,7 @@ private:
     }
 
     template<details::integer L>
-    friend constexpr auto operator/=(L& left, UBitInt const& right) noexcept -> L&
+    friend constexpr auto operator/=(L& left, UBitInt<N> const& right) noexcept -> L&
         requires (!::std::is_const_v<L>)
     {
         left = static_cast<L>(left / right);
@@ -902,7 +910,7 @@ private:
     }
 
     template<details::integer L>
-    friend constexpr auto operator%=(L& left, UBitInt const& right) noexcept -> L&
+    friend constexpr auto operator%=(L& left, UBitInt<N> const& right) noexcept -> L&
         requires (!::std::is_const_v<L>)
     {
         left = static_cast<L>(left % right);
@@ -910,7 +918,7 @@ private:
     }
 
     template<details::integer L>
-    friend constexpr auto operator&=(L& left, UBitInt const& right) noexcept -> L&
+    friend constexpr auto operator&=(L& left, UBitInt<N> const& right) noexcept -> L&
         requires (!::std::is_const_v<L>)
     {
         left = static_cast<L>(left & right);
@@ -918,7 +926,7 @@ private:
     }
 
     template<details::integer L>
-    friend constexpr auto operator|=(L& left, UBitInt const& right) noexcept -> L&
+    friend constexpr auto operator|=(L& left, UBitInt<N> const& right) noexcept -> L&
         requires (!::std::is_const_v<L>)
     {
         left = static_cast<L>(left | right);
@@ -926,7 +934,7 @@ private:
     }
 
     template<details::integer L>
-    friend constexpr auto operator^=(L& left, UBitInt const& right) noexcept -> L&
+    friend constexpr auto operator^=(L& left, UBitInt<N> const& right) noexcept -> L&
         requires (!::std::is_const_v<L>)
     {
         left = static_cast<L>(left ^ right);
@@ -934,7 +942,7 @@ private:
     }
 
     template<details::integer L>
-    friend constexpr auto operator<<=(L& left, UBitInt const& right) noexcept -> L&
+    friend constexpr auto operator<<=(L& left, UBitInt<N> const& right) noexcept -> L&
         requires (!::std::is_const_v<L>)
     {
         left = static_cast<L>(left << right);
@@ -942,7 +950,7 @@ private:
     }
 
     template<details::integer L>
-    friend constexpr auto operator>>=(L& left, UBitInt const& right) noexcept -> L&
+    friend constexpr auto operator>>=(L& left, UBitInt<N> const& right) noexcept -> L&
         requires (!::std::is_const_v<L>)
     {
         left = static_cast<L>(left >> right);
@@ -950,7 +958,7 @@ private:
     }
 
     [[nodiscard]]
-    friend constexpr auto bit_width_impl(UBitInt const& self) noexcept -> int {
+    friend constexpr auto bit_width_impl(UBitInt<N> const& self) noexcept -> int {
         for (::std::size_t i = limb_count; i-- > 0;) {
             if (self.limbs[i] != 0) {
                 auto const bits = i * limb_bits + static_cast<::std::size_t>(::std::bit_width(self.limbs[i]));
@@ -961,7 +969,7 @@ private:
     }
 
     [[nodiscard]]
-    friend constexpr auto bittest_impl(UBitInt const& self, ::std::size_t const index) noexcept -> bool {
+    friend constexpr auto bittest_impl(UBitInt<N> const& self, ::std::size_t const index) noexcept -> bool {
         pltxt2htm_assert(index < N, u8"bittest index is out of range");
         return ((self.limbs[index / limb_bits] >> static_cast<unsigned>(index % limb_bits)) & limb_type{1}) != 0;
     }
