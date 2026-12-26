@@ -17,6 +17,7 @@
 #include "../../format/format.hh"
 #include "../../ast/ast.hh"
 #include "../../ast/font_size.hh"
+#include "../../ast/margin.hh"
 #include "../../ast/value_unit.hh"
 #include "../../ast/vertical_align_value.hh"
 #include "decimal.hh"
@@ -1242,53 +1243,11 @@ constexpr auto try_parse_align_tag(::pltxt2htm::container::U8StringView pltext) 
 }
 
 /**
- * @brief Result of parsing a single margin value with optional unit.
- */
-struct TryParseMarginValueResult {
-    ::std::size_t end;
-    ::pltxt2htm::ValueWithUnit<::std::size_t> value;
-};
-
-/**
- * @brief Parse an unsigned decimal margin value followed by an optional `px`/`em`/`%`
- *        unit at the start of `pltext`.
- * @details The unit defaults to `px`; `0` is allowed. Returns the length of the consumed
- *          value plus unit together with the parsed value.
- */
-[[nodiscard]]
-constexpr auto try_parse_margin_value(::pltxt2htm::container::U8StringView pltext) noexcept
-    -> ::pltxt2htm::container::Optional<TryParseMarginValueResult> {
-    auto opt_value = ::pltxt2htm::format::try_parse_decimal<::std::size_t>(pltext);
-    if (opt_value.has_value() == false) {
-        return ::pltxt2htm::container::nullopt;
-    }
-    auto const parsed = opt_value.value();
-    auto value_end = parsed.consumed;
-    auto unit = ::pltxt2htm::Unit::px;
-    if (value_end < pltext.size() && pltext[value_end] == u8'p') {
-        ++value_end;
-        if (value_end >= pltext.size() || pltext[value_end] != u8'x') {
-            return ::pltxt2htm::container::nullopt;
-        }
-        ++value_end;
-    }
-    else if (value_end < pltext.size() && pltext[value_end] == u8'%') {
-        unit = ::pltxt2htm::Unit::percent;
-        ++value_end;
-    }
-    else if (value_end + 1 < pltext.size() && pltext[value_end] == u8'e' && pltext[value_end + 1] == u8'm') {
-        unit = ::pltxt2htm::Unit::em;
-        value_end += 2;
-    }
-    return TryParseMarginValueResult{.end = value_end, .value = {.value = parsed.value, .unit = unit}};
-}
-
-/**
  * @brief Result of parsing a `<margin=V>`-style single-value tag.
  */
 struct TryParseMarginSingleResult {
     ::std::size_t tag_len;
-    ::pltxt2htm::ValueWithUnit<::std::size_t> value;
+    ::pltxt2htm::MarginValue value;
 };
 
 /**
@@ -1300,7 +1259,7 @@ struct TryParseMarginSingleResult {
 [[nodiscard]]
 constexpr auto try_parse_margin_single(::pltxt2htm::container::U8StringView pltext) noexcept
     -> ::pltxt2htm::container::Optional<TryParseMarginSingleResult> {
-    auto opt_value = ::pltxt2htm::details::try_parse_margin_value(pltext);
+    auto opt_value = ::pltxt2htm::MarginValue::try_parse(pltext);
     if (opt_value.has_value() == false) {
         return ::pltxt2htm::container::nullopt;
     }
@@ -1318,8 +1277,7 @@ constexpr auto try_parse_margin_single(::pltxt2htm::container::U8StringView plte
  */
 struct TryParseMarginTagResult {
     ::std::size_t tag_len;
-    ::pltxt2htm::container::Optional<::pltxt2htm::ValueWithUnit<::std::size_t>> left;
-    ::pltxt2htm::container::Optional<::pltxt2htm::ValueWithUnit<::std::size_t>> right;
+    ::pltxt2htm::Margin margins;
 };
 
 /**
@@ -1335,8 +1293,8 @@ struct TryParseMarginTagResult {
 constexpr auto try_parse_margin_attributes(::pltxt2htm::container::U8StringView pltext) noexcept
     -> ::pltxt2htm::container::Optional<TryParseMarginTagResult> {
     ::std::size_t const pltext_size{pltext.size()};
-    ::pltxt2htm::container::Optional<::pltxt2htm::ValueWithUnit<::std::size_t>> left = ::pltxt2htm::container::nullopt;
-    ::pltxt2htm::container::Optional<::pltxt2htm::ValueWithUnit<::std::size_t>> right = ::pltxt2htm::container::nullopt;
+    ::pltxt2htm::container::Optional<::pltxt2htm::MarginValue> left = ::pltxt2htm::container::nullopt;
+    ::pltxt2htm::container::Optional<::pltxt2htm::MarginValue> right = ::pltxt2htm::container::nullopt;
     auto pos = ::std::size_t{0};
     bool saw_attribute = false;
     while (true) {
@@ -1350,7 +1308,7 @@ constexpr auto try_parse_margin_attributes(::pltxt2htm::container::U8StringView 
             if (saw_attribute == false) {
                 return ::pltxt2htm::container::nullopt;
             }
-            return TryParseMarginTagResult{.tag_len = pos + 1, .left = left, .right = right};
+            return TryParseMarginTagResult{.tag_len = pos + 1, .margins = {left, right}};
         }
         bool const is_left =
             ::pltxt2htm::details::is_prefix_match<::pltxt2htm::details::U8LiteralString{u8"left"}>(pltext.subview(pos));
@@ -1365,7 +1323,7 @@ constexpr auto try_parse_margin_attributes(::pltxt2htm::container::U8StringView 
             return ::pltxt2htm::container::nullopt;
         }
         ++pos;
-        auto opt_value = ::pltxt2htm::details::try_parse_margin_value(pltext.subview(pos));
+        auto opt_value = ::pltxt2htm::MarginValue::try_parse(pltext.subview(pos));
         if (opt_value.has_value() == false) {
             return ::pltxt2htm::container::nullopt;
         }
@@ -1411,8 +1369,8 @@ constexpr auto try_parse_margin_tag(::pltxt2htm::container::U8StringView pltext)
             return ::pltxt2htm::container::nullopt;
         }
         auto const single = opt_single.value();
-        return TryParseMarginTagResult{
-            .tag_len = value_start + single.tag_len, .left = single.value, .right = ::pltxt2htm::container::nullopt};
+        return TryParseMarginTagResult{.tag_len = value_start + single.tag_len,
+                                       .margins = {single.value, ::pltxt2htm::container::nullopt}};
     }
     if (::pltxt2htm::details::is_equal_sign_tag_prefix<right_prefix_str>(pltext)) {
         constexpr auto value_start = right_prefix_str.size() + 1;
@@ -1421,8 +1379,8 @@ constexpr auto try_parse_margin_tag(::pltxt2htm::container::U8StringView pltext)
             return ::pltxt2htm::container::nullopt;
         }
         auto const single = opt_single.value();
-        return TryParseMarginTagResult{
-            .tag_len = value_start + single.tag_len, .left = ::pltxt2htm::container::nullopt, .right = single.value};
+        return TryParseMarginTagResult{.tag_len = value_start + single.tag_len,
+                                       .margins = {::pltxt2htm::container::nullopt, single.value}};
     }
     if (::pltxt2htm::details::is_equal_sign_tag_prefix<prefix_str>(pltext)) {
         constexpr auto value_start = prefix_str.size() + 1;
@@ -1431,8 +1389,8 @@ constexpr auto try_parse_margin_tag(::pltxt2htm::container::U8StringView pltext)
             return ::pltxt2htm::container::nullopt;
         }
         auto const single = opt_single.value();
-        return TryParseMarginTagResult{
-            .tag_len = value_start + single.tag_len, .left = single.value, .right = single.value};
+        return TryParseMarginTagResult{.tag_len = value_start + single.tag_len,
+                                       .margins = {single.value, single.value}};
     }
     if (::pltxt2htm::details::is_prefix_match<prefix_str>(pltext)) {
         if (pltext_size > prefix_str.size()) {
@@ -1444,8 +1402,7 @@ constexpr auto try_parse_margin_tag(::pltxt2htm::container::U8StringView pltext)
                     return ::pltxt2htm::container::nullopt;
                 }
                 auto const attributes = opt_attributes.value();
-                return TryParseMarginTagResult{
-                    .tag_len = start + attributes.tag_len, .left = attributes.left, .right = attributes.right};
+                return TryParseMarginTagResult{.tag_len = start + attributes.tag_len, .margins = attributes.margins};
             }
         }
     }
@@ -1457,8 +1414,7 @@ constexpr auto try_parse_margin_tag(::pltxt2htm::container::U8StringView pltext)
  */
 struct TryParseHtmlDivTagResult {
     ::std::size_t tag_len;
-    ::pltxt2htm::container::Optional<::pltxt2htm::ValueWithUnit<::std::size_t>> left;
-    ::pltxt2htm::container::Optional<::pltxt2htm::ValueWithUnit<::std::size_t>> right;
+    ::pltxt2htm::Margin margins;
 };
 
 /**
@@ -1466,7 +1422,7 @@ struct TryParseHtmlDivTagResult {
  * @details `pltext` must start at the `<` of the tag (the caller subviews it). Only the
  *          `style` attribute is accepted, and inside it only `margin-left` and/or
  *          `margin-right` declarations (each with an unsigned px/em/% value, parsed via
- *          ::pltxt2htm::details::try_parse_margin_value) are allowed. Any other attribute
+ *          ::pltxt2htm::MarginValue::try_parse) are allowed. Any other attribute
  *          or CSS declaration makes the whole tag invalid so the caller falls back to
  *          treating it as literal text, keeping the emitted HTML XSS-safe.
  * @param[in] pltext The input text view starting at the candidate tag.
@@ -1512,8 +1468,8 @@ constexpr auto try_parse_html_div_tag(::pltxt2htm::container::U8StringView pltex
     }
     ++pos;
 
-    ::pltxt2htm::container::Optional<::pltxt2htm::ValueWithUnit<::std::size_t>> left{::pltxt2htm::container::nullopt};
-    ::pltxt2htm::container::Optional<::pltxt2htm::ValueWithUnit<::std::size_t>> right{::pltxt2htm::container::nullopt};
+    ::pltxt2htm::container::Optional<::pltxt2htm::MarginValue> left{::pltxt2htm::container::nullopt};
+    ::pltxt2htm::container::Optional<::pltxt2htm::MarginValue> right{::pltxt2htm::container::nullopt};
 
     while (true) {
         while (pos < pltext_size && (pltext[pos] == u8' ' || pltext[pos] == u8'\t')) {
@@ -1550,7 +1506,7 @@ constexpr auto try_parse_html_div_tag(::pltxt2htm::container::U8StringView pltex
             ++pos;
         }
 
-        auto opt_value = ::pltxt2htm::details::try_parse_margin_value(pltext.subview(pos));
+        auto opt_value = ::pltxt2htm::MarginValue::try_parse(pltext.subview(pos));
         if (opt_value.has_value() == false) {
             return ::pltxt2htm::container::nullopt;
         }
@@ -1599,7 +1555,7 @@ constexpr auto try_parse_html_div_tag(::pltxt2htm::container::U8StringView pltex
         return ::pltxt2htm::container::nullopt;
     }
 
-    return TryParseHtmlDivTagResult{.tag_len = pos + 1, .left = left, .right = right};
+    return TryParseHtmlDivTagResult{.tag_len = pos + 1, .margins = {left, right}};
 }
 
 /**

@@ -12,6 +12,7 @@
 #include "../../container/string.hh"
 #include "../../container/string_view.hh"
 #include "../../ast/value_unit.hh"
+#include "../../ast/margin.hh"
 #include "../../ast/vertical_align_value.hh"
 #include "../../ast/font_size.hh"
 #include "frame_context.hh"
@@ -22,6 +23,46 @@
 #include "../macros/push_contracts.hh"
 
 namespace pltxt2htm::details {
+
+constexpr void append_unity_margin_value(::pltxt2htm::container::U8String& result,
+                                         ::pltxt2htm::MarginValue const& margin_value) noexcept {
+    ::pltxt2htm::format::append_decimal(result, margin_value.get_value());
+    switch (margin_value.get_unit()) /* -Werror=switch */ {
+    case ::pltxt2htm::Unit::percent: {
+        result.push_back(u8'%');
+        break;
+    }
+    case ::pltxt2htm::Unit::em: {
+        result.append(u8"em");
+        break;
+    }
+    case ::pltxt2htm::Unit::px: {
+        break;
+    }
+#ifdef PLTXT2HTM_ENABLE_RUNTIME_EXHAUSTIVE_SWITCH_CHECK
+    default:
+        [[unlikely]] {
+            pltxt2htm_unreachable(u8"Unexpected unit for margin");
+        }
+#endif
+    }
+}
+
+constexpr void append_unity_margin_open(::pltxt2htm::container::U8String& result,
+                                        ::pltxt2htm::Margin const& margin) noexcept {
+    auto const margin_left = margin.get_left();
+    auto const margin_right = margin.get_right();
+    result.append(u8"<margin");
+    if (margin_left.has_value()) {
+        result.append(u8" left=");
+        ::pltxt2htm::details::append_unity_margin_value(result, margin_left.value());
+    }
+    if (margin_right.has_value()) {
+        result.append(u8" right=");
+        ::pltxt2htm::details::append_unity_margin_value(result, margin_right.value());
+    }
+    result.push_back(u8'>');
+}
 
 /**
  * @brief Convert AST nodes to Unity Rich Text format.
@@ -279,116 +320,14 @@ entry:
             case ::pltxt2htm::NodeKind::unity_margin: {
                 auto const& active_node = node.as_unity_margin();
                 call_stack.push_frame(BackendFrame(active_node.get_subast(), ::pltxt2htm::NodeKind::unity_margin));
-                auto const margin_left = active_node.get_left();
-                auto const margin_right = active_node.get_right();
-                result.append(u8"<margin");
-                if (margin_left.has_value()) {
-                    result.append(u8" left=");
-                    auto const& margin_value = margin_left.value();
-                    ::pltxt2htm::format::append_decimal(result, margin_value.value);
-                    switch (margin_value.unit) /* -Werror=switch */ {
-                    case ::pltxt2htm::Unit::percent: {
-                        result.push_back(u8'%');
-                        break;
-                    }
-                    case ::pltxt2htm::Unit::em: {
-                        result.append(u8"em");
-                        break;
-                    }
-                    case ::pltxt2htm::Unit::px: {
-                        break;
-                    }
-#ifdef PLTXT2HTM_ENABLE_RUNTIME_EXHAUSTIVE_SWITCH_CHECK
-                    default:
-                        [[unlikely]] {
-                            pltxt2htm_unreachable(u8"Unexpected unit for margin");
-                        }
-#endif
-                    }
-                }
-                if (margin_right.has_value()) {
-                    result.append(u8" right=");
-                    auto const& margin_value = margin_right.value();
-                    ::pltxt2htm::format::append_decimal(result, margin_value.value);
-                    switch (margin_value.unit) /* -Werror=switch */ {
-                    case ::pltxt2htm::Unit::percent: {
-                        result.push_back(u8'%');
-                        break;
-                    }
-                    case ::pltxt2htm::Unit::em: {
-                        result.append(u8"em");
-                        break;
-                    }
-                    case ::pltxt2htm::Unit::px: {
-                        break;
-                    }
-#ifdef PLTXT2HTM_ENABLE_RUNTIME_EXHAUSTIVE_SWITCH_CHECK
-                    default:
-                        [[unlikely]] {
-                            pltxt2htm_unreachable(u8"Unexpected unit for margin");
-                        }
-#endif
-                    }
-                }
-                result.push_back(u8'>');
+                ::pltxt2htm::details::append_unity_margin_open(result, active_node.get_margin());
                 PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::html_div: {
                 auto const& active_node = node.as_html_div();
                 // An HTML <div style="margin-left:...;margin-right:..."> maps back to the Unity TMP margin tag.
                 call_stack.push_frame(BackendFrame(active_node.get_subast(), ::pltxt2htm::NodeKind::html_div));
-                auto const margin_left = active_node.get_left();
-                auto const margin_right = active_node.get_right();
-                result.append(u8"<margin");
-                if (margin_left.has_value()) {
-                    result.append(u8" left=");
-                    auto const& margin_value = margin_left.value();
-                    ::pltxt2htm::format::append_decimal(result, margin_value.value);
-                    switch (margin_value.unit) /* -Werror=switch */ {
-                    case ::pltxt2htm::Unit::percent: {
-                        result.push_back(u8'%');
-                        break;
-                    }
-                    case ::pltxt2htm::Unit::em: {
-                        result.append(u8"em");
-                        break;
-                    }
-                    case ::pltxt2htm::Unit::px: {
-                        break;
-                    }
-#ifdef PLTXT2HTM_ENABLE_RUNTIME_EXHAUSTIVE_SWITCH_CHECK
-                    default:
-                        [[unlikely]] {
-                            pltxt2htm_unreachable(u8"Unexpected unit for div");
-                        }
-#endif
-                    }
-                }
-                if (margin_right.has_value()) {
-                    result.append(u8" right=");
-                    auto const& margin_value = margin_right.value();
-                    ::pltxt2htm::format::append_decimal(result, margin_value.value);
-                    switch (margin_value.unit) /* -Werror=switch */ {
-                    case ::pltxt2htm::Unit::percent: {
-                        result.push_back(u8'%');
-                        break;
-                    }
-                    case ::pltxt2htm::Unit::em: {
-                        result.append(u8"em");
-                        break;
-                    }
-                    case ::pltxt2htm::Unit::px: {
-                        break;
-                    }
-#ifdef PLTXT2HTM_ENABLE_RUNTIME_EXHAUSTIVE_SWITCH_CHECK
-                    default:
-                        [[unlikely]] {
-                            pltxt2htm_unreachable(u8"Unexpected unit for div");
-                        }
-#endif
-                    }
-                }
-                result.push_back(u8'>');
+                ::pltxt2htm::details::append_unity_margin_open(result, active_node.get_margin());
                 PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::html_span: {

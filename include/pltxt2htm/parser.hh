@@ -12,6 +12,7 @@
 #include "container/string_view.hh"
 #include "container/optional.hh"
 #include "ast/node_kind.hh"
+#include "ast/margin.hh"
 #include "details/literal_string_match.hh"
 #include "details/parser/frame_context.hh"
 #include "details/parser/parser.hh"
@@ -58,29 +59,14 @@ constexpr auto parse_pltxt(::pltxt2htm::container::U8StringView pltext) noexcept
             }
             return ::pltxt2htm::container::nullopt;
         }();
-        auto const opt_unity_margin = [&] constexpr noexcept
-            -> ::pltxt2htm::container::Optional<::pltxt2htm::details::ParserFrameContextWithMarginsInfo> {
-            if (type_of_subast == ::pltxt2htm::NodeKind::unity_margin) {
-                return ::pltxt2htm::details::ParserFrameContextWithMarginsInfo{
-                    .pltext = call_stack.current_frame().get_pltext(),
-                    .left = call_stack.current_frame().as_margins_info().left,
-                    .right = call_stack.current_frame().as_margins_info().right};
-            }
-            return ::pltxt2htm::container::nullopt;
-        }();
+        ::pltxt2htm::container::Optional<::pltxt2htm::Margin> margins{::pltxt2htm::container::nullopt};
+        if (type_of_subast == ::pltxt2htm::NodeKind::unity_margin ||
+            type_of_subast == ::pltxt2htm::NodeKind::html_div) {
+            margins = call_stack.current_frame().as_margins_info().margins;
+        }
         auto const opt_list_start = [&] constexpr noexcept -> ::pltxt2htm::container::Optional<::std::size_t> {
             if (type_of_subast == ::pltxt2htm::NodeKind::list_ol) {
                 return call_stack.current_frame().as_list_info().list_start;
-            }
-            return ::pltxt2htm::container::nullopt;
-        }();
-        auto const opt_html_div = [&] constexpr noexcept
-            -> ::pltxt2htm::container::Optional<::pltxt2htm::details::ParserFrameContextWithMarginsInfo> {
-            if (type_of_subast == ::pltxt2htm::NodeKind::html_div) {
-                return ::pltxt2htm::details::ParserFrameContextWithMarginsInfo{
-                    .pltext = call_stack.current_frame().get_pltext(),
-                    .left = call_stack.current_frame().as_margins_info().left,
-                    .right = call_stack.current_frame().as_margins_info().right};
             }
             return ::pltxt2htm::container::nullopt;
         }();
@@ -149,17 +135,15 @@ constexpr auto parse_pltxt(::pltxt2htm::container::U8StringView pltext) noexcept
         case ::pltxt2htm::NodeKind::unity_margin: {
             // Advance past the parsed content; margins were captured before the subparser popped its frame.
             start_index += consumed_bytes;
-            auto const unity_margin_info = opt_unity_margin.value();
-            result.push_back(::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::UnityMargin>(
-                ::std::move(subast), unity_margin_info.left, unity_margin_info.right));
+            result.push_back(::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::UnityMargin>(::std::move(subast),
+                                                                                                margins.value()));
             continue;
         }
         case ::pltxt2htm::NodeKind::html_div: {
             // Advance past the parsed content; margins were captured before the subparser popped its frame.
             start_index += consumed_bytes;
-            auto const margins_info = opt_html_div.value();
-            result.push_back(::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::HtmlDiv>(
-                ::std::move(subast), margins_info.left, margins_info.right));
+            result.push_back(
+                ::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::HtmlDiv>(::std::move(subast), margins.value()));
             continue;
         }
         case ::pltxt2htm::NodeKind::html_h1: {
