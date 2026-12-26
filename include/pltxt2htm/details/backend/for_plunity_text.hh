@@ -103,7 +103,8 @@ entry:
                 auto const& active_node = node.as_unity_color();
                 call_stack.push_frame(BackendFrame(active_node.get_subast(), ::pltxt2htm::NodeKind::unity_color));
                 result.append(u8"<color=");
-                result.append(active_node.get_color().to_hex_string());
+                auto const hex_color = active_node.get_color().to_hex_string();
+                result.append(hex_color);
                 result.push_back(u8'>');
                 PLTXT2HTM_CONTINUE_LABEL(entry);
             }
@@ -413,7 +414,8 @@ entry:
                                                                 .has_vertical_align = has_vertical_align}));
                 if (has_color) {
                     result.append(u8"<color=");
-                    result.append(span_color_optional.value().to_hex_string());
+                    auto const hex_color = span_color_optional.value().to_hex_string();
+                    result.append(hex_color);
                     result.push_back(u8'>');
                 }
                 if (has_font_size) {

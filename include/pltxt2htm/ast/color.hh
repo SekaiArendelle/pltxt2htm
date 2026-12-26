@@ -12,8 +12,8 @@
 #include <cstddef>
 #include <cstdint>
 #include "../container/array.hh"
+#include "../container/inplace_vector.hh"
 #include "../container/optional.hh"
-#include "../container/string.hh"
 #include "../container/string_view.hh"
 #include "../details/ascii.hh"
 
@@ -257,10 +257,11 @@ public:
         return self.rgba;
     }
 
+    /// Return #RRGGBB or #RRGGBBAA without a trailing null, omitting opaque alpha.
     [[nodiscard]]
-    constexpr auto to_hex_string(this Color const& self) noexcept -> ::pltxt2htm::container::U8String {
+    constexpr auto to_hex_string(this Color const& self) noexcept -> ::pltxt2htm::details::U8InplaceString<9> {
         constexpr auto hex_digits = ::pltxt2htm::container::U8StringView{u8"0123456789ABCDEF"};
-        ::pltxt2htm::container::U8String result{};
+        ::pltxt2htm::details::U8InplaceString<9> result{};
         result.push_back(u8'#');
         constexpr ::std::uint8_t shifts[]{24, 16, 8};
         for (auto const shift : shifts) {
