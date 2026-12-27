@@ -47,102 +47,120 @@
     #undef PLTXT2HTM_DETAIL_CDECL
     #undef PLTXT2HTM_DETAIL_CDECL_ASM_NAME
 
+namespace pltxt2htm_test::windows_symbols {
+
 namespace nt = ::pltxt2htm::sys_nt;
 namespace win32 = ::pltxt2htm::sys_win32;
 
-namespace {
-
-// Only these deliberate type substitutions are accepted. The layout assertions
-// below validate the corresponding records; equal sizes alone do not make two
-// unrelated parameter types match.
-// Our NT declarations make object attributes const. On MSVC x86, SIZE_T is
-// unsigned long, whereas std::size_t is unsigned int.
+// Only explicit substitutions are allowed. The layout assertions below check
+// the corresponding records; equal sizes alone do not imply a match.
 template<typename Local, typename Sdk>
-struct MatchesSdkType
-    : ::std::bool_constant<
-          ::std::is_same_v<Local, Sdk> ||
-          (::std::is_same_v<Local, win32::Handle> &&
-           (::std::is_same_v<Sdk, HANDLE> || ::std::is_same_v<Sdk, HMODULE>)) ||
-          (::std::is_same_v<Local, char16_t> && ::std::is_same_v<Sdk, WCHAR>) ||
-          (::std::is_same_v<Local, ::std::size_t> && ::std::is_same_v<Sdk, SIZE_T>) ||
-          (::std::is_same_v<Local, nt::Long64> && ::std::is_same_v<Sdk, LARGE_INTEGER>) ||
-          (::std::is_same_v<Local, nt::UnicodeString> && ::std::is_same_v<Sdk, UNICODE_STRING>) ||
-          (::std::is_same_v<Local, nt::IoStatusBlock> && ::std::is_same_v<Sdk, IO_STATUS_BLOCK>) ||
-          (::std::is_same_v<Local, nt::ObjectAttributes const> && ::std::is_same_v<Sdk, OBJECT_ATTRIBUTES>) ||
-          (::std::is_same_v<Local, win32::SecurityAttributes> && ::std::is_same_v<Sdk, SECURITY_ATTRIBUTES>) ||
-          (::std::is_same_v<Local, win32::Overlapped> && ::std::is_same_v<Sdk, OVERLAPPED>) ||
-          (::std::is_same_v<Local, win32::SymbolInfo> && ::std::is_same_v<Sdk, SYMBOL_INFO>) ||
-          (::std::is_same_v<Local, win32::SymbolInfoW> && ::std::is_same_v<Sdk, SYMBOL_INFOW>) ||
-          (::std::is_same_v<Local, win32::ImageHlpLine64> && ::std::is_same_v<Sdk, IMAGEHLP_LINE64>) ||
-          (::std::is_same_v<Local, win32::ImageHlpLineW64> && ::std::is_same_v<Sdk, IMAGEHLP_LINEW64>) ||
-          (::std::is_same_v<Local, win32::ModLoadData> && ::std::is_same_v<Sdk, MODLOAD_DATA>) ||
-          (::std::is_same_v<Local, win32::ImageHlpModuleW64> && ::std::is_same_v<Sdk, IMAGEHLP_MODULEW64>) ||
-          (::std::is_same_v<Local, win32::Address64> && ::std::is_same_v<Sdk, ADDRESS64>) ||
-          (::std::is_same_v<Local, win32::StackFrame64> && ::std::is_same_v<Sdk, STACKFRAME64>) ||
-          (::std::is_same_v<Local, win32::WindowClassExW> && ::std::is_same_v<Sdk, WNDCLASSEXW>) ||
-          (::std::is_same_v<Local, win32::Msg> && ::std::is_same_v<Sdk, MSG>) ||
-          (::std::is_same_v<Local, win32::Rect> && ::std::is_same_v<Sdk, RECT>) ||
-          (::std::is_same_v<Local, win32::PaintStruct> && ::std::is_same_v<Sdk, PAINTSTRUCT>) ||
-          (::std::is_same_v<Local, win32::Guid> && ::std::is_same_v<Sdk, GUID>) ||
-          (::std::is_same_v<Local, win32::Unknown> && ::std::is_same_v<Sdk, IUnknown>) ||
-          (::std::is_same_v<Local, win32::D2d1FactoryType> && ::std::is_same_v<Sdk, D2D1_FACTORY_TYPE>) ||
-          (::std::is_same_v<Local, win32::D2d1FactoryOptions> && ::std::is_same_v<Sdk, D2D1_FACTORY_OPTIONS>) ||
-          (::std::is_same_v<Local, win32::DwriteFactoryType> && ::std::is_same_v<Sdk, DWRITE_FACTORY_TYPE>)> {
-    static constexpr bool is_noexcept = false;
-};
-
-template<typename Local, typename Sdk>
-struct MatchesSdkType<Local*, Sdk*> : MatchesSdkType<Local, Sdk> {};
-
-template<typename Local, typename Sdk>
-struct MatchesSdkType<Local const, Sdk const> : MatchesSdkType<Local, Sdk> {};
-
-template<typename Local, typename Sdk>
-struct MatchesSdkType<Local&, Sdk&> : MatchesSdkType<Local, Sdk> {};
-
-// The Win32 lock and User32 handle declarations intentionally keep SDK types opaque.
-template<>
-struct MatchesSdkType<void*, SRWLOCK*> : ::std::true_type {};
+inline constexpr bool matches_sdk_type = ::std::is_same_v<Local, Sdk>;
 
 template<>
-struct MatchesSdkType<win32::WindowHandle, HWND> : ::std::true_type {};
-
+inline constexpr bool matches_sdk_type<char16_t, WCHAR> = true;
+// On MSVC x86, SIZE_T is unsigned long but std::size_t is unsigned int.
 template<>
-struct MatchesSdkType<win32::MenuHandle, HMENU> : ::std::true_type {};
-
+inline constexpr bool matches_sdk_type<::std::size_t, SIZE_T> = true;
 template<>
-struct MatchesSdkType<win32::DeviceContextHandle, HDC> : ::std::true_type {};
+inline constexpr bool matches_sdk_type<win32::Handle, HANDLE> = true;
+    #if defined(STRICT)
+template<>
+inline constexpr bool matches_sdk_type<win32::Handle, HMODULE> = true;
+    #endif
+
+// NT
+template<>
+inline constexpr bool matches_sdk_type<nt::Long64, LARGE_INTEGER> = true;
+template<>
+inline constexpr bool matches_sdk_type<nt::UnicodeString, UNICODE_STRING> = true;
+template<>
+inline constexpr bool matches_sdk_type<nt::IoStatusBlock, IO_STATUS_BLOCK> = true;
+// Our NT declarations make object attributes const.
+template<>
+inline constexpr bool matches_sdk_type<nt::ObjectAttributes const, OBJECT_ATTRIBUTES> = true;
+
+// Kernel32
+template<>
+inline constexpr bool matches_sdk_type<win32::SecurityAttributes, SECURITY_ATTRIBUTES> = true;
+template<>
+inline constexpr bool matches_sdk_type<win32::Overlapped, OVERLAPPED> = true;
+template<>
+inline constexpr bool matches_sdk_type<void*, SRWLOCK*> = true;
+
+// DbgHelp
+template<>
+inline constexpr bool matches_sdk_type<win32::SymbolInfo, SYMBOL_INFO> = true;
+template<>
+inline constexpr bool matches_sdk_type<win32::SymbolInfoW, SYMBOL_INFOW> = true;
+template<>
+inline constexpr bool matches_sdk_type<win32::ImageHlpLine64, IMAGEHLP_LINE64> = true;
+template<>
+inline constexpr bool matches_sdk_type<win32::ImageHlpLineW64, IMAGEHLP_LINEW64> = true;
+template<>
+inline constexpr bool matches_sdk_type<win32::ModLoadData, MODLOAD_DATA> = true;
+template<>
+inline constexpr bool matches_sdk_type<win32::ImageHlpModuleW64, IMAGEHLP_MODULEW64> = true;
+template<>
+inline constexpr bool matches_sdk_type<win32::Address64, ADDRESS64> = true;
+template<>
+inline constexpr bool matches_sdk_type<win32::StackFrame64, STACKFRAME64> = true;
+
+// User32
+template<>
+inline constexpr bool matches_sdk_type<win32::WindowHandle, HWND> = true;
+template<>
+inline constexpr bool matches_sdk_type<win32::MenuHandle, HMENU> = true;
+template<>
+inline constexpr bool matches_sdk_type<win32::DeviceContextHandle, HDC> = true;
+template<>
+inline constexpr bool matches_sdk_type<win32::WindowClassExW, WNDCLASSEXW> = true;
+template<>
+inline constexpr bool matches_sdk_type<win32::Msg, MSG> = true;
+template<>
+inline constexpr bool matches_sdk_type<win32::Rect, RECT> = true;
+template<>
+inline constexpr bool matches_sdk_type<win32::PaintStruct, PAINTSTRUCT> = true;
+
+// Direct2D and DirectWrite
+template<>
+inline constexpr bool matches_sdk_type<win32::Guid, GUID> = true;
+template<>
+inline constexpr bool matches_sdk_type<win32::Unknown, IUnknown> = true;
+template<>
+inline constexpr bool matches_sdk_type<win32::D2d1FactoryType, D2D1_FACTORY_TYPE> = true;
+template<>
+inline constexpr bool matches_sdk_type<win32::D2d1FactoryOptions, D2D1_FACTORY_OPTIONS> = true;
+template<>
+inline constexpr bool matches_sdk_type<win32::DwriteFactoryType, DWRITE_FACTORY_TYPE> = true;
+
+template<typename Local, typename Sdk>
+inline constexpr bool matches_sdk_type<Local*, Sdk*> = matches_sdk_type<Local, Sdk>;
+
+template<typename Local, typename Sdk>
+inline constexpr bool matches_sdk_type<Local const, Sdk const> = matches_sdk_type<Local, Sdk>;
+
+template<typename Local, typename Sdk>
+inline constexpr bool matches_sdk_type<Local&, Sdk&> = matches_sdk_type<Local, Sdk>;
 
 template<typename LocalReturn, typename SdkReturn, bool LocalNoexcept, bool SdkNoexcept, typename... LocalArgs,
          typename... SdkArgs>
-struct MatchesSdkType<LocalReturn(WINAPI*)(LocalArgs...) noexcept(LocalNoexcept),
-                      SdkReturn(WINAPI*)(SdkArgs...) noexcept(SdkNoexcept)> {
-    [[nodiscard]]
-    static consteval auto matches() noexcept -> bool {
-        if constexpr (sizeof...(LocalArgs) != sizeof...(SdkArgs)) {
-            return false;
-        }
-        else {
-            return (!SdkNoexcept || LocalNoexcept) && MatchesSdkType<LocalReturn, SdkReturn>::value &&
-                   (MatchesSdkType<LocalArgs, SdkArgs>::value && ...);
-        }
-    }
-
-    static constexpr bool value = matches();
-    static constexpr bool is_noexcept = LocalNoexcept;
-};
+    requires (sizeof...(LocalArgs) == sizeof...(SdkArgs))
+inline constexpr bool matches_sdk_type<LocalReturn(WINAPI*)(LocalArgs...) noexcept(LocalNoexcept),
+                                       SdkReturn(WINAPI*)(SdkArgs...) noexcept(SdkNoexcept)> =
+    (!SdkNoexcept || LocalNoexcept) && matches_sdk_type<LocalReturn, SdkReturn> &&
+    (matches_sdk_type<LocalArgs, SdkArgs> && ...);
 
 // Deduction drops SDK-only attributes such as Clang's noreturn function type
-// attribute, while keeping the calling convention and exception specification.
-// Imports must retain the library's noexcept contract; callbacks may throw.
-template<typename Local, typename SdkReturn, bool SdkNoexcept, typename... SdkArgs>
+// attribute. Imports must retain the library's noexcept contract; callbacks may throw.
+template<typename LocalReturn, typename SdkReturn, bool SdkNoexcept, typename... LocalArgs, typename... SdkArgs>
 [[nodiscard]]
-consteval auto matches_sdk_import(Local, SdkReturn(WINAPI*)(SdkArgs...) noexcept(SdkNoexcept)) noexcept -> bool {
+consteval auto matches_sdk_import(LocalReturn(WINAPI*)(LocalArgs...) noexcept,
+                                  SdkReturn(WINAPI*)(SdkArgs...) noexcept(SdkNoexcept)) noexcept -> bool {
+    using Local = LocalReturn(WINAPI*)(LocalArgs...) noexcept;
     using Sdk = SdkReturn(WINAPI*)(SdkArgs...) noexcept(SdkNoexcept);
-    return MatchesSdkType<Local, Sdk>::value && MatchesSdkType<Local, Sdk>::is_noexcept;
+    return matches_sdk_type<Local, Sdk>;
 }
-
-} // namespace
 
 // Use platform declarations as the signature oracle. Native APIs absent from
 // those headers do not get a second, hand-written copy of their signature here.
@@ -160,7 +178,7 @@ static_assert(matches_sdk_import(&nt::NtDeviceIoControlFile, &::NtDeviceIoContro
 static_assert(matches_sdk_import(&nt::ZwDeviceIoControlFile, &::NtDeviceIoControlFile));
 static_assert(matches_sdk_import(&nt::NtWaitForSingleObject, &::NtWaitForSingleObject));
 static_assert(matches_sdk_import(&nt::RtlInitUnicodeString, &::RtlInitUnicodeString));
-static_assert(MatchesSdkType<nt::IoApcRoutine, PIO_APC_ROUTINE>::value);
+static_assert(matches_sdk_type<nt::IoApcRoutine, PIO_APC_ROUTINE>);
 
 static_assert(matches_sdk_import(&win32::LoadLibraryExW, &::LoadLibraryExW));
 static_assert(matches_sdk_import(&win32::GetProcAddress, &::GetProcAddress));
@@ -176,7 +194,7 @@ static_assert(matches_sdk_import(&win32::CreateThread, &::CreateThread));
 static_assert(matches_sdk_import(&win32::CreateSemaphoreA, &::CreateSemaphoreA));
 static_assert(matches_sdk_import(&win32::CreateSemaphoreW, &::CreateSemaphoreW));
 static_assert(matches_sdk_import(&win32::ReleaseSemaphore, &::ReleaseSemaphore));
-static_assert(MatchesSdkType<win32::ThreadStartRoutine, LPTHREAD_START_ROUTINE>::value);
+static_assert(matches_sdk_type<win32::ThreadStartRoutine, LPTHREAD_START_ROUTINE>);
 
 static_assert(matches_sdk_import(&win32::SymInitialize, &::SymInitialize));
 static_assert(matches_sdk_import(&win32::SymRefreshModuleList, &::SymRefreshModuleList));
@@ -191,11 +209,11 @@ static_assert(matches_sdk_import(&win32::SymEnumSymbolsW, &::SymEnumSymbolsW));
 static_assert(matches_sdk_import(&win32::SymGetLineFromAddrW64, &::SymGetLineFromAddrW64));
 static_assert(matches_sdk_import(&win32::UnDecorateSymbolNameW, &::UnDecorateSymbolNameW));
 static_assert(matches_sdk_import(&win32::StackWalk64, &::StackWalk64));
-static_assert(MatchesSdkType<win32::SymEnumSymbolsCallbackW, PSYM_ENUMERATESYMBOLS_CALLBACKW>::value);
-static_assert(MatchesSdkType<win32::ReadProcessMemoryRoutine64, PREAD_PROCESS_MEMORY_ROUTINE64>::value);
-static_assert(MatchesSdkType<win32::FunctionTableAccessRoutine64, PFUNCTION_TABLE_ACCESS_ROUTINE64>::value);
-static_assert(MatchesSdkType<win32::GetModuleBaseRoutine64, PGET_MODULE_BASE_ROUTINE64>::value);
-static_assert(MatchesSdkType<win32::TranslateAddressRoutine64, PTRANSLATE_ADDRESS_ROUTINE64>::value);
+static_assert(matches_sdk_type<win32::SymEnumSymbolsCallbackW, PSYM_ENUMERATESYMBOLS_CALLBACKW>);
+static_assert(matches_sdk_type<win32::ReadProcessMemoryRoutine64, PREAD_PROCESS_MEMORY_ROUTINE64>);
+static_assert(matches_sdk_type<win32::FunctionTableAccessRoutine64, PFUNCTION_TABLE_ACCESS_ROUTINE64>);
+static_assert(matches_sdk_type<win32::GetModuleBaseRoutine64, PGET_MODULE_BASE_ROUTINE64>);
+static_assert(matches_sdk_type<win32::TranslateAddressRoutine64, PTRANSLATE_ADDRESS_ROUTINE64>);
 
 static_assert(matches_sdk_import(&win32::RegisterClassExW, &::RegisterClassExW));
 static_assert(matches_sdk_import(&win32::UnregisterClassW, &::UnregisterClassW));
@@ -218,7 +236,7 @@ static_assert(matches_sdk_import(&win32::EndPaint, &::EndPaint));
 static_assert(matches_sdk_import(&win32::GetDpiForWindow, &::GetDpiForWindow));
 static_assert(matches_sdk_import(&win32::AdjustWindowRectExForDpi, &::AdjustWindowRectExForDpi));
     #endif
-static_assert(MatchesSdkType<win32::WindowProc, WNDPROC>::value);
+static_assert(matches_sdk_type<win32::WindowProc, WNDPROC>);
 
 // Select the four-argument SDK export from the C++ convenience overloads.
 static_assert(matches_sdk_import(&win32::D2D1CreateFactory,
@@ -494,4 +512,6 @@ static_assert(sizeof(win32::ImageHlpModuleW64) == sizeof(IMAGEHLP_MODULEW64));
 static_assert(alignof(win32::ImageHlpModuleW64) == alignof(IMAGEHLP_MODULEW64));
 static_assert(offsetof(win32::ImageHlpModuleW64, pdb_signature70) == offsetof(IMAGEHLP_MODULEW64, PdbSig70));
 static_assert(offsetof(win32::ImageHlpModuleW64, reserved) == offsetof(IMAGEHLP_MODULEW64, Reserved));
+
+} // namespace pltxt2htm_test::windows_symbols
 #endif
