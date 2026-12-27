@@ -96,6 +96,10 @@ using ::pltxt2htm::Unit;
 using ::pltxt2htm::ValueWithUnit;
 using ::pltxt2htm::FontSize;
 
+using ::pltxt2htm::Margin;
+using ::pltxt2htm::MarginValue;
+using ::pltxt2htm::MarginValueTryParseResult;
+
 using ::pltxt2htm::Color;
 using ::pltxt2htm::ColorTryParseResult;
 
