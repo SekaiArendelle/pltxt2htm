@@ -76,7 +76,7 @@ public:
     template<details::is_non_zero_unsigned_integer U>
     constexpr explicit(::std::numeric_limits<T>::digits < ::std::numeric_limits<U>::digits)
         NonZero(NonZero<U> const& other) noexcept
-        : NonZero{from(static_cast<T>(other))} {
+        : NonZero{NonZero::from(static_cast<T>(other))} {
     }
 
     // Clang can skip defaulted explicit-object assignment during constant evaluation.
@@ -370,7 +370,7 @@ public:
     // Narrow only after evaluating the expression, then check before committing the result.
     template<details::non_zero_operand U>
     constexpr auto operator+=(this NonZero& self, U const& right) noexcept -> NonZero& {
-        return self = from(static_cast<T>(self + right));
+        return self = NonZero::from(static_cast<T>(self + right));
     }
 
     template<::std::integral U>
@@ -382,7 +382,7 @@ public:
 
     template<details::non_zero_operand U>
     constexpr auto operator-=(this NonZero& self, U const& right) noexcept -> NonZero& {
-        return self = from(static_cast<T>(self - right));
+        return self = NonZero::from(static_cast<T>(self - right));
     }
 
     template<::std::integral U>
@@ -394,7 +394,7 @@ public:
 
     template<details::non_zero_operand U>
     constexpr auto operator*=(this NonZero& self, U const& right) noexcept -> NonZero& {
-        return self = from(static_cast<T>(self * right));
+        return self = NonZero::from(static_cast<T>(self * right));
     }
 
     template<::std::integral U>
@@ -406,7 +406,7 @@ public:
 
     template<details::non_zero_operand U>
     constexpr auto operator/=(this NonZero& self, U const& right) noexcept -> NonZero& {
-        return self = from(static_cast<T>(self / right));
+        return self = NonZero::from(static_cast<T>(self / right));
     }
 
     template<::std::integral U>
@@ -418,7 +418,7 @@ public:
 
     template<details::non_zero_operand U>
     constexpr auto operator%=(this NonZero& self, U const& right) noexcept -> NonZero& {
-        return self = from(static_cast<T>(self % right));
+        return self = NonZero::from(static_cast<T>(self % right));
     }
 
     template<::std::integral U>
@@ -430,7 +430,7 @@ public:
 
     template<details::non_zero_operand U>
     constexpr auto operator&=(this NonZero& self, U const& right) noexcept -> NonZero& {
-        return self = from(static_cast<T>(self & right));
+        return self = NonZero::from(static_cast<T>(self & right));
     }
 
     template<::std::integral U>
@@ -442,7 +442,7 @@ public:
 
     template<details::non_zero_operand U>
     constexpr auto operator|=(this NonZero& self, U const& right) noexcept -> NonZero& {
-        return self = from(static_cast<T>(self | right));
+        return self = NonZero::from(static_cast<T>(self | right));
     }
 
     template<::std::integral U>
@@ -454,7 +454,7 @@ public:
 
     template<details::non_zero_operand U>
     constexpr auto operator^=(this NonZero& self, U const& right) noexcept -> NonZero& {
-        return self = from(static_cast<T>(self ^ right));
+        return self = NonZero::from(static_cast<T>(self ^ right));
     }
 
     template<::std::integral U>
@@ -466,7 +466,7 @@ public:
 
     template<details::non_zero_operand U>
     constexpr auto operator<<=(this NonZero& self, U const& right) noexcept -> NonZero& {
-        return self = from(static_cast<T>(self << right));
+        return self = NonZero::from(static_cast<T>(self << right));
     }
 
     template<::std::integral U>
@@ -478,7 +478,7 @@ public:
 
     template<details::non_zero_operand U>
     constexpr auto operator>>=(this NonZero& self, U const& right) noexcept -> NonZero& {
-        return self = from(static_cast<T>(self >> right));
+        return self = NonZero::from(static_cast<T>(self >> right));
     }
 
     template<::std::integral U>
