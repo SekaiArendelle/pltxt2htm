@@ -177,11 +177,16 @@ TEST_SUITE("numeric_integers") {
     TEST_CASE_TEMPLATE("numeric-limits", T, ::pltxt2htm::numeric::UInt128, ::pltxt2htm::numeric::UInt192) {
         using Limits = ::std::numeric_limits<T>;
         constexpr bool is_128 = ::std::same_as<T, ::pltxt2htm::numeric::UInt128>;
+        static_assert(!::std::is_base_of_v<::std::numeric_limits<::std::uint64_t>, Limits>);
         static_assert(Limits::is_specialized && Limits::is_integer && Limits::is_exact);
         static_assert(!Limits::is_signed && Limits::is_bounded && Limits::is_modulo);
         static_assert(Limits::radix == 2 && Limits::digits == (is_128 ? 128 : 192));
         static_assert(Limits::digits10 == (is_128 ? 38 : 57) && Limits::max_digits10 == 0);
+        static_assert(Limits::min_exponent == 0 && Limits::min_exponent10 == 0);
+        static_assert(Limits::max_exponent == 0 && Limits::max_exponent10 == 0);
         static_assert(!Limits::has_infinity && !Limits::has_quiet_NaN && !Limits::has_signaling_NaN);
+        static_assert(!Limits::is_iec559 && !Limits::traps && !Limits::tinyness_before);
+        static_assert(Limits::round_style == ::std::round_toward_zero);
         static_assert(::std::same_as<decltype(Limits::min()), T> && Limits::min() == T{});
         static_assert(::std::same_as<decltype(Limits::lowest()), T> && Limits::lowest() == T{});
         static_assert(::std::same_as<decltype(Limits::max()), T> && Limits::max() == T{-1});

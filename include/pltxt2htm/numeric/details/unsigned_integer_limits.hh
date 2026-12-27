@@ -1,18 +1,39 @@
 #pragma once
 
-#include <cstdint>
 #include <limits>
 
 #include "../../details/macros/push_macro_hygiene.hh"
 
 namespace pltxt2htm::numeric::details {
 
-// Share the platform's unsigned integer properties, replacing the precision and
-// every value-returning function so that even the floating-point fallbacks return T.
 template<typename T, int Bits, int DecimalDigits>
-struct UnsignedIntegerLimits : ::std::numeric_limits<::std::uint64_t> {
+struct UnsignedIntegerLimits {
+    static constexpr bool is_specialized{true};
     static constexpr int digits{Bits};
     static constexpr int digits10{DecimalDigits};
+    static constexpr int max_digits10{0};
+    static constexpr bool is_signed{false};
+    static constexpr bool is_integer{true};
+    static constexpr bool is_exact{true};
+    static constexpr int radix{2};
+
+    static constexpr int min_exponent{0};
+    static constexpr int min_exponent10{0};
+    static constexpr int max_exponent{0};
+    static constexpr int max_exponent10{0};
+    static constexpr bool has_infinity{false};
+    static constexpr bool has_quiet_NaN{false};
+    static constexpr bool has_signaling_NaN{false};
+    [[deprecated]] static constexpr auto has_denorm = ::std::denorm_absent;
+    [[deprecated]] static constexpr bool has_denorm_loss{false};
+
+    static constexpr bool is_iec559{false};
+    static constexpr bool is_bounded{true};
+    static constexpr bool is_modulo{true};
+    // Overflow wraps; division by zero is outside the arithmetic contract.
+    static constexpr bool traps{false};
+    static constexpr bool tinyness_before{false};
+    static constexpr ::std::float_round_style round_style{::std::round_toward_zero};
 
     [[nodiscard]]
     static constexpr auto min() noexcept -> T {
