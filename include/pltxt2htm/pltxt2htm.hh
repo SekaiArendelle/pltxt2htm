@@ -29,6 +29,7 @@
 #include "container/vector.hh"
 #include "numeric/uint128.hh"
 #include "numeric/uint192.hh"
+#include "numeric/ubitint.hh"
 #include "numeric/bit.hh"
 #include "parser.hh"
 #include "inline_parser.hh"
