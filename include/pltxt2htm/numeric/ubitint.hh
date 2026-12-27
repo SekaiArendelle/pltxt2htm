@@ -10,14 +10,16 @@
  *          Operators are hidden friends found through argument-dependent lookup. They accept
  *          built-in integer operands in either order and UBitInt operands of other widths;
  *          mixed-width arithmetic, bitwise, and comparison operations use the larger width,
- *          while shifting keeps the left operand's width. Conversions from unsigned integers,
+ *          while shifts use the promoted left operand's width. Conversions from unsigned integers,
  *          to built-in integers, and between UBitInt widths are implicit only when lossless;
  *          signed construction, narrowing conversions, and conversion to bool are explicit.
  *          Built-in operands contribute their declared type's value bits plus a sign bit for signed types
  *          (bool contributes one bit), without integer promotion. Arithmetic and bitwise operators
  *          convert signed operands modulo the common width. Comparisons use mathematical values:
  *          every negative integer is less than every UBitInt value. Ordinary assignment requires
- *          a lossless implicit conversion; compound assignment truncates to the destination.
+ *          a lossless implicit conversion. Arithmetic and bitwise compound assignments require
+ *          lossless writeback. Shift assignments convert the promoted result back to the left
+ *          operand's type as for built-in shifts.
  */
 
 #pragma once
@@ -355,65 +357,65 @@ public:
 
     template<typename T>
     constexpr auto operator+=(this UBitInt& self, T const& other) noexcept -> UBitInt<N>&
-        requires (UBitInt<N>::any_operand_v<T>)
+        requires (UBitInt<N>::any_operand_v<T> && requires { self = self + other; })
     {
-        self = static_cast<UBitInt<N>>(self + other);
+        self = self + other;
         return self;
     }
 
     template<typename T>
     constexpr auto operator-=(this UBitInt& self, T const& other) noexcept -> UBitInt<N>&
-        requires (UBitInt<N>::any_operand_v<T>)
+        requires (UBitInt<N>::any_operand_v<T> && requires { self = self - other; })
     {
-        self = static_cast<UBitInt<N>>(self - other);
+        self = self - other;
         return self;
     }
 
     template<typename T>
     constexpr auto operator*=(this UBitInt& self, T const& other) noexcept -> UBitInt<N>&
-        requires (UBitInt<N>::any_operand_v<T>)
+        requires (UBitInt<N>::any_operand_v<T> && requires { self = self * other; })
     {
-        self = static_cast<UBitInt<N>>(self * other);
+        self = self * other;
         return self;
     }
 
     template<typename T>
     constexpr auto operator/=(this UBitInt& self, T const& other) noexcept -> UBitInt<N>&
-        requires (UBitInt<N>::any_operand_v<T>)
+        requires (UBitInt<N>::any_operand_v<T> && requires { self = self / other; })
     {
-        self = static_cast<UBitInt<N>>(self / other);
+        self = self / other;
         return self;
     }
 
     template<typename T>
     constexpr auto operator%=(this UBitInt& self, T const& other) noexcept -> UBitInt<N>&
-        requires (UBitInt<N>::any_operand_v<T>)
+        requires (UBitInt<N>::any_operand_v<T> && requires { self = self % other; })
     {
-        self = static_cast<UBitInt<N>>(self % other);
+        self = self % other;
         return self;
     }
 
     template<typename T>
     constexpr auto operator&=(this UBitInt& self, T const& other) noexcept -> UBitInt<N>&
-        requires (UBitInt<N>::any_operand_v<T>)
+        requires (UBitInt<N>::any_operand_v<T> && requires { self = self & other; })
     {
-        self = static_cast<UBitInt<N>>(self & other);
+        self = self & other;
         return self;
     }
 
     template<typename T>
     constexpr auto operator|=(this UBitInt& self, T const& other) noexcept -> UBitInt<N>&
-        requires (UBitInt<N>::any_operand_v<T>)
+        requires (UBitInt<N>::any_operand_v<T> && requires { self = self | other; })
     {
-        self = static_cast<UBitInt<N>>(self | other);
+        self = self | other;
         return self;
     }
 
     template<typename T>
     constexpr auto operator^=(this UBitInt& self, T const& other) noexcept -> UBitInt<N>&
-        requires (UBitInt<N>::any_operand_v<T>)
+        requires (UBitInt<N>::any_operand_v<T> && requires { self = self ^ other; })
     {
-        self = static_cast<UBitInt<N>>(self ^ other);
+        self = self ^ other;
         return self;
     }
 
@@ -434,7 +436,7 @@ public:
     }
 
     constexpr auto operator++(this UBitInt& self) noexcept -> UBitInt<N>& {
-        return self += 1u;
+        return self += UBitInt<N>{1};
     }
 
     constexpr auto operator++(this UBitInt& self, int) noexcept -> UBitInt<N> {
@@ -444,7 +446,7 @@ public:
     }
 
     constexpr auto operator--(this UBitInt& self) noexcept -> UBitInt<N>& {
-        return self -= 1u;
+        return self -= UBitInt<N>{1};
     }
 
     constexpr auto operator--(this UBitInt& self, int) noexcept -> UBitInt<N> {
@@ -891,67 +893,96 @@ private:
         return result_type{left} <=> result_type{right};
     }
 
+    // Deleted fallbacks prevent implicit conversions from selecting narrowing built-in operators.
+    template<typename L>
+    static constexpr bool compound_destination_v =
+        details::unsigned_integer<L> && !::std::is_const_v<L> && UBitInt<N>::lossless_conversion_v<L>;
+
+    template<details::integer L>
+    friend constexpr auto operator+=(L&, UBitInt<N> const&) noexcept -> L& = delete;
+
     template<details::integer L>
     friend constexpr auto operator+=(L& left, UBitInt<N> const& right) noexcept -> L&
-        requires (!::std::is_const_v<L>)
+        requires (UBitInt<N>::compound_destination_v<L>)
     {
-        left = static_cast<L>(left + right);
+        left = left + right;
         return left;
     }
+
+    template<details::integer L>
+    friend constexpr auto operator-=(L&, UBitInt<N> const&) noexcept -> L& = delete;
 
     template<details::integer L>
     friend constexpr auto operator-=(L& left, UBitInt<N> const& right) noexcept -> L&
-        requires (!::std::is_const_v<L>)
+        requires (UBitInt<N>::compound_destination_v<L>)
     {
-        left = static_cast<L>(left - right);
+        left = left - right;
         return left;
     }
+
+    template<details::integer L>
+    friend constexpr auto operator*=(L&, UBitInt<N> const&) noexcept -> L& = delete;
 
     template<details::integer L>
     friend constexpr auto operator*=(L& left, UBitInt<N> const& right) noexcept -> L&
-        requires (!::std::is_const_v<L>)
+        requires (UBitInt<N>::compound_destination_v<L>)
     {
-        left = static_cast<L>(left * right);
+        left = left * right;
         return left;
     }
+
+    template<details::integer L>
+    friend constexpr auto operator/=(L&, UBitInt<N> const&) noexcept -> L& = delete;
 
     template<details::integer L>
     friend constexpr auto operator/=(L& left, UBitInt<N> const& right) noexcept -> L&
-        requires (!::std::is_const_v<L>)
+        requires (UBitInt<N>::compound_destination_v<L>)
     {
-        left = static_cast<L>(left / right);
+        left = left / right;
         return left;
     }
+
+    template<details::integer L>
+    friend constexpr auto operator%=(L&, UBitInt<N> const&) noexcept -> L& = delete;
 
     template<details::integer L>
     friend constexpr auto operator%=(L& left, UBitInt<N> const& right) noexcept -> L&
-        requires (!::std::is_const_v<L>)
+        requires (UBitInt<N>::compound_destination_v<L>)
     {
-        left = static_cast<L>(left % right);
+        left = left % right;
         return left;
     }
+
+    template<details::integer L>
+    friend constexpr auto operator&=(L&, UBitInt<N> const&) noexcept -> L& = delete;
 
     template<details::integer L>
     friend constexpr auto operator&=(L& left, UBitInt<N> const& right) noexcept -> L&
-        requires (!::std::is_const_v<L>)
+        requires (UBitInt<N>::compound_destination_v<L>)
     {
-        left = static_cast<L>(left & right);
+        left = left & right;
         return left;
     }
+
+    template<details::integer L>
+    friend constexpr auto operator|=(L&, UBitInt<N> const&) noexcept -> L& = delete;
 
     template<details::integer L>
     friend constexpr auto operator|=(L& left, UBitInt<N> const& right) noexcept -> L&
-        requires (!::std::is_const_v<L>)
+        requires (UBitInt<N>::compound_destination_v<L>)
     {
-        left = static_cast<L>(left | right);
+        left = left | right;
         return left;
     }
 
     template<details::integer L>
+    friend constexpr auto operator^=(L&, UBitInt<N> const&) noexcept -> L& = delete;
+
+    template<details::integer L>
     friend constexpr auto operator^=(L& left, UBitInt<N> const& right) noexcept -> L&
-        requires (!::std::is_const_v<L>)
+        requires (UBitInt<N>::compound_destination_v<L>)
     {
-        left = static_cast<L>(left ^ right);
+        left = left ^ right;
         return left;
     }
 
@@ -959,7 +990,7 @@ private:
     friend constexpr auto operator<<=(L& left, UBitInt<N> const& right) noexcept -> L&
         requires (!::std::is_const_v<L>)
     {
-        left = static_cast<L>(left << right);
+        left = left << right;
         return left;
     }
 
@@ -967,7 +998,7 @@ private:
     friend constexpr auto operator>>=(L& left, UBitInt<N> const& right) noexcept -> L&
         requires (!::std::is_const_v<L>)
     {
-        left = static_cast<L>(left >> right);
+        left = left >> right;
         return left;
     }
 

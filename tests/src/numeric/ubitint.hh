@@ -162,11 +162,11 @@ TEST_SUITE("numeric_integers") {
         CHECK(n == 0);
 
         auto value = U12{12};
-        value += 5;
-        value -= 2;
-        value *= 3;
-        value /= 4;
-        value %= 7;
+        value += U12{5};
+        value -= U12{2};
+        value *= U12{3};
+        value /= U12{4};
+        value %= U12{7};
         CHECK(value == 4);
         value = U12{3};
         value <<= 4;
@@ -174,9 +174,9 @@ TEST_SUITE("numeric_integers") {
         value >>= 2;
         CHECK(value == 12);
         value = U12{12};
-        value |= 0x18;
-        value &= 0x1e;
-        value ^= 0x1c;
+        value |= U12{0x18};
+        value &= U12{0x1e};
+        value ^= U12{0x1c};
         CHECK(value == 0);
 
         value = U12{0xfff};
@@ -292,37 +292,60 @@ TEST_SUITE("numeric_integers") {
 
     TEST_CASE("ubitint-built-in-destinations") {
         using ::pltxt2htm::numeric::UBitInt;
+        using U32 = UBitInt<32>;
         using U100 = UBitInt<100>;
+        auto wide = U100{2};
+        wide += -1;
+        CHECK(wide == 1);
+        int shifted = 2;
+        shifted <<= U100{1};
+        CHECK(shifted == 4);
+        shifted >>= U100{1};
+        CHECK(shifted == 2);
 
         unsigned narrow = 0xffffffffu;
-        CHECK(::std::addressof(narrow += U100{2}) == ::std::addressof(narrow));
+        CHECK(::std::addressof(narrow += U32{2}) == ::std::addressof(narrow));
         CHECK(narrow == 1);
-        narrow -= U100{3};
+        narrow -= U32{3};
         CHECK(narrow == 0xfffffffeu);
-        narrow *= U100{3};
+        narrow *= U32{3};
         CHECK(narrow == 0xfffffffau);
-        narrow /= U100{4};
+        narrow /= U32{4};
         CHECK(narrow == 0x3ffffffeu);
-        narrow %= U100{0x10};
+        narrow %= U32{0x10};
         CHECK(narrow == 0xeu);
-        narrow |= U100{0x10};
-        narrow &= U100{0x1e};
-        narrow ^= U100{0x1c};
+        narrow |= U32{0x10};
+        narrow &= U32{0x1e};
+        narrow ^= U32{0x1c};
         CHECK(narrow == 2);
         narrow <<= U100{2};
         CHECK(narrow == 8);
         narrow >>= U100{1};
         CHECK(narrow == 4);
 
-        int signed_value = 7;
-        signed_value += U100{-9};
-        CHECK(signed_value == -2);
-        signed_value *= U100{-3};
-        CHECK(signed_value == 6);
+        ::std::uint8_t byte{255};
+        byte += UBitInt<8>{1};
+        CHECK(byte == 0);
+        byte = 0x81;
+        CHECK((byte << U100{1}) == 0x102);
+        CHECK(::std::addressof(byte <<= U100{1}) == ::std::addressof(byte));
+        CHECK(byte == 2);
+        byte >>= UBitInt<8>{1};
+        CHECK(byte == 1);
+        byte <<= U100{8};
+        CHECK(byte == 0);
 
-        bool flag = false;
-        flag |= U100{1} << 80;
+        ::std::int8_t signed_byte = 64;
+        signed_byte <<= U100{1};
+        CHECK(signed_byte == -128);
+        signed_byte >>= U100{1};
+        CHECK(signed_byte == -64);
+
+        bool flag = true;
+        flag <<= U100{1};
         CHECK(flag);
+        flag >>= U100{1};
+        CHECK_FALSE(flag);
     }
 
     TEST_CASE("ubitint-class-contract") {
@@ -426,31 +449,31 @@ TEST_SUITE("numeric_integers") {
         CHECK((U100{0x1} << U12{4}) == U100{0x10});
 
         auto compound = U12{0xff0};
-        static_assert(::std::same_as<decltype(compound += U13{}), U12&>);
-        compound += U13{0x20};
+        static_assert(::std::same_as<decltype(compound += U8{}), U12&>);
+        compound += U8{0x20};
         CHECK(compound == U12{0x10});
         compound >>= U13{4};
         CHECK(compound == U12{0x1});
         compound = U12{0xfff};
-        compound -= U13{0x1};
+        compound -= U8{0x1};
         CHECK(compound == U12{0xffe});
         compound = U12{0x800};
-        compound *= U13{2};
+        compound *= U8{2};
         CHECK(compound == U12{0});
         compound = U12{0xabc};
-        compound /= U13{0x12};
+        compound /= U8{0x12};
         CHECK(compound == U12{0x98});
         compound = U12{0xabc};
-        compound %= U13{0x12};
+        compound %= U8{0x12};
         CHECK(compound == U12{0xc});
         compound = U12{0xfff};
-        compound &= U13{0x100};
+        compound &= UBitInt<9>{0x100};
         CHECK(compound == U12{0x100});
         compound = U12{0x100};
-        compound |= U13{0x1};
+        compound |= U8{0x1};
         CHECK(compound == U12{0x101});
         compound = U12{0x1ff};
-        compound ^= U13{0x100};
+        compound ^= UBitInt<9>{0x100};
         CHECK(compound == U12{0xff});
         compound = U12{0x1};
         compound <<= U13{4};

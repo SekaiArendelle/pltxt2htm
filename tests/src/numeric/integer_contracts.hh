@@ -119,7 +119,20 @@ concept shift_contract = requires(L const& left, R const& right) {
 };
 
 template<typename L, typename R>
-concept compound_contract = requires(L& left, R const& right) {
+concept bitint_has_compound =
+    requires(L& left, R const& right) { left += right; } || requires(L& left, R const& right) { left -= right; } ||
+    requires(L& left, R const& right) { left *= right; } || requires(L& left, R const& right) { left /= right; } ||
+    requires(L& left, R const& right) { left %= right; } || requires(L& left, R const& right) { left &= right; } ||
+    requires(L& left, R const& right) { left |= right; } || requires(L& left, R const& right) { left ^= right; };
+
+template<typename L, typename R>
+concept shift_assignment_contract = requires(L& left, R const& right) {
+    { left <<= right } noexcept -> ::std::same_as<L&>;
+    { left >>= right } noexcept -> ::std::same_as<L&>;
+};
+
+template<typename L, typename R>
+concept compound_contract = shift_assignment_contract<L, R> && requires(L& left, R const& right) {
     { left += right } noexcept -> ::std::same_as<L&>;
     { left -= right } noexcept -> ::std::same_as<L&>;
     { left *= right } noexcept -> ::std::same_as<L&>;
@@ -128,8 +141,6 @@ concept compound_contract = requires(L& left, R const& right) {
     { left &= right } noexcept -> ::std::same_as<L&>;
     { left |= right } noexcept -> ::std::same_as<L&>;
     { left ^= right } noexcept -> ::std::same_as<L&>;
-    { left <<= right } noexcept -> ::std::same_as<L&>;
-    { left >>= right } noexcept -> ::std::same_as<L&>;
 };
 
 template<typename L, typename R>
@@ -146,7 +157,11 @@ template<typename T, typename Operand>
 consteval auto operand_contract() -> bool {
     return binary_contract<T, Operand, T> && binary_contract<Operand, T, T> && shift_contract<T, Operand, T> &&
            shift_contract<Operand, T, decltype(+Operand{})> && compound_contract<T, Operand> &&
-           compound_contract<Operand, T>;
+           !requires(Operand const& left, T right) { left <<= right; } &&
+           !requires(Operand const& left, T right) { left >>= right; } &&
+           (::pltxt2htm::numeric::is_ubitint<T>
+                ? !bitint_has_compound<Operand, T> && shift_assignment_contract<Operand, T>
+                : compound_contract<Operand, T>);
 }
 
 template<typename T>
@@ -254,6 +269,24 @@ TEST_SUITE("numeric_integers") {
         static_assert(operand_contract<T, ::pltxt2htm_test::numeric_details::NativeInt128>());
 #endif
         CHECK(sizeof(T) == (::std::same_as<T, UInt128> ? 16 : 24));
+    }
+
+    TEST_CASE("ubitint-compound-assignment-contracts") {
+        using ::pltxt2htm::numeric::UBitInt;
+        using U12 = UBitInt<12>;
+        using U13 = UBitInt<13>;
+        using U100 = UBitInt<100>;
+        using ::pltxt2htm_test::numeric_details::bitint_has_compound;
+        using ::pltxt2htm_test::numeric_details::shift_assignment_contract;
+        static_assert(!bitint_has_compound<unsigned, U100>);
+        static_assert(!bitint_has_compound<int, UBitInt<8>>);
+        static_assert(!bitint_has_compound<bool, UBitInt<1>>);
+        static_assert(!bitint_has_compound<::std::uint8_t, UBitInt<9>>);
+        static_assert(shift_assignment_contract<::std::uint8_t, UBitInt<8>>);
+
+        static_assert(!bitint_has_compound<U12, U13>);
+        static_assert(!bitint_has_compound<U12, unsigned>);
+        static_assert(!bitint_has_compound<U12, int>);
     }
 
     TEST_CASE("cross-width-and-built-in-destinations") {
