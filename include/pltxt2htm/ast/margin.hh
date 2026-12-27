@@ -160,7 +160,7 @@ constexpr auto to_legacy_margin_side(container::Optional<MarginValue> const& sid
     if (side.has_value() == false) {
         return container::nullopt;
     }
-    return ValueWithUnit<::std::size_t>{side.value().get_value(), side.value().get_unit()};
+    return ValueWithUnit<::std::size_t>{.value = side.value().get_value(), .unit = side.value().get_unit()};
 }
 } // namespace details
 } // namespace pltxt2htm
