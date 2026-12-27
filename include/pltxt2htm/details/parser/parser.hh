@@ -11,7 +11,7 @@
 #include "../call_stack.hh"
 #include "../../container/string_view.hh"
 #include "../../container/optional.hh"
-#include "../utils.hh"
+#include "../literal_string_match.hh"
 #include "../../ast/ast.hh"
 #include "../../inline_parser.hh"
 #include "list_ast.hh"
@@ -22,6 +22,7 @@
 #include "frame_context.hh"
 #include "non_nestable_tag.hh"
 #include "try_parse.hh"
+#include "../macros/push_features.hh"
 #include "../macros/push_contracts.hh"
 
 namespace pltxt2htm::details {
@@ -380,18 +381,10 @@ entry:
                         parent_text.subview(parent_index), call_stack, parent_frame.subast);
                     parent_index += fwd;
                     if (restart) {
-#if __cpp_break_label >= 202611L
-                        continue entry;
-#else
-                        goto entry;
-#endif
+                        PLTXT2HTM_CONTINUE_LABEL(entry);
                     }
                 }
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             switch (frame_iter->get_type()) {
             case ListNodeType::list_li: {
@@ -401,11 +394,7 @@ entry:
                     FrontendContextVariant{ParserFrameContextWithPltextInfo{text}, ::pltxt2htm::NodeKind::list_li},
                     ::pltxt2htm::Ast{}));
                 ::pltxt2htm::details::inline_parse_pltxt(call_stack);
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ListNodeType::list_li_checkbox: {
                 auto const text = frame_iter->get_text_view();
@@ -416,11 +405,7 @@ entry:
                                            ::pltxt2htm::NodeKind::list_li_checkbox},
                     ::pltxt2htm::Ast{}));
                 ::pltxt2htm::details::inline_parse_pltxt(call_stack);
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ListNodeType::list_ul: {
                 auto sublist = ::std::move(frame_iter->get_sublist());
@@ -429,11 +414,7 @@ entry:
                     ParserFrame(FrontendContextVariant{ParserFrameContextWithListInfo{::std::move(sublist)},
                                                        ::pltxt2htm::NodeKind::list_ul},
                                 ::pltxt2htm::Ast{}));
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ListNodeType::list_ol: {
                 auto sublist = ::std::move(frame_iter->get_sublist());
@@ -443,11 +424,7 @@ entry:
                     ParserFrame(FrontendContextVariant{ParserFrameContextWithListInfo{::std::move(sublist), start},
                                                        ::pltxt2htm::NodeKind::list_ol},
                                 ::pltxt2htm::Ast{}));
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
 #ifdef PLTXT2HTM_ENABLE_RUNTIME_EXHAUSTIVE_SWITCH_CHECK
             default:
@@ -469,11 +446,7 @@ entry:
             if (call_stack.frame_count() > previous_stack_size) {
                 ::pltxt2htm::details::inline_parse_pltxt(call_stack);
             }
-#if __cpp_break_label >= 202611L
-            continue entry;
-#else
-            goto entry;
-#endif
+            PLTXT2HTM_CONTINUE_LABEL(entry);
         }
 
         auto&& top_frame = call_stack.current_frame();
@@ -495,11 +468,7 @@ entry:
                 pltext.subview(current_index), call_stack, result);
             current_index += advance_count;
             if (require_restart) {
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
         }
 
@@ -520,11 +489,7 @@ entry:
                 current_index += advance_count;
                 if (require_restart) {
                     current_index += 1;
-#if __cpp_break_label >= 202611L
-                    continue entry;
-#else
-                    goto entry;
-#endif
+                    PLTXT2HTM_CONTINUE_LABEL(entry);
                 }
                 ++current_index;
                 continue;
@@ -609,11 +574,7 @@ entry:
                         ::pltxt2htm::NodeKind::md_triple_emphasis_asterisk},
                     ::pltxt2htm::Ast{}));
                 current_index += advance_count + 6;
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             if (auto opt_double_emphasis_asterisk =
                     ::pltxt2htm::details::try_parse_md_inlines<u8"**">(pltext.subview(current_index));
@@ -626,11 +587,7 @@ entry:
                         ::pltxt2htm::NodeKind::md_double_emphasis_asterisk},
                     ::pltxt2htm::Ast{}));
                 current_index += advance_count + 4;
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             if (auto opt_single_emphasis_asterisk =
                     ::pltxt2htm::details::try_parse_md_inlines<u8"*">(pltext.subview(current_index));
@@ -643,11 +600,7 @@ entry:
                         ::pltxt2htm::NodeKind::md_single_emphasis_asterisk},
                     ::pltxt2htm::Ast{}));
                 current_index += advance_count + 2;
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             if (auto opt_triple_emphasis_underscore =
                     ::pltxt2htm::details::try_parse_md_inlines<u8"___">(pltext.subview(current_index));
@@ -660,11 +613,7 @@ entry:
                         ::pltxt2htm::NodeKind::md_triple_emphasis_underscore},
                     ::pltxt2htm::Ast{}));
                 current_index += advance_count + 6;
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             if (auto opt_double_emphasis_undersore =
                     ::pltxt2htm::details::try_parse_md_inlines<u8"__">(pltext.subview(current_index));
@@ -677,11 +626,7 @@ entry:
                         ::pltxt2htm::NodeKind::md_double_emphasis_underscore},
                     ::pltxt2htm::Ast{}));
                 current_index += advance_count + 4;
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             if (auto opt_single_emphasis_undersore =
                     ::pltxt2htm::details::try_parse_md_inlines<u8"_">(pltext.subview(current_index));
@@ -694,11 +639,7 @@ entry:
                         ::pltxt2htm::NodeKind::md_single_emphasis_underscore},
                     ::pltxt2htm::Ast{}));
                 current_index += advance_count + 2;
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             if (auto opt_md_del = ::pltxt2htm::details::try_parse_md_inlines<u8"~~">(pltext.subview(current_index));
                 opt_md_del.has_value()) {
@@ -710,11 +651,7 @@ entry:
                         ::pltxt2htm::NodeKind::md_del},
                     ::pltxt2htm::Ast{}));
                 current_index += advance_count + 4;
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             if (auto opt_code_span_3_backtick =
                     ::pltxt2htm::details::try_parse_md_code_span<u8"```">(pltext.subview(current_index));
@@ -773,11 +710,7 @@ entry:
                         ParserFrameContextWithUrlInfo{.pltext = url_text, .url = ::std::move(url_link)},
                         ::pltxt2htm::NodeKind::md_link},
                     ::pltxt2htm::Ast{}));
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             if (auto opt_url = ::pltxt2htm::details::try_parse_auto_url(pltext.subview(current_index));
                 opt_url.has_value()) {
@@ -828,11 +761,7 @@ entry:
                             FrontendContextVariant{ParserFrameContextWithPltextInfo{pltext.subview(current_index)},
                                                    ::pltxt2htm::NodeKind::pl_a},
                             ::pltxt2htm::Ast{}));
-#if __cpp_break_label >= 202611L
-                        continue entry;
-#else
-                        goto entry;
-#endif
+                        PLTXT2HTM_CONTINUE_LABEL(entry);
                     }
                     // parsing html <a href="URL"> tag
                     if (auto a_tag = ::pltxt2htm::details::try_parse_html_a_tag(pltext.subview(current_index + 2));
@@ -847,11 +776,7 @@ entry:
                                 .url = ::std::move(url),
                                 .internal = internal}}, // ::pltxt2htm::NodeKind::html_a is automatically set in ctor
                             ::pltxt2htm::Ast{}));
-#if __cpp_break_label >= 202611L
-                        continue entry;
-#else
-                        goto entry;
-#endif
+                        PLTXT2HTM_CONTINUE_LABEL(entry);
                     }
                     else if (a_tag.is_invalid_url()) {
                         // the <a href="..."> opening tag was recognized but its URL is invalid:
@@ -879,11 +804,7 @@ entry:
                             FrontendContextVariant{ParserFrameContextWithPltextInfo{pltext.subview(current_index)},
                                                    ::pltxt2htm::NodeKind::unity_b},
                             ::pltxt2htm::Ast{}));
-#if __cpp_break_label >= 202611L
-                        continue entry;
-#else
-                        goto entry;
-#endif
+                        PLTXT2HTM_CONTINUE_LABEL(entry);
                     }
                     if (auto opt_br_tag_len =
                             ::pltxt2htm::details::try_parse_self_closing_tag<u8"r">(pltext.subview(current_index + 2));
@@ -898,11 +819,7 @@ entry:
                                                                                    call_stack, result);
                         current_index += advance_count;
                         if (require_restart) {
-#if __cpp_break_label >= 202611L
-                            continue entry;
-#else
-                            goto entry;
-#endif
+                            PLTXT2HTM_CONTINUE_LABEL(entry);
                         }
                         continue;
                     }
@@ -924,11 +841,7 @@ entry:
                             FrontendContextVariant{ParserFrameContextWithPltextInfo{pltext.subview(current_index)},
                                                    ::pltxt2htm::NodeKind::html_code},
                             ::pltxt2htm::Ast{}));
-#if __cpp_break_label >= 202611L
-                        continue entry;
-#else
-                        goto entry;
-#endif
+                        PLTXT2HTM_CONTINUE_LABEL(entry);
                     }
                     // parsing: <color=$1>$2</color>
                     if (auto opt_color_tag =
@@ -939,15 +852,11 @@ entry:
                         // parsing start tag <color> successed
                         call_stack.push_frame(ParserFrame(
                             FrontendContextVariant{
-                                ParserFrameContextWithEqualSignTagInfo{.pltext = pltext.subview(current_index),
-                                                                       .id = ::pltxt2htm::container::U8String{color}},
+                                ParserFrameContextWithColorInfo{.pltext = pltext.subview(current_index),
+                                                                .color = ::std::move(color)},
                                 ::pltxt2htm::NodeKind::unity_color},
                             ::pltxt2htm::Ast{}));
-#if __cpp_break_label >= 202611L
-                        continue entry;
-#else
-                        goto entry;
-#endif
+                        PLTXT2HTM_CONTINUE_LABEL(entry);
                     }
                     result.push_back(::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::LessThan>());
                     ++current_index;
@@ -966,11 +875,7 @@ entry:
                             FrontendContextVariant{ParserFrameContextWithPltextInfo{pltext.subview(current_index)},
                                                    ::pltxt2htm::NodeKind::html_del},
                             ::pltxt2htm::Ast{}));
-#if __cpp_break_label >= 202611L
-                        continue entry;
-#else
-                        goto entry;
-#endif
+                        PLTXT2HTM_CONTINUE_LABEL(entry);
                     }
                     // parsing: <discussions=$1>$2</discussions>
                     if (auto opt_discussions_tag = ::pltxt2htm::details::try_parse_non_nestable_equal_sign_tag<
@@ -985,11 +890,7 @@ entry:
                                                        .id = ::pltxt2htm::details::decode_character_references(value)},
                                                    ::pltxt2htm::NodeKind::pl_discussions},
                             ::pltxt2htm::Ast{}));
-#if __cpp_break_label >= 202611L
-                        continue entry;
-#else
-                        goto entry;
-#endif
+                        PLTXT2HTM_CONTINUE_LABEL(entry);
                     }
                     // parsing: <discussion=$1>$2</discussion>; the payload must be an ObjectId
                     if (auto opt_discussion_tag =
@@ -1003,11 +904,7 @@ entry:
                                                        .pltext = pltext.subview(current_index), .id = ::std::move(id)},
                                                    ::pltxt2htm::NodeKind::pl_discussion},
                             ::pltxt2htm::Ast{}));
-#if __cpp_break_label >= 202611L
-                        continue entry;
-#else
-                        goto entry;
-#endif
+                        PLTXT2HTM_CONTINUE_LABEL(entry);
                     }
                     result.push_back(::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::LessThan>());
                     ++current_index;
@@ -1030,11 +927,7 @@ entry:
                                                        .id = ::pltxt2htm::details::decode_character_references(value)},
                                                    ::pltxt2htm::NodeKind::pl_experiments},
                             ::pltxt2htm::Ast{}));
-#if __cpp_break_label >= 202611L
-                        continue entry;
-#else
-                        goto entry;
-#endif
+                        PLTXT2HTM_CONTINUE_LABEL(entry);
                     }
                     // parsing: <experiment=$1>$2</experiment>; the payload must be an ObjectId
                     if (auto opt_experiment_tag =
@@ -1048,11 +941,7 @@ entry:
                                                        .pltext = pltext.subview(current_index), .id = ::std::move(id)},
                                                    ::pltxt2htm::NodeKind::pl_experiment},
                             ::pltxt2htm::Ast{}));
-#if __cpp_break_label >= 202611L
-                        continue entry;
-#else
-                        goto entry;
-#endif
+                        PLTXT2HTM_CONTINUE_LABEL(entry);
                     }
                     if (auto external_tag =
                             ::pltxt2htm::details::try_parse_external_tag(pltext.subview(current_index + 2), call_stack);
@@ -1066,11 +955,7 @@ entry:
                                                               .url = ::std::move(url)},
                                 ::pltxt2htm::NodeKind::pl_external},
                             ::pltxt2htm::Ast{}));
-#if __cpp_break_label >= 202611L
-                        continue entry;
-#else
-                        goto entry;
-#endif
+                        PLTXT2HTM_CONTINUE_LABEL(entry);
                     }
                     else if (external_tag.is_invalid_url()) {
                         // the <external=...> opening tag was recognized but its URL is invalid:
@@ -1090,11 +975,7 @@ entry:
                             FrontendContextVariant{ParserFrameContextWithPltextInfo{pltext.subview(current_index)},
                                                    ::pltxt2htm::NodeKind::html_em},
                             ::pltxt2htm::Ast{}));
-#if __cpp_break_label >= 202611L
-                        continue entry;
-#else
-                        goto entry;
-#endif
+                        PLTXT2HTM_CONTINUE_LABEL(entry);
                     }
                     result.push_back(::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::LessThan>());
                     ++current_index;
@@ -1117,11 +998,7 @@ entry:
                                                        .id = ::pltxt2htm::details::decode_character_references(value)},
                                                    ::pltxt2htm::NodeKind::pl_internal},
                             ::pltxt2htm::Ast{}));
-#if __cpp_break_label >= 202611L
-                        continue entry;
-#else
-                        goto entry;
-#endif
+                        PLTXT2HTM_CONTINUE_LABEL(entry);
                     }
                     // parsing Unity and HTML <i>$1</i> tag
                     if (auto opt_tag_len = ::pltxt2htm::details::try_parse_bare_tag(pltext.subview(current_index + 2));
@@ -1131,11 +1008,7 @@ entry:
                             FrontendContextVariant{ParserFrameContextWithPltextInfo{pltext.subview(current_index)},
                                                    ::pltxt2htm::NodeKind::unity_i},
                             ::pltxt2htm::Ast{}));
-#if __cpp_break_label >= 202611L
-                        continue entry;
-#else
-                        goto entry;
-#endif
+                        PLTXT2HTM_CONTINUE_LABEL(entry);
                     }
                     // parsing html <img src="..." alt="..."> self-closing tag
                     if (auto opt_img_tag = ::pltxt2htm::details::try_parse_img_tag(pltext.subview(current_index + 2));
@@ -1167,11 +1040,7 @@ entry:
                                                               .url = ::std::move(url)},
                                 ::pltxt2htm::NodeKind::unity_link},
                             ::pltxt2htm::Ast{}));
-#if __cpp_break_label >= 202611L
-                        continue entry;
-#else
-                        goto entry;
-#endif
+                        PLTXT2HTM_CONTINUE_LABEL(entry);
                     }
                     else if (link_tag.is_invalid_url()) {
                         // the <link="..."> opening tag was recognized but its URL is invalid:
@@ -1197,34 +1066,26 @@ entry:
                         auto&& [tag_len, background_color] = opt_mark_tag.value();
                         // parsing Unity <mark=Xxx> tag (TMP rich text)
                         current_index += tag_len + 2;
-                        call_stack.push_frame(
-                            ParserFrame(FrontendContextVariant{ParserFrameContextWithBackgroundColorInfo{
-                                                                   .pltext = pltext.subview(current_index),
-                                                                   .background_color = ::std::move(background_color)},
-                                                               ::pltxt2htm::NodeKind::unity_mark},
-                                        ::pltxt2htm::Ast{}));
-#if __cpp_break_label >= 202611L
-                        continue entry;
-#else
-                        goto entry;
-#endif
+                        call_stack.push_frame(ParserFrame(
+                            FrontendContextVariant{
+                                ParserFrameContextWithColorInfo{.pltext = pltext.subview(current_index),
+                                                                .color = ::std::move(background_color)},
+                                ::pltxt2htm::NodeKind::unity_mark},
+                            ::pltxt2htm::Ast{}));
+                        PLTXT2HTM_CONTINUE_LABEL(entry);
                     }
                     if (auto opt_mark_tag = ::pltxt2htm::details::try_parse_mark_tag(pltext.subview(current_index + 2));
                         opt_mark_tag.has_value()) {
                         auto&& [tag_len, background_color] = opt_mark_tag.value();
                         // parsing html <mark> tag (bare or with style="background-color:...")
                         current_index += tag_len + 2;
-                        call_stack.push_frame(
-                            ParserFrame(FrontendContextVariant{ParserFrameContextWithBackgroundColorInfo{
-                                                                   .pltext = pltext.subview(current_index),
-                                                                   .background_color = ::std::move(background_color)},
-                                                               ::pltxt2htm::NodeKind::html_mark},
-                                        ::pltxt2htm::Ast{}));
-#if __cpp_break_label >= 202611L
-                        continue entry;
-#else
-                        goto entry;
-#endif
+                        call_stack.push_frame(ParserFrame(
+                            FrontendContextVariant{
+                                ParserFrameContextWithColorInfo{.pltext = pltext.subview(current_index),
+                                                                .color = ::std::move(background_color)},
+                                ::pltxt2htm::NodeKind::html_mark},
+                            ::pltxt2htm::Ast{}));
+                        PLTXT2HTM_CONTINUE_LABEL(entry);
                     }
                     result.push_back(::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::LessThan>());
                     ++current_index;
@@ -1241,11 +1102,7 @@ entry:
                         if (value.get_value() == 0) {
                             result.push_back(::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::LessThan>());
                             ++current_index;
-#if __cpp_break_label >= 202611L
-                            continue entry;
-#else
-                            goto entry;
-#endif
+                            PLTXT2HTM_CONTINUE_LABEL(entry);
                         }
 
                         current_index += tag_len + 2;
@@ -1254,11 +1111,7 @@ entry:
                                                        .pltext = pltext.subview(current_index), .value = value},
                                                    ::pltxt2htm::NodeKind::unity_size},
                             ::pltxt2htm::Ast{}));
-#if __cpp_break_label >= 202611L
-                        continue entry;
-#else
-                        goto entry;
-#endif
+                        PLTXT2HTM_CONTINUE_LABEL(entry);
                     }
                     // parsing <span style="color:...;font-size:..."> as html_span
                     if (auto opt_span_tag = ::pltxt2htm::details::try_parse_span_tag(pltext.subview(current_index + 2));
@@ -1273,11 +1126,7 @@ entry:
                                                                    .vertical_align = ::std::move(vertical_align)},
                                 ::pltxt2htm::NodeKind::html_span},
                             ::pltxt2htm::Ast{}));
-#if __cpp_break_label >= 202611L
-                        continue entry;
-#else
-                        goto entry;
-#endif
+                        PLTXT2HTM_CONTINUE_LABEL(entry);
                     }
                     if (auto opt_tag_len =
                             ::pltxt2htm::details::try_parse_bare_tag<u8"trong">(pltext.subview(current_index + 2));
@@ -1288,11 +1137,7 @@ entry:
                             FrontendContextVariant{ParserFrameContextWithPltextInfo{pltext.subview(current_index)},
                                                    ::pltxt2htm::NodeKind::html_strong},
                             ::pltxt2htm::Ast{}));
-#if __cpp_break_label >= 202611L
-                        continue entry;
-#else
-                        goto entry;
-#endif
+                        PLTXT2HTM_CONTINUE_LABEL(entry);
                     }
                     if (auto opt_tag_len =
                             ::pltxt2htm::details::try_parse_bare_tag<u8"up">(pltext.subview(current_index + 2));
@@ -1303,11 +1148,7 @@ entry:
                             FrontendContextVariant{ParserFrameContextWithPltextInfo{pltext.subview(current_index)},
                                                    ::pltxt2htm::NodeKind::html_sup},
                             ::pltxt2htm::Ast{}));
-#if __cpp_break_label >= 202611L
-                        continue entry;
-#else
-                        goto entry;
-#endif
+                        PLTXT2HTM_CONTINUE_LABEL(entry);
                     }
                     if (auto opt_tag_len =
                             ::pltxt2htm::details::try_parse_bare_tag<u8"ub">(pltext.subview(current_index + 2));
@@ -1318,11 +1159,7 @@ entry:
                             FrontendContextVariant{ParserFrameContextWithPltextInfo{pltext.subview(current_index)},
                                                    ::pltxt2htm::NodeKind::html_sub},
                             ::pltxt2htm::Ast{}));
-#if __cpp_break_label >= 202611L
-                        continue entry;
-#else
-                        goto entry;
-#endif
+                        PLTXT2HTM_CONTINUE_LABEL(entry);
                     }
                     if (auto opt_tag_len = ::pltxt2htm::details::try_parse_bare_tag(pltext.subview(current_index + 2));
                         opt_tag_len.has_value()) {
@@ -1332,11 +1169,7 @@ entry:
                             FrontendContextVariant{ParserFrameContextWithPltextInfo{pltext.subview(current_index)},
                                                    ::pltxt2htm::NodeKind::html_s},
                             ::pltxt2htm::Ast{}));
-#if __cpp_break_label >= 202611L
-                        continue entry;
-#else
-                        goto entry;
-#endif
+                        PLTXT2HTM_CONTINUE_LABEL(entry);
                     }
                     result.push_back(::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::LessThan>());
                     ++current_index;
@@ -1359,11 +1192,7 @@ entry:
                                                        .id = ::pltxt2htm::details::decode_character_references(value)},
                                                    ::pltxt2htm::NodeKind::pl_trigger},
                             ::pltxt2htm::Ast{}));
-#if __cpp_break_label >= 202611L
-                        continue entry;
-#else
-                        goto entry;
-#endif
+                        PLTXT2HTM_CONTINUE_LABEL(entry);
                     }
                     result.push_back(::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::LessThan>());
                     ++current_index;
@@ -1384,11 +1213,7 @@ entry:
                                                        .pltext = pltext.subview(current_index), .id = ::std::move(id)},
                                                    ::pltxt2htm::NodeKind::pl_user},
                             ::pltxt2htm::Ast{}));
-#if __cpp_break_label >= 202611L
-                        continue entry;
-#else
-                        goto entry;
-#endif
+                        PLTXT2HTM_CONTINUE_LABEL(entry);
                     }
                     // <ul> is a block-level list; inline occurrences are plain literal text
                     // (except <u> underline below).
@@ -1400,11 +1225,7 @@ entry:
                             FrontendContextVariant{ParserFrameContextWithPltextInfo{pltext.subview(current_index)},
                                                    ::pltxt2htm::NodeKind::html_u},
                             ::pltxt2htm::Ast{}));
-#if __cpp_break_label >= 202611L
-                        continue entry;
-#else
-                        goto entry;
-#endif
+                        PLTXT2HTM_CONTINUE_LABEL(entry);
                     }
                     result.push_back(::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::LessThan>());
                     ++current_index;
@@ -1425,11 +1246,7 @@ entry:
                                                        .pltext = pltext.subview(current_index), .value = value},
                                                    ::pltxt2htm::NodeKind::unity_voffset},
                             ::pltxt2htm::Ast{}));
-#if __cpp_break_label >= 202611L
-                        continue entry;
-#else
-                        goto entry;
-#endif
+                        PLTXT2HTM_CONTINUE_LABEL(entry);
                     }
                     result.push_back(::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::LessThan>());
                     ++current_index;
@@ -1465,7 +1282,7 @@ entry:
                     auto&& frame = call_stack.current_frame();
                     switch (frame.get_nested_tag_type()) /* -Werror=switch */ {
                     case ::pltxt2htm::NodeKind::unity_color: {
-                        auto&& active_frame_data = frame.as_equal_sign_tag();
+                        auto&& active_frame_data = frame.as_color_info();
                         // parsing </color> or </a>
                         ::pltxt2htm::container::Optional<::std::size_t> opt_tag_len{
                             ::pltxt2htm::details::try_parse_bare_tag<u8"color">(pltext.subview(current_index + 2))};
@@ -1476,18 +1293,15 @@ entry:
                         if (opt_tag_len.has_value()) {
                             // parsing end tag </color> successed
                             ::std::size_t const staged_index{current_index};
-                            ::pltxt2htm::UnityColor staged_node(::std::move(result), ::std::move(active_frame_data.id));
+                            ::pltxt2htm::UnityColor staged_node(::std::move(result),
+                                                                ::std::move(active_frame_data.color));
                             call_stack.discard_current_frame();
                             auto& parent_frame = call_stack.current_frame();
                             parent_frame.subast.push_back(
                                 ::pltxt2htm::PlTxtNode::template emplace<decltype(staged_node)>(
                                     ::std::move(staged_node)));
                             parent_frame.current_index += staged_index + opt_tag_len.value() + 2;
-#if __cpp_break_label >= 202611L
-                            continue entry;
-#else
-                            goto entry;
-#endif
+                            PLTXT2HTM_CONTINUE_LABEL(entry);
                         }
                         result.push_back(::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::LessThan>());
                         ++current_index;
@@ -1511,11 +1325,7 @@ entry:
                                 ::pltxt2htm::PlTxtNode::template emplace<decltype(staged_node)>(
                                     ::std::move(staged_node)));
                             parent_frame.current_index += staged_index + opt_tag_len.value() + 2;
-#if __cpp_break_label >= 202611L
-                            continue entry;
-#else
-                            goto entry;
-#endif
+                            PLTXT2HTM_CONTINUE_LABEL(entry);
                         }
                         result.push_back(::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::LessThan>());
                         ++current_index;
@@ -1537,11 +1347,7 @@ entry:
                                 ::pltxt2htm::PlTxtNode::template emplace<decltype(staged_node)>(
                                     ::std::move(staged_node)));
                             parent_frame.current_index += staged_index + opt_tag_len.value() + 2;
-#if __cpp_break_label >= 202611L
-                            continue entry;
-#else
-                            goto entry;
-#endif
+                            PLTXT2HTM_CONTINUE_LABEL(entry);
                         }
                         result.push_back(::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::LessThan>());
                         ++current_index;
@@ -1562,11 +1368,7 @@ entry:
                                 ::pltxt2htm::PlTxtNode::template emplace<decltype(staged_node)>(
                                     ::std::move(staged_node)));
                             parent_frame.current_index += staged_index + opt_tag_len.value() + 2;
-#if __cpp_break_label >= 202611L
-                            continue entry;
-#else
-                            goto entry;
-#endif
+                            PLTXT2HTM_CONTINUE_LABEL(entry);
                         }
                         result.push_back(::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::LessThan>());
                         ++current_index;
@@ -1580,20 +1382,15 @@ entry:
                             opt_tag_len.has_value()) {
                             // Whether or not extern_index is out of range, extern for loop will handle it correctly.
                             ::std::size_t const staged_index{current_index};
-                            ::pltxt2htm::PlExperiment staged_node(
-                                ::std::move(result),
-                                ::std::move(active_frame_data.id));
+                            ::pltxt2htm::PlExperiment staged_node(::std::move(result),
+                                                                  ::std::move(active_frame_data.id));
                             call_stack.discard_current_frame();
                             auto& parent_frame = call_stack.current_frame();
                             parent_frame.subast.push_back(
                                 ::pltxt2htm::PlTxtNode::template emplace<decltype(staged_node)>(
                                     ::std::move(staged_node)));
                             parent_frame.current_index += staged_index + opt_tag_len.value() + 2;
-#if __cpp_break_label >= 202611L
-                            continue entry;
-#else
-                            goto entry;
-#endif
+                            PLTXT2HTM_CONTINUE_LABEL(entry);
                         }
                         result.push_back(::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::LessThan>());
                         ++current_index;
@@ -1615,11 +1412,7 @@ entry:
                                 ::pltxt2htm::PlTxtNode::template emplace<decltype(staged_node)>(
                                     ::std::move(staged_node)));
                             parent_frame.current_index += staged_index + opt_tag_len.value() + 2;
-#if __cpp_break_label >= 202611L
-                            continue entry;
-#else
-                            goto entry;
-#endif
+                            PLTXT2HTM_CONTINUE_LABEL(entry);
                         }
                         result.push_back(::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::LessThan>());
                         ++current_index;
@@ -1633,20 +1426,15 @@ entry:
                             opt_tag_len.has_value()) {
                             // Whether or not extern_index is out of range, extern for loop will handle it correctly.
                             ::std::size_t const staged_index{current_index};
-                            ::pltxt2htm::PlDiscussion staged_node(
-                                ::std::move(result),
-                                ::std::move(active_frame_data.id));
+                            ::pltxt2htm::PlDiscussion staged_node(::std::move(result),
+                                                                  ::std::move(active_frame_data.id));
                             call_stack.discard_current_frame();
                             auto& parent_frame = call_stack.current_frame();
                             parent_frame.subast.push_back(
                                 ::pltxt2htm::PlTxtNode::template emplace<decltype(staged_node)>(
                                     ::std::move(staged_node)));
                             parent_frame.current_index += staged_index + opt_tag_len.value() + 2;
-#if __cpp_break_label >= 202611L
-                            continue entry;
-#else
-                            goto entry;
-#endif
+                            PLTXT2HTM_CONTINUE_LABEL(entry);
                         }
                         result.push_back(::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::LessThan>());
                         ++current_index;
@@ -1668,11 +1456,7 @@ entry:
                                 ::pltxt2htm::PlTxtNode::template emplace<decltype(staged_node)>(
                                     ::std::move(staged_node)));
                             parent_frame.current_index += staged_index + opt_tag_len.value() + 2;
-#if __cpp_break_label >= 202611L
-                            continue entry;
-#else
-                            goto entry;
-#endif
+                            PLTXT2HTM_CONTINUE_LABEL(entry);
                         }
                         result.push_back(::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::LessThan>());
                         ++current_index;
@@ -1694,11 +1478,7 @@ entry:
                                 ::pltxt2htm::PlTxtNode::template emplace<decltype(staged_node)>(
                                     ::std::move(staged_node)));
                             parent_frame.current_index += staged_index + opt_tag_len.value() + 2;
-#if __cpp_break_label >= 202611L
-                            continue entry;
-#else
-                            goto entry;
-#endif
+                            PLTXT2HTM_CONTINUE_LABEL(entry);
                         }
                         result.push_back(::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::LessThan>());
                         ++current_index;
@@ -1718,11 +1498,7 @@ entry:
                                 ::pltxt2htm::PlTxtNode::template emplace<decltype(staged_node)>(
                                     ::std::move(staged_node)));
                             parent_frame.current_index += staged_index + opt_tag_len.value() + 2;
-#if __cpp_break_label >= 202611L
-                            continue entry;
-#else
-                            goto entry;
-#endif
+                            PLTXT2HTM_CONTINUE_LABEL(entry);
                         }
                         result.push_back(::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::LessThan>());
                         ++current_index;
@@ -1742,11 +1518,7 @@ entry:
                                 ::pltxt2htm::PlTxtNode::template emplace<decltype(staged_node)>(
                                     ::std::move(staged_node)));
                             parent_frame.current_index += staged_index + opt_tag_len.value() + 2;
-#if __cpp_break_label >= 202611L
-                            continue entry;
-#else
-                            goto entry;
-#endif
+                            PLTXT2HTM_CONTINUE_LABEL(entry);
                         }
                         result.push_back(::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::LessThan>());
                         ++current_index;
@@ -1766,11 +1538,7 @@ entry:
                                 ::pltxt2htm::PlTxtNode::template emplace<decltype(staged_node)>(
                                     ::std::move(staged_node)));
                             parent_frame.current_index += staged_index + opt_tag_len.value() + 2;
-#if __cpp_break_label >= 202611L
-                            continue entry;
-#else
-                            goto entry;
-#endif
+                            PLTXT2HTM_CONTINUE_LABEL(entry);
                         }
                         result.push_back(::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::LessThan>());
                         ++current_index;
@@ -1783,20 +1551,14 @@ entry:
                                 ::pltxt2htm::details::try_parse_bare_tag<u8"user">(pltext.subview(current_index + 2));
                             opt_tag_len.has_value()) {
                             ::std::size_t const staged_index{current_index};
-                            ::pltxt2htm::PlUser staged_node(
-                                ::std::move(result),
-                                ::std::move(active_frame_data.id));
+                            ::pltxt2htm::PlUser staged_node(::std::move(result), ::std::move(active_frame_data.id));
                             call_stack.discard_current_frame();
                             auto& parent_frame = call_stack.current_frame();
                             parent_frame.subast.push_back(
                                 ::pltxt2htm::PlTxtNode::template emplace<decltype(staged_node)>(
                                     ::std::move(staged_node)));
                             parent_frame.current_index += staged_index + opt_tag_len.value() + 2;
-#if __cpp_break_label >= 202611L
-                            continue entry;
-#else
-                            goto entry;
-#endif
+                            PLTXT2HTM_CONTINUE_LABEL(entry);
                         }
                         result.push_back(::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::LessThan>());
                         ++current_index;
@@ -1816,11 +1578,7 @@ entry:
                                 ::pltxt2htm::PlTxtNode::template emplace<decltype(staged_node)>(
                                     ::std::move(staged_node)));
                             parent_frame.current_index += staged_index + opt_tag_len.value() + 2;
-#if __cpp_break_label >= 202611L
-                            continue entry;
-#else
-                            goto entry;
-#endif
+                            PLTXT2HTM_CONTINUE_LABEL(entry);
                         }
                         result.push_back(::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::LessThan>());
                         ++current_index;
@@ -1840,11 +1598,7 @@ entry:
                                 ::pltxt2htm::PlTxtNode::template emplace<decltype(staged_node)>(
                                     ::std::move(staged_node)));
                             parent_frame.current_index += staged_index + opt_tag_len.value() + 2;
-#if __cpp_break_label >= 202611L
-                            continue entry;
-#else
-                            goto entry;
-#endif
+                            PLTXT2HTM_CONTINUE_LABEL(entry);
                         }
                         result.push_back(::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::LessThan>());
                         ++current_index;
@@ -1868,36 +1622,28 @@ entry:
                                 ::pltxt2htm::PlTxtNode::template emplace<decltype(staged_node)>(
                                     ::std::move(staged_node)));
                             parent_frame.current_index += staged_index + opt_tag_len.value() + 2;
-#if __cpp_break_label >= 202611L
-                            continue entry;
-#else
-                            goto entry;
-#endif
+                            PLTXT2HTM_CONTINUE_LABEL(entry);
                         }
                         result.push_back(::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::LessThan>());
                         ++current_index;
                         continue;
                     }
                     case ::pltxt2htm::NodeKind::unity_mark: {
-                        auto&& active_frame_data = frame.as_background_color_info();
+                        auto&& active_frame_data = frame.as_color_info();
                         // parsing </mark>
                         if (auto opt_tag_len =
                                 ::pltxt2htm::details::try_parse_bare_tag<u8"mark">(pltext.subview(current_index + 2));
                             opt_tag_len.has_value()) {
                             ::std::size_t const staged_index{current_index};
                             ::pltxt2htm::UnityMark staged_node(::std::move(result),
-                                                               ::std::move(active_frame_data.background_color));
+                                                               ::std::move(active_frame_data.color));
                             call_stack.discard_current_frame();
                             auto& parent_frame = call_stack.current_frame();
                             parent_frame.subast.push_back(
                                 ::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::UnityMark>(
                                     ::std::move(staged_node)));
                             parent_frame.current_index += staged_index + opt_tag_len.value() + 2;
-#if __cpp_break_label >= 202611L
-                            continue entry;
-#else
-                            goto entry;
-#endif
+                            PLTXT2HTM_CONTINUE_LABEL(entry);
                         }
                         result.push_back(::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::LessThan>());
                         ++current_index;
@@ -1922,11 +1668,7 @@ entry:
                                 ::pltxt2htm::PlTxtNode::template emplace<decltype(staged_node)>(
                                     ::std::move(staged_node)));
                             parent_frame.current_index += staged_index + opt_tag_len.value() + 2;
-#if __cpp_break_label >= 202611L
-                            continue entry;
-#else
-                            goto entry;
-#endif
+                            PLTXT2HTM_CONTINUE_LABEL(entry);
                         }
                         result.push_back(::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::LessThan>());
                         ++current_index;
@@ -1951,11 +1693,7 @@ entry:
                                 ::pltxt2htm::PlTxtNode::template emplace<decltype(staged_node)>(
                                     ::std::move(staged_node)));
                             parent_frame.current_index += staged_index + opt_tag_len.value() + 2;
-#if __cpp_break_label >= 202611L
-                            continue entry;
-#else
-                            goto entry;
-#endif
+                            PLTXT2HTM_CONTINUE_LABEL(entry);
                         }
                         result.push_back(::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::LessThan>());
                         ++current_index;
@@ -1974,11 +1712,7 @@ entry:
                                 ::pltxt2htm::PlTxtNode::template emplace<decltype(staged_node)>(
                                     ::std::move(staged_node)));
                             parent_frame.current_index += staged_index + opt_tag_len.value() + 2;
-#if __cpp_break_label >= 202611L
-                            continue entry;
-#else
-                            goto entry;
-#endif
+                            PLTXT2HTM_CONTINUE_LABEL(entry);
                         }
                         result.push_back(::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::LessThan>());
                         ++current_index;
@@ -1997,11 +1731,7 @@ entry:
                                 ::pltxt2htm::PlTxtNode::template emplace<decltype(staged_node)>(
                                     ::std::move(staged_node)));
                             parent_frame.current_index += staged_index + opt_tag_len.value() + 2;
-#if __cpp_break_label >= 202611L
-                            continue entry;
-#else
-                            goto entry;
-#endif
+                            PLTXT2HTM_CONTINUE_LABEL(entry);
                         }
                         result.push_back(::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::LessThan>());
                         ++current_index;
@@ -2026,11 +1756,7 @@ entry:
                                 ::pltxt2htm::PlTxtNode::template emplace<decltype(staged_node)>(
                                     ::std::move(staged_node)));
                             parent_frame.current_index += staged_index + opt_tag_len.value() + 2;
-#if __cpp_break_label >= 202611L
-                            continue entry;
-#else
-                            goto entry;
-#endif
+                            PLTXT2HTM_CONTINUE_LABEL(entry);
                         }
                         result.push_back(::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::LessThan>());
                         ++current_index;
@@ -2053,11 +1779,7 @@ entry:
                                 ::pltxt2htm::PlTxtNode::template emplace<decltype(staged_node)>(
                                     ::std::move(staged_node)));
                             parent_frame.current_index += staged_index + opt_tag_len.value() + 2;
-#if __cpp_break_label >= 202611L
-                            continue entry;
-#else
-                            goto entry;
-#endif
+                            PLTXT2HTM_CONTINUE_LABEL(entry);
                         }
                         result.push_back(::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::LessThan>());
                         ++current_index;
@@ -2080,11 +1802,7 @@ entry:
                                 ::pltxt2htm::PlTxtNode::template emplace<decltype(staged_node)>(
                                     ::std::move(staged_node)));
                             parent_frame.current_index += staged_index + opt_tag_len.value() + 2;
-#if __cpp_break_label >= 202611L
-                            continue entry;
-#else
-                            goto entry;
-#endif
+                            PLTXT2HTM_CONTINUE_LABEL(entry);
                         }
                         result.push_back(::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::LessThan>());
                         ++current_index;
@@ -2107,11 +1825,7 @@ entry:
                                 ::pltxt2htm::PlTxtNode::template emplace<decltype(staged_node)>(
                                     ::std::move(staged_node)));
                             parent_frame.current_index += staged_index + opt_tag_len.value() + 2;
-#if __cpp_break_label >= 202611L
-                            continue entry;
-#else
-                            goto entry;
-#endif
+                            PLTXT2HTM_CONTINUE_LABEL(entry);
                         }
                         result.push_back(::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::LessThan>());
                         ++current_index;
@@ -2134,11 +1848,7 @@ entry:
                                 ::pltxt2htm::PlTxtNode::template emplace<decltype(staged_node)>(
                                     ::std::move(staged_node)));
                             parent_frame.current_index += staged_index + opt_tag_len.value() + 2;
-#if __cpp_break_label >= 202611L
-                            continue entry;
-#else
-                            goto entry;
-#endif
+                            PLTXT2HTM_CONTINUE_LABEL(entry);
                         }
                         result.push_back(::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::LessThan>());
                         ++current_index;
@@ -2161,11 +1871,7 @@ entry:
                                 ::pltxt2htm::PlTxtNode::template emplace<decltype(staged_node)>(
                                     ::std::move(staged_node)));
                             parent_frame.current_index += staged_index + opt_tag_len.value() + 2;
-#if __cpp_break_label >= 202611L
-                            continue entry;
-#else
-                            goto entry;
-#endif
+                            PLTXT2HTM_CONTINUE_LABEL(entry);
                         }
                         result.push_back(::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::LessThan>());
                         ++current_index;
@@ -2188,11 +1894,7 @@ entry:
                                 ::pltxt2htm::PlTxtNode::template emplace<decltype(staged_node)>(
                                     ::std::move(staged_node)));
                             parent_frame.current_index += staged_index + opt_tag_len.value() + 2;
-#if __cpp_break_label >= 202611L
-                            continue entry;
-#else
-                            goto entry;
-#endif
+                            PLTXT2HTM_CONTINUE_LABEL(entry);
                         }
                         result.push_back(::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::LessThan>());
                         ++current_index;
@@ -2211,11 +1913,7 @@ entry:
                                 ::pltxt2htm::PlTxtNode::template emplace<decltype(staged_node)>(
                                     ::std::move(staged_node)));
                             parent_frame.current_index += staged_index + opt_tag_len.value() + 2;
-#if __cpp_break_label >= 202611L
-                            continue entry;
-#else
-                            goto entry;
-#endif
+                            PLTXT2HTM_CONTINUE_LABEL(entry);
                         }
                         result.push_back(::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::LessThan>());
                         ++current_index;
@@ -2234,11 +1932,7 @@ entry:
                                 ::pltxt2htm::PlTxtNode::template emplace<decltype(staged_node)>(
                                     ::std::move(staged_node)));
                             parent_frame.current_index += staged_index + opt_tag_len.value() + 2;
-#if __cpp_break_label >= 202611L
-                            continue entry;
-#else
-                            goto entry;
-#endif
+                            PLTXT2HTM_CONTINUE_LABEL(entry);
                         }
                         result.push_back(::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::LessThan>());
                         ++current_index;
@@ -2261,11 +1955,7 @@ entry:
                                 ::pltxt2htm::PlTxtNode::template emplace<decltype(staged_node)>(
                                     ::std::move(staged_node)));
                             parent_frame.current_index += staged_index + opt_tag_len.value() + 2;
-#if __cpp_break_label >= 202611L
-                            continue entry;
-#else
-                            goto entry;
-#endif
+                            PLTXT2HTM_CONTINUE_LABEL(entry);
                         }
                         result.push_back(::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::LessThan>());
                         ++current_index;
@@ -2284,36 +1974,28 @@ entry:
                                 ::pltxt2htm::PlTxtNode::template emplace<decltype(staged_node)>(
                                     ::std::move(staged_node)));
                             parent_frame.current_index += staged_index + opt_tag_len.value() + 2;
-#if __cpp_break_label >= 202611L
-                            continue entry;
-#else
-                            goto entry;
-#endif
+                            PLTXT2HTM_CONTINUE_LABEL(entry);
                         }
                         result.push_back(::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::LessThan>());
                         ++current_index;
                         continue;
                     }
                     case ::pltxt2htm::NodeKind::html_mark: {
-                        auto&& active_frame_data = frame.as_background_color_info();
+                        auto&& active_frame_data = frame.as_color_info();
                         if (auto opt_tag_len =
                                 ::pltxt2htm::details::try_parse_bare_tag<u8"mark">(pltext.subview(current_index + 2));
                             opt_tag_len.has_value()) {
                             // parsing end tag </mark> successed
                             ::std::size_t const staged_index{current_index};
                             ::pltxt2htm::HtmlMark staged_node(::std::move(result),
-                                                              ::std::move(active_frame_data.background_color));
+                                                              ::std::move(active_frame_data.color));
                             call_stack.discard_current_frame();
                             auto& parent_frame = call_stack.current_frame();
                             parent_frame.subast.push_back(
                                 ::pltxt2htm::PlTxtNode::template emplace<decltype(staged_node)>(
                                     ::std::move(staged_node)));
                             parent_frame.current_index += staged_index + opt_tag_len.value() + 2;
-#if __cpp_break_label >= 202611L
-                            continue entry;
-#else
-                            goto entry;
-#endif
+                            PLTXT2HTM_CONTINUE_LABEL(entry);
                         }
                         result.push_back(::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::LessThan>());
                         ++current_index;
@@ -2332,11 +2014,7 @@ entry:
                                 ::pltxt2htm::PlTxtNode::template emplace<decltype(staged_node)>(
                                     ::std::move(staged_node)));
                             parent_frame.current_index += staged_index + opt_tag_len.value() + 2;
-#if __cpp_break_label >= 202611L
-                            continue entry;
-#else
-                            goto entry;
-#endif
+                            PLTXT2HTM_CONTINUE_LABEL(entry);
                         }
                         result.push_back(::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::LessThan>());
                         ++current_index;
@@ -2355,11 +2033,7 @@ entry:
                                 ::pltxt2htm::PlTxtNode::template emplace<decltype(staged_node)>(
                                     ::std::move(staged_node)));
                             parent_frame.current_index += staged_index + opt_tag_len.value() + 2;
-#if __cpp_break_label >= 202611L
-                            continue entry;
-#else
-                            goto entry;
-#endif
+                            PLTXT2HTM_CONTINUE_LABEL(entry);
                         }
                         result.push_back(::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::LessThan>());
                         ++current_index;
@@ -2378,11 +2052,7 @@ entry:
                                 ::pltxt2htm::PlTxtNode::template emplace<decltype(staged_node)>(
                                     ::std::move(staged_node)));
                             parent_frame.current_index += staged_index + opt_tag_len.value() + 2;
-#if __cpp_break_label >= 202611L
-                            continue entry;
-#else
-                            goto entry;
-#endif
+                            PLTXT2HTM_CONTINUE_LABEL(entry);
                         }
                         result.push_back(::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::LessThan>());
                         ++current_index;
@@ -2401,11 +2071,7 @@ entry:
                                 ::pltxt2htm::PlTxtNode::template emplace<decltype(staged_node)>(
                                     ::std::move(staged_node)));
                             parent_frame.current_index += staged_index + opt_tag_len.value() + 2;
-#if __cpp_break_label >= 202611L
-                            continue entry;
-#else
-                            goto entry;
-#endif
+                            PLTXT2HTM_CONTINUE_LABEL(entry);
                         }
                         result.push_back(::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::LessThan>());
                         ++current_index;
@@ -2428,11 +2094,7 @@ entry:
                                 ::pltxt2htm::PlTxtNode::template emplace<decltype(staged_node)>(
                                     ::std::move(staged_node)));
                             parent_frame.current_index += staged_index + opt_tag_len.value() + 2;
-#if __cpp_break_label >= 202611L
-                            continue entry;
-#else
-                            goto entry;
-#endif
+                            PLTXT2HTM_CONTINUE_LABEL(entry);
                         }
                         result.push_back(::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::LessThan>());
                         ++current_index;
@@ -2601,36 +2263,23 @@ entry:
             auto&& parent_index = parent_frame.current_index;
             switch (frame.get_nested_tag_type()) /* -Werror=switch */ {
             case ::pltxt2htm::NodeKind::unity_color: {
-                auto&& active_frame_data = frame.as_equal_sign_tag();
-                auto&& id = active_frame_data.id;
+                auto&& active_frame_data = frame.as_color_info();
                 parent_ast.push_back(::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::UnityColor>(
-                    ::std::move(subast), ::std::move(id)));
+                    ::std::move(subast), ::std::move(active_frame_data.color)));
                 parent_index += staged_index;
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::pl_a: {
                 parent_ast.push_back(::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::PlA>(::std::move(subast)));
                 parent_index += staged_index;
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::pl_experiment: {
                 auto&& active_frame_data = frame.as_object_id_info();
                 parent_ast.push_back(::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::PlExperiment>(
                     ::std::move(subast), ::std::move(active_frame_data.id)));
                 parent_index += staged_index;
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::pl_experiments: {
                 auto&& active_frame_data = frame.as_equal_sign_tag();
@@ -2638,22 +2287,14 @@ entry:
                 parent_ast.push_back(::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::PlExperiments>(
                     ::std::move(subast), ::std::move(value)));
                 parent_index += staged_index;
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::pl_discussion: {
                 auto&& active_frame_data = frame.as_object_id_info();
                 parent_ast.push_back(::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::PlDiscussion>(
                     ::std::move(subast), ::std::move(active_frame_data.id)));
                 parent_index += staged_index;
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::pl_discussions: {
                 auto&& active_frame_data = frame.as_equal_sign_tag();
@@ -2661,22 +2302,14 @@ entry:
                 parent_ast.push_back(::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::PlDiscussions>(
                     ::std::move(subast), ::std::move(value)));
                 parent_index += staged_index;
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::pl_user: {
                 auto&& active_frame_data = frame.as_object_id_info();
                 parent_ast.push_back(::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::PlUser>(
                     ::std::move(subast), ::std::move(active_frame_data.id)));
                 parent_index += staged_index;
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::pl_trigger: {
                 auto&& active_frame_data = frame.as_equal_sign_tag();
@@ -2684,11 +2317,7 @@ entry:
                 parent_ast.push_back(::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::PlTrigger>(
                     ::std::move(subast), ::std::move(value)));
                 parent_index += staged_index;
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::pl_internal: {
                 auto&& active_frame_data = frame.as_equal_sign_tag();
@@ -2696,11 +2325,7 @@ entry:
                 parent_ast.push_back(::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::PlInternal>(
                     ::std::move(subast), ::std::move(value)));
                 parent_index += staged_index;
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::pl_external: {
                 auto&& active_frame_data = frame.as_url_info();
@@ -2708,11 +2333,7 @@ entry:
                 parent_ast.push_back(::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::PlExternal>(
                     ::std::move(subast), ::std::move(url)));
                 parent_index += staged_index;
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::unity_link: {
                 auto&& active_frame_data = frame.as_url_info();
@@ -2720,77 +2341,49 @@ entry:
                 parent_ast.push_back(::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::UnityLink>(
                     ::std::move(subast), ::std::move(url)));
                 parent_index += staged_index;
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::unity_size: {
                 auto&& active_frame_data = frame.as_unity_size_tag();
                 parent_ast.push_back(::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::UnitySize>(
                     ::std::move(subast), active_frame_data.value));
                 parent_index += staged_index;
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::unity_voffset: {
                 auto&& active_frame_data = frame.as_unity_voffset_tag();
                 parent_ast.push_back(::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::UnityVoffset>(
                     ::std::move(subast), active_frame_data.value));
                 parent_index += staged_index;
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::unity_align: {
                 auto&& active_frame_data = frame.as_align_info();
                 parent_ast.push_back(::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::UnityAlign>(
                     ::std::move(subast), active_frame_data.align));
                 parent_index += staged_index;
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::unity_margin: {
                 auto&& active_frame_data = frame.as_margins_info();
                 parent_ast.push_back(::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::UnityMargin>(
                     ::std::move(subast), active_frame_data.left, active_frame_data.right));
                 parent_index += staged_index;
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::html_div: {
                 auto&& active_frame_data = frame.as_margins_info();
                 parent_ast.push_back(::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::HtmlDiv>(
                     ::std::move(subast), active_frame_data.left, active_frame_data.right));
                 parent_index += staged_index;
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::unity_mark: {
-                auto&& active_frame_data = frame.as_background_color_info();
+                auto&& active_frame_data = frame.as_color_info();
                 parent_ast.push_back(::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::UnityMark>(
-                    ::std::move(subast), ::std::move(active_frame_data.background_color)));
+                    ::std::move(subast), ::std::move(active_frame_data.color)));
                 parent_index += staged_index;
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::html_span: {
                 auto&& active_frame_data = frame.as_html_span_info();
@@ -2798,212 +2391,128 @@ entry:
                     ::std::move(subast), ::std::move(active_frame_data.color), active_frame_data.font_size,
                     active_frame_data.vertical_align));
                 parent_index += staged_index;
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::html_a: {
                 auto&& active_frame_data = frame.as_html_a_tag_info();
                 parent_ast.push_back(::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::HtmlA>(
                     ::std::move(subast), ::std::move(active_frame_data.url), active_frame_data.internal));
                 parent_index += staged_index;
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::html_strong: {
                 parent_ast.push_back(
                     ::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::HtmlStrong>(::std::move(subast)));
                 parent_index += staged_index;
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::unity_b: {
                 parent_ast.push_back(
                     ::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::UnityB>(::std::move(subast)));
                 parent_index += staged_index;
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::unity_i: {
                 parent_ast.push_back(
                     ::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::UnityI>(::std::move(subast)));
                 parent_index += staged_index;
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::html_p: {
                 auto&& active_frame_data = frame.as_align_info();
                 parent_ast.push_back(::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::HtmlP>(
                     ::std::move(subast), active_frame_data.align));
                 parent_index += staged_index;
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::html_h1: {
                 parent_ast.push_back(
                     ::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::HtmlH1>(::std::move(subast)));
                 parent_index += staged_index;
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::html_h2: {
                 parent_ast.push_back(
                     ::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::HtmlH2>(::std::move(subast)));
                 parent_index += staged_index;
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::html_h3: {
                 parent_ast.push_back(
                     ::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::HtmlH3>(::std::move(subast)));
                 parent_index += staged_index;
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::html_h4: {
                 parent_ast.push_back(
                     ::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::HtmlH4>(::std::move(subast)));
                 parent_index += staged_index;
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::html_h5: {
                 parent_ast.push_back(
                     ::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::HtmlH5>(::std::move(subast)));
                 parent_index += staged_index;
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::html_h6: {
                 parent_ast.push_back(
                     ::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::HtmlH6>(::std::move(subast)));
                 parent_index += staged_index;
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::html_del: {
                 parent_ast.push_back(
                     ::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::HtmlDel>(::std::move(subast)));
                 parent_index += staged_index;
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::html_code: {
                 parent_ast.push_back(
                     ::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::HtmlCode>(::std::move(subast)));
                 parent_index += staged_index;
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::html_u: {
                 parent_ast.push_back(::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::HtmlU>(::std::move(subast)));
                 parent_index += staged_index;
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::html_s: {
                 parent_ast.push_back(::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::HtmlS>(::std::move(subast)));
                 parent_index += staged_index;
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::html_sup: {
                 parent_ast.push_back(
                     ::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::HtmlSup>(::std::move(subast)));
                 parent_index += staged_index;
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::html_sub: {
                 parent_ast.push_back(
                     ::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::HtmlSub>(::std::move(subast)));
                 parent_index += staged_index;
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::html_em: {
                 parent_ast.push_back(
                     ::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::HtmlEm>(::std::move(subast)));
                 parent_index += staged_index;
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::html_mark: {
-                auto&& active_frame_data = frame.as_background_color_info();
+                auto&& active_frame_data = frame.as_color_info();
                 parent_ast.push_back(::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::HtmlMark>(
-                    ::std::move(subast), ::std::move(active_frame_data.background_color)));
+                    ::std::move(subast), ::std::move(active_frame_data.color)));
                 parent_index += staged_index;
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::list_li: {
                 parent_ast.push_back(
                     ::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::ListLi>(::std::move(subast)));
                 parent_index += staged_index;
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::list_li_checkbox: {
                 auto&& active_frame_data = frame.as_list_li_checkbox();
@@ -3011,11 +2520,7 @@ entry:
                 parent_ast.push_back(::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::ListLiCheckbox>(
                     ::std::move(subast), checked));
                 parent_index += staged_index;
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::table_td: {
                 auto&& active_frame_data = frame.as_cell();
@@ -3023,11 +2528,7 @@ entry:
                 parent_ast.push_back(
                     ::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::TableTd>(::std::move(subast), align));
                 parent_index += staged_index;
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::table_th: {
                 auto&& active_frame_data = frame.as_cell();
@@ -3035,197 +2536,119 @@ entry:
                 parent_ast.push_back(
                     ::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::TableTh>(::std::move(subast), align));
                 parent_index += staged_index;
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::table_caption: {
                 parent_ast.push_back(
                     ::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::TableCaption>(::std::move(subast)));
                 parent_index += staged_index;
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::html_blockquote: {
                 parent_ast.push_back(
                     ::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::HtmlBlockquote>(::std::move(subast)));
                 parent_index += staged_index;
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::md_atx_h1: {
-                ::pltxt2htm::container::U8StringView const super_pltext{
-                    call_stack.current_frame().get_pltext()};
+                ::pltxt2htm::container::U8StringView const super_pltext{call_stack.current_frame().get_pltext()};
                 parent_ast.push_back(
                     ::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::MdAtxH1>(::std::move(subast)));
                 auto&& [advance_count, _] = ::pltxt2htm::details::find_next_block_after_line_break(
                     super_pltext.subview(parent_index), call_stack, parent_ast);
                 parent_index += advance_count;
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::md_atx_h2: {
-                ::pltxt2htm::container::U8StringView const super_pltext{
-                    call_stack.current_frame().get_pltext()};
+                ::pltxt2htm::container::U8StringView const super_pltext{call_stack.current_frame().get_pltext()};
                 parent_ast.push_back(
                     ::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::MdAtxH2>(::std::move(subast)));
                 auto&& [advance_count, _] = ::pltxt2htm::details::find_next_block_after_line_break(
                     super_pltext.subview(parent_index), call_stack, parent_ast);
                 parent_index += advance_count;
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::md_atx_h3: {
-                ::pltxt2htm::container::U8StringView const super_pltext{
-                    call_stack.current_frame().get_pltext()};
+                ::pltxt2htm::container::U8StringView const super_pltext{call_stack.current_frame().get_pltext()};
                 parent_ast.push_back(
                     ::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::MdAtxH3>(::std::move(subast)));
                 auto&& [advance_count, _] = ::pltxt2htm::details::find_next_block_after_line_break(
                     super_pltext.subview(parent_index), call_stack, parent_ast);
                 parent_index += advance_count;
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::md_atx_h4: {
-                ::pltxt2htm::container::U8StringView const super_pltext{
-                    call_stack.current_frame().get_pltext()};
+                ::pltxt2htm::container::U8StringView const super_pltext{call_stack.current_frame().get_pltext()};
                 parent_ast.push_back(
                     ::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::MdAtxH4>(::std::move(subast)));
                 auto&& [advance_count, _] = ::pltxt2htm::details::find_next_block_after_line_break(
                     super_pltext.subview(parent_index), call_stack, parent_ast);
                 parent_index += advance_count;
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::md_atx_h5: {
-                ::pltxt2htm::container::U8StringView const super_pltext{
-                    call_stack.current_frame().get_pltext()};
+                ::pltxt2htm::container::U8StringView const super_pltext{call_stack.current_frame().get_pltext()};
                 parent_ast.push_back(
                     ::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::MdAtxH5>(::std::move(subast)));
                 auto&& [advance_count, _] = ::pltxt2htm::details::find_next_block_after_line_break(
                     super_pltext.subview(parent_index), call_stack, parent_ast);
                 parent_index += advance_count;
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::md_atx_h6: {
-                ::pltxt2htm::container::U8StringView const super_pltext{
-                    call_stack.current_frame().get_pltext()};
+                ::pltxt2htm::container::U8StringView const super_pltext{call_stack.current_frame().get_pltext()};
                 parent_ast.push_back(
                     ::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::MdAtxH6>(::std::move(subast)));
                 auto&& [advance_count, _] = ::pltxt2htm::details::find_next_block_after_line_break(
                     super_pltext.subview(parent_index), call_stack, parent_ast);
                 parent_index += advance_count;
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::md_single_emphasis_asterisk: {
                 parent_ast.push_back(::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::MdSingleEmphasisAsterisk>(
                     ::std::move(subast)));
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::md_single_emphasis_underscore: {
                 parent_ast.push_back(::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::MdSingleEmphasisUnderscore>(
                     ::std::move(subast)));
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::md_double_emphasis_asterisk: {
                 parent_ast.push_back(::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::MdDoubleEmphasisAsterisk>(
                     ::std::move(subast)));
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::md_double_emphasis_underscore: {
                 parent_ast.push_back(::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::MdDoubleEmphasisUnderscore>(
                     ::std::move(subast)));
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::md_triple_emphasis_asterisk: {
                 parent_ast.push_back(::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::MdTripleEmphasisAsterisk>(
                     ::std::move(subast)));
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::md_triple_emphasis_underscore: {
                 parent_ast.push_back(::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::MdTripleEmphasisUnderscore>(
                     ::std::move(subast)));
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::md_del: {
                 parent_ast.push_back(::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::MdDel>(::std::move(subast)));
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::md_block_quotes: {
                 parent_ast.push_back(
                     ::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::MdBlockQuotes>(::std::move(subast)));
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::md_link: {
                 auto&& active_frame_data = frame.as_url_info();
                 auto&& link_url = active_frame_data.url;
                 parent_ast.push_back(::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::MdLink>(
                     ::std::move(subast), ::std::move(link_url)));
-#if __cpp_break_label >= 202611L
-                continue entry;
-#else
-                goto entry;
-#endif
+                PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::text:
                 [[fallthrough]];
@@ -3317,3 +2740,4 @@ entry:
 } // namespace pltxt2htm::details
 
 #include "../macros/pop_contracts.hh"
+#include "../macros/pop_features.hh"

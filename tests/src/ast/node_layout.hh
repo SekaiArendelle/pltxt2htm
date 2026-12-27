@@ -5,11 +5,9 @@
 #include <cstddef>
 #include <pltxt2htm/ast/ast.hh>
 
-#if __cpp_impl_reflection >= 202506L
+#if __cpp_impl_reflection >= 202506L && __has_include(<meta>)
     #include <meta>
-#endif
 
-#if __cpp_impl_reflection >= 202506L
 using Storage = ::pltxt2htm::details::PlTxtNodeStorage;
 using Text = ::pltxt2htm::Text;
 
@@ -32,5 +30,5 @@ consteval auto largest_other_node_size() noexcept -> ::std::size_t {
 
 static_assert(sizeof(Text) == largest_other_node_size());
 #else
-    #warning "node_layout reflection test skipped: requires GCC 16 or newer with C++26"
+    #warning "node_layout reflection test skipped: requires C++26 reflection and <meta>"
 #endif

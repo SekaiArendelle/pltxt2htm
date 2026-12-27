@@ -18,7 +18,7 @@ inline constexpr ::std::size_t major{0};
 /**
  * @brief Minor version number - incremented for new features without breaking changes
  */
-inline constexpr ::std::size_t minor{27};
+inline constexpr ::std::size_t minor{28};
 
 /**
  * @brief Patch version number - incremented for bug fixes without new features

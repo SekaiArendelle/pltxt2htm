@@ -5,13 +5,13 @@ on:
     types: [published]
 
 jobs:
-  x86_64-windows-msvc-cmd:
+  x86_64-windows-msvc-cli:
     strategy:
       fail-fast: false
       matrix:
         build-mode: [debug, release]
 
-    name: x86_64-windows-msvc (cmd/, ${{ matrix.build-mode }} mode)
+    name: x86_64-windows-msvc (cli/, ${{ matrix.build-mode }} mode)
     runs-on: ubuntu-latest
 
     steps:
@@ -20,31 +20,31 @@ jobs:
 
       - name: Build docker image
         run: |
-          docker build -f cmd/docker/x86_64-windows-msvc/Dockerfile \
+          docker build -f cli/docker/x86_64-windows-msvc/Dockerfile \
             --build-arg mode=${{ matrix.build-mode }} \
             -t x86_64-windows-msvc-pltxt2htm-cmd-${{ matrix.build-mode }} .
 
       - name: Copy archive from container
-        working-directory: cmd
+        working-directory: cli
         run: |
           docker run -d --name x86_64-windows-msvc-pltxt2htm-cmd-${{ matrix.build-mode }} \
             x86_64-windows-msvc-pltxt2htm-cmd-${{ matrix.build-mode }}
-          docker cp x86_64-windows-msvc-pltxt2htm-cmd-${{ matrix.build-mode }}:/pltxt2htm/cmd/x86_64-windows-msvc-pltxt2htm-cmd-${{ matrix.build-mode }}.zip .
+          docker cp x86_64-windows-msvc-pltxt2htm-cmd-${{ matrix.build-mode }}:/pltxt2htm/cli/x86_64-windows-msvc-pltxt2htm-cmd-${{ matrix.build-mode }}.zip .
 
       - name: Upload binary
         uses: softprops/action-gh-release@v2
         with:
-          files: cmd/x86_64-windows-msvc-pltxt2htm-cmd-${{ matrix.build-mode }}.zip
+          files: cli/x86_64-windows-msvc-pltxt2htm-cmd-${{ matrix.build-mode }}.zip
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-  aarch64-apple-darwin24-cmd:
+  aarch64-apple-darwin24-cli:
     strategy:
       fail-fast: false
       matrix:
         build-mode: [debug, release]
 
-    name: aarch64-apple-darwin24 (cmd/, ${{ matrix.build-mode }} mode)
+    name: aarch64-apple-darwin24 (cli/, ${{ matrix.build-mode }} mode)
     runs-on: ubuntu-latest
 
     steps:
@@ -53,31 +53,31 @@ jobs:
 
       - name: Build docker image
         run: |
-          docker build -f cmd/docker/aarch64-apple-darwin24/Dockerfile \
+          docker build -f cli/docker/aarch64-apple-darwin24/Dockerfile \
             --build-arg mode=${{ matrix.build-mode }} \
             -t aarch64-apple-darwin24-pltxt2htm-cmd-${{ matrix.build-mode }} .
 
       - name: Copy archive from container
-        working-directory: cmd
+        working-directory: cli
         run: |
           docker run -d --name aarch64-apple-darwin24-pltxt2htm-cmd-${{ matrix.build-mode }} \
             aarch64-apple-darwin24-pltxt2htm-cmd-${{ matrix.build-mode }}
-          docker cp aarch64-apple-darwin24-pltxt2htm-cmd-${{ matrix.build-mode }}:/pltxt2htm/cmd/aarch64-apple-darwin24-pltxt2htm-cmd-${{ matrix.build-mode }}.tar.xz .
+          docker cp aarch64-apple-darwin24-pltxt2htm-cmd-${{ matrix.build-mode }}:/pltxt2htm/cli/aarch64-apple-darwin24-pltxt2htm-cmd-${{ matrix.build-mode }}.tar.xz .
 
       - name: Upload binary
         uses: softprops/action-gh-release@v2
         with:
-          files: cmd/aarch64-apple-darwin24-pltxt2htm-cmd-${{ matrix.build-mode }}.tar.xz
+          files: cli/aarch64-apple-darwin24-pltxt2htm-cmd-${{ matrix.build-mode }}.tar.xz
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-  aarch64-windows-msvc-cmd:
+  aarch64-windows-msvc-cli:
     strategy:
       fail-fast: false
       matrix:
         build-mode: [debug, release]
 
-    name: aarch64-windows-msvc (cmd/, ${{ matrix.build-mode }} mode)
+    name: aarch64-windows-msvc (cli/, ${{ matrix.build-mode }} mode)
     runs-on: ubuntu-latest
 
     steps:
@@ -86,31 +86,31 @@ jobs:
 
       - name: Build docker image
         run: |
-          docker build -f cmd/docker/aarch64-windows-msvc/Dockerfile \
+          docker build -f cli/docker/aarch64-windows-msvc/Dockerfile \
             --build-arg mode=${{ matrix.build-mode }} \
             -t aarch64-windows-msvc-pltxt2htm-cmd-${{ matrix.build-mode }} .
 
       - name: Copy archive from container
-        working-directory: cmd
+        working-directory: cli
         run: |
           docker run -d --name aarch64-windows-msvc-pltxt2htm-cmd-${{ matrix.build-mode }} \
             aarch64-windows-msvc-pltxt2htm-cmd-${{ matrix.build-mode }}
-          docker cp aarch64-windows-msvc-pltxt2htm-cmd-${{ matrix.build-mode }}:/pltxt2htm/cmd/aarch64-windows-msvc-pltxt2htm-cmd-${{ matrix.build-mode }}.zip .
+          docker cp aarch64-windows-msvc-pltxt2htm-cmd-${{ matrix.build-mode }}:/pltxt2htm/cli/aarch64-windows-msvc-pltxt2htm-cmd-${{ matrix.build-mode }}.zip .
 
       - name: Upload binary
         uses: softprops/action-gh-release@v2
         with:
-          files: cmd/aarch64-windows-msvc-pltxt2htm-cmd-${{ matrix.build-mode }}.zip
+          files: cli/aarch64-windows-msvc-pltxt2htm-cmd-${{ matrix.build-mode }}.zip
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-  i686-windows-msvc-cmd:
+  i686-windows-msvc-cli:
     strategy:
       fail-fast: false
       matrix:
         build-mode: [debug, release]
 
-    name: i686-windows-msvc (cmd/, ${{ matrix.build-mode }} mode)
+    name: i686-windows-msvc (cli/, ${{ matrix.build-mode }} mode)
     runs-on: ubuntu-latest
 
     steps:
@@ -119,21 +119,21 @@ jobs:
 
       - name: Build docker image
         run: |
-          docker build -f cmd/docker/i686-windows-msvc/Dockerfile \
+          docker build -f cli/docker/i686-windows-msvc/Dockerfile \
             --build-arg mode=${{ matrix.build-mode }} \
             -t i686-windows-msvc-pltxt2htm-cmd-${{ matrix.build-mode }} .
 
       - name: Copy archive from container
-        working-directory: cmd
+        working-directory: cli
         run: |
           docker run -d --name i686-windows-msvc-pltxt2htm-cmd-${{ matrix.build-mode }} \
             i686-windows-msvc-pltxt2htm-cmd-${{ matrix.build-mode }}
-          docker cp i686-windows-msvc-pltxt2htm-cmd-${{ matrix.build-mode }}:/pltxt2htm/cmd/i686-windows-msvc-pltxt2htm-cmd-${{ matrix.build-mode }}.zip .
+          docker cp i686-windows-msvc-pltxt2htm-cmd-${{ matrix.build-mode }}:/pltxt2htm/cli/i686-windows-msvc-pltxt2htm-cmd-${{ matrix.build-mode }}.zip .
 
       - name: Upload binary
         uses: softprops/action-gh-release@v2
         with:
-          files: cmd/i686-windows-msvc-pltxt2htm-cmd-${{ matrix.build-mode }}.zip
+          files: cli/i686-windows-msvc-pltxt2htm-cmd-${{ matrix.build-mode }}.zip
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
@@ -233,8 +233,8 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-  wasm32-wasip1-cmd-release:
-    name: wasm32-wasip1 (cmd/, release mode)
+  wasm32-wasip1-cli-release:
+    name: wasm32-wasip1 (cli/, release mode)
     runs-on: ubuntu-latest
 
     steps:
@@ -243,30 +243,30 @@ jobs:
 
       - name: Build docker image
         run: |
-          docker build -f cmd/docker/wasm32-wasip1/Dockerfile \
+          docker build -f cli/docker/wasm32-wasip1/Dockerfile \
             -t wasm32-wasip1-pltxt2htm-cmd-release .
 
       - name: Copy archive from container
-        working-directory: cmd
+        working-directory: cli
         run: |
           docker run -d --name wasm32-wasip1-pltxt2htm-cmd-release \
             wasm32-wasip1-pltxt2htm-cmd-release
-          docker cp wasm32-wasip1-pltxt2htm-cmd-release:/pltxt2htm/cmd/wasm32-wasip1-pltxt2htm-cmd-release.tar.xz .
+          docker cp wasm32-wasip1-pltxt2htm-cmd-release:/pltxt2htm/cli/wasm32-wasip1-pltxt2htm-cmd-release.tar.xz .
 
       - name: Upload binary
         uses: softprops/action-gh-release@v2
         with:
-          files: cmd/wasm32-wasip1-pltxt2htm-cmd-release.tar.xz
+          files: cli/wasm32-wasip1-pltxt2htm-cmd-release.tar.xz
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-  x86_64-w64-mingw32-cmd:
+  x86_64-w64-mingw32-cli:
     strategy:
       fail-fast: false
       matrix:
         build-mode: [debug, release]
 
-    name: x86_64-w64-mingw32 (cmd/, ${{ matrix.build-mode }} mode)
+    name: x86_64-w64-mingw32 (cli/, ${{ matrix.build-mode }} mode)
     runs-on: ubuntu-latest
 
     steps:
@@ -275,18 +275,18 @@ jobs:
 
       - name: Setup Docker image and container
         run: |
-          docker build -f cmd/docker/x86_64-w64-mingw32/Dockerfile --build-arg mode=${{ matrix.build-mode }} -t x86_64-w64-mingw32-pltxt2htm-cmd-${{ matrix.build-mode }} .
+          docker build -f cli/docker/x86_64-w64-mingw32/Dockerfile --build-arg mode=${{ matrix.build-mode }} -t x86_64-w64-mingw32-pltxt2htm-cmd-${{ matrix.build-mode }} .
           docker run -d --name x86_64-w64-mingw32-pltxt2htm-cmd-${{ matrix.build-mode }} x86_64-w64-mingw32-pltxt2htm-cmd-${{ matrix.build-mode }}
 
       - name: Copy archive from container
-        working-directory: cmd
+        working-directory: cli
         run: |
-          docker cp x86_64-w64-mingw32-pltxt2htm-cmd-${{ matrix.build-mode }}:/pltxt2htm/cmd/x86_64-w64-mingw32-pltxt2htm-cmd-${{ matrix.build-mode }}.zip .
+          docker cp x86_64-w64-mingw32-pltxt2htm-cmd-${{ matrix.build-mode }}:/pltxt2htm/cli/x86_64-w64-mingw32-pltxt2htm-cmd-${{ matrix.build-mode }}.zip .
 
       - name: Upload binary
         uses: softprops/action-gh-release@v2
         with:
-          files: cmd/x86_64-w64-mingw32-pltxt2htm-cmd-${{ matrix.build-mode }}.zip
+          files: cli/x86_64-w64-mingw32-pltxt2htm-cmd-${{ matrix.build-mode }}.zip
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
@@ -377,13 +377,13 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-  x86_64-linux-musl-cmd:
+  x86_64-linux-musl-cli:
     strategy:
       fail-fast: false
       matrix:
         build-mode: [debug, release]
 
-    name: x86_64-linux-musl (cmd/, ${{ matrix.build-mode }} mode)
+    name: x86_64-linux-musl (cli/, ${{ matrix.build-mode }} mode)
     runs-on: ubuntu-latest
 
     steps:
@@ -392,12 +392,12 @@ jobs:
 
       - name: Build docker image
         run: |
-          docker build -f cmd/docker/x86_64-linux-musl/Dockerfile --build-arg mode=${{ matrix.build-mode }} -t x86_64-linux-musl-pltxt2htm-cmd-${{ matrix.build-mode }} .
+          docker build -f cli/docker/x86_64-linux-musl/Dockerfile --build-arg mode=${{ matrix.build-mode }} -t x86_64-linux-musl-pltxt2htm-cmd-${{ matrix.build-mode }} .
 
       - name: Copy binary
         run: |
           docker run -d --name x86_64-linux-musl-pltxt2htm-cmd-${{ matrix.build-mode }} x86_64-linux-musl-pltxt2htm-cmd-${{ matrix.build-mode }}
-          docker cp x86_64-linux-musl-pltxt2htm-cmd-${{ matrix.build-mode }}:/pltxt2htm/cmd/x86_64-linux-musl-pltxt2htm-cmd-${{ matrix.build-mode }}.tar.xz .
+          docker cp x86_64-linux-musl-pltxt2htm-cmd-${{ matrix.build-mode }}:/pltxt2htm/cli/x86_64-linux-musl-pltxt2htm-cmd-${{ matrix.build-mode }}.tar.xz .
 
       - name: Upload binary
         uses: softprops/action-gh-release@v2
@@ -406,13 +406,13 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-  i586-linux-musl-cmd:
+  i586-linux-musl-cli:
     strategy:
       fail-fast: false
       matrix:
         build-mode: [debug, release]
 
-    name: i586-linux-musl (cmd/, ${{ matrix.build-mode }} mode)
+    name: i586-linux-musl (cli/, ${{ matrix.build-mode }} mode)
     runs-on: ubuntu-latest
 
     steps:
@@ -421,12 +421,12 @@ jobs:
 
       - name: Build docker image
         run: |
-          docker build -f cmd/docker/i586-linux-musl/Dockerfile --build-arg mode=${{ matrix.build-mode }} -t i586-linux-musl-pltxt2htm-cmd-${{ matrix.build-mode }} .
+          docker build -f cli/docker/i586-linux-musl/Dockerfile --build-arg mode=${{ matrix.build-mode }} -t i586-linux-musl-pltxt2htm-cmd-${{ matrix.build-mode }} .
 
       - name: Copy binary
         run: |
           docker run -d --name i586-linux-musl-pltxt2htm-cmd-${{ matrix.build-mode }} i586-linux-musl-pltxt2htm-cmd-${{ matrix.build-mode }}
-          docker cp i586-linux-musl-pltxt2htm-cmd-${{ matrix.build-mode }}:/pltxt2htm/cmd/i586-linux-musl-pltxt2htm-cmd-${{ matrix.build-mode }}.tar.xz .
+          docker cp i586-linux-musl-pltxt2htm-cmd-${{ matrix.build-mode }}:/pltxt2htm/cli/i586-linux-musl-pltxt2htm-cmd-${{ matrix.build-mode }}.tar.xz .
 
       - name: Upload binary
         uses: softprops/action-gh-release@v2
@@ -435,13 +435,13 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-  aarch64-linux-musl-cmd:
+  aarch64-linux-musl-cli:
     strategy:
       fail-fast: false
       matrix:
         build-mode: [debug, release]
 
-    name: aarch64-linux-musl (cmd/, ${{ matrix.build-mode }} mode)
+    name: aarch64-linux-musl (cli/, ${{ matrix.build-mode }} mode)
     runs-on: ubuntu-latest
 
     steps:
@@ -450,12 +450,12 @@ jobs:
 
       - name: Build docker image
         run: |
-          docker build -f cmd/docker/aarch64-linux-musl/Dockerfile --build-arg mode=${{ matrix.build-mode }} -t aarch64-linux-musl-pltxt2htm-cmd-${{ matrix.build-mode }} .
+          docker build -f cli/docker/aarch64-linux-musl/Dockerfile --build-arg mode=${{ matrix.build-mode }} -t aarch64-linux-musl-pltxt2htm-cmd-${{ matrix.build-mode }} .
 
       - name: Copy binary
         run: |
           docker run -d --name aarch64-linux-musl-pltxt2htm-cmd-${{ matrix.build-mode }} aarch64-linux-musl-pltxt2htm-cmd-${{ matrix.build-mode }}
-          docker cp aarch64-linux-musl-pltxt2htm-cmd-${{ matrix.build-mode }}:/pltxt2htm/cmd/aarch64-linux-musl-pltxt2htm-cmd-${{ matrix.build-mode }}.tar.xz .
+          docker cp aarch64-linux-musl-pltxt2htm-cmd-${{ matrix.build-mode }}:/pltxt2htm/cli/aarch64-linux-musl-pltxt2htm-cmd-${{ matrix.build-mode }}.tar.xz .
 
       - name: Upload binary
         uses: softprops/action-gh-release@v2
@@ -464,13 +464,13 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-  loongarch64-linux-musl-cmd:
+  loongarch64-linux-musl-cli:
     strategy:
       fail-fast: false
       matrix:
         build-mode: [debug, release]
 
-    name: loongarch64-linux-musl (cmd/, ${{ matrix.build-mode }} mode)
+    name: loongarch64-linux-musl (cli/, ${{ matrix.build-mode }} mode)
     runs-on: ubuntu-latest
 
     steps:
@@ -479,12 +479,12 @@ jobs:
 
       - name: Build docker image
         run: |
-          docker build -f cmd/docker/loongarch64-linux-musl/Dockerfile --build-arg mode=${{ matrix.build-mode }} -t loongarch64-linux-musl-pltxt2htm-cmd-${{ matrix.build-mode }} .
+          docker build -f cli/docker/loongarch64-linux-musl/Dockerfile --build-arg mode=${{ matrix.build-mode }} -t loongarch64-linux-musl-pltxt2htm-cmd-${{ matrix.build-mode }} .
 
       - name: Copy binary
         run: |
           docker run -d --name loongarch64-linux-musl-pltxt2htm-cmd-${{ matrix.build-mode }} loongarch64-linux-musl-pltxt2htm-cmd-${{ matrix.build-mode }}
-          docker cp loongarch64-linux-musl-pltxt2htm-cmd-${{ matrix.build-mode }}:/pltxt2htm/cmd/loongarch64-linux-musl-pltxt2htm-cmd-${{ matrix.build-mode }}.tar.xz .
+          docker cp loongarch64-linux-musl-pltxt2htm-cmd-${{ matrix.build-mode }}:/pltxt2htm/cli/loongarch64-linux-musl-pltxt2htm-cmd-${{ matrix.build-mode }}.tar.xz .
 
       - name: Upload binary
         uses: softprops/action-gh-release@v2

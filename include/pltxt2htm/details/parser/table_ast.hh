@@ -18,7 +18,7 @@
 #include "../../container/string_view.hh"
 #include "../../container/vector.hh"
 #include "../../container/optional.hh"
-#include "../utils.hh"
+#include "../literal_string_match.hh"
 #include "../../ast/ast.hh"
 #include "../../ast/node_kind.hh"
 #include "../macros/push_contracts.hh"
@@ -76,8 +76,7 @@ public:
     /// @return Raw caption content (valid only when has_caption()).
     [[nodiscard]]
     constexpr auto caption(this TableAstRaw const& self) noexcept -> ::pltxt2htm::container::U8StringView {
-        auto&& text = self.caption_text.value();
-        return ::pltxt2htm::container::U8StringView{text};
+        return self.caption_text.value();
     }
 
     /// Record the table caption and that it was present.

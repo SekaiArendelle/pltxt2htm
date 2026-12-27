@@ -15,7 +15,7 @@ pltxt2htm serves two consumers:
 ## Usage
 C++ APIs are in [include/pltxt2htm](include/pltxt2htm/). [Click here](examples) to see a simple example.
 
-You can also use `pltxt2htm` in console (cmd/README.md), browser (wasm/README.md), python (py/README.md), c (c/README.md), rust (rust/README.md) and csharp (csharp/README.md).
+You can also use `pltxt2htm` in console (cli/README.md), browser (wasm/README.md), python (py/README.md), c (c/README.md), rust (rust/README.md) and csharp (csharp/README.md).
 
 C++20 module example is in [cxxmodule/examples/example.cc](cxxmodule/examples/example.cc)
 
