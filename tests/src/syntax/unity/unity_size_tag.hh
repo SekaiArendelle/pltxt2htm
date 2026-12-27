@@ -30,15 +30,13 @@ TEST_SUITE("unity_size_tag") {
 
     TEST_CASE("roundtrip-size-one") {
         auto html = ::pltxt2htm_test::pltxt2roundtrip_htmld(u8"<size=1>hello</size>");
-        auto reparsed_html =
-            ::pltxt2htm_test::pltxt4htmlunittest(::pltxt2htm::container::U8StringView{html.data(), html.size()});
+        auto reparsed_html = ::pltxt2htm_test::pltxt4htmlunittest(html);
         CHECK(reparsed_html == html);
     }
 
     TEST_CASE("roundtrip-leading-zero") {
         auto html = ::pltxt2htm_test::pltxt2roundtrip_htmld(u8"<size=00>hello</size>");
-        auto reparsed_html =
-            ::pltxt2htm_test::pltxt4htmlunittest(::pltxt2htm::container::U8StringView{html.data(), html.size()});
+        auto reparsed_html = ::pltxt2htm_test::pltxt4htmlunittest(html);
         CHECK(reparsed_html == html);
     }
 
@@ -46,8 +44,7 @@ TEST_SUITE("unity_size_tag") {
         auto html = ::pltxt2htm_test::pltxt2roundtrip_htmld(u8"<size=1000000>hello</size>");
         auto const& answer = u8"<span style=\"font-size:500000px;\">hello</span>";
         CHECK(html == answer);
-        auto reparsed_html =
-            ::pltxt2htm_test::pltxt4htmlunittest(::pltxt2htm::container::U8StringView{html.data(), html.size()});
+        auto reparsed_html = ::pltxt2htm_test::pltxt4htmlunittest(html);
         CHECK(reparsed_html == html);
     }
 
@@ -63,8 +60,7 @@ TEST_SUITE("unity_size_tag") {
         // candidate, so the second pass produced a different decimal and the roundtrip drifted.
         auto const& pltext = u8"<size=175.002439047em>hello</size>";
         auto html = ::pltxt2htm_test::pltxt2roundtrip_htmld(pltext);
-        auto reparsed_html =
-            ::pltxt2htm_test::pltxt4htmlunittest(::pltxt2htm::container::U8StringView{html.data(), html.size()});
+        auto reparsed_html = ::pltxt2htm_test::pltxt4htmlunittest(html);
         CHECK(reparsed_html == html);
     }
 
@@ -260,8 +256,7 @@ TEST_SUITE("unity_size_tag") {
     TEST_CASE("roundtrip-px") {
         auto html = ::pltxt2htm_test::pltxt2roundtrip_htmld(u8"<size=7px>text</size>");
         CHECK(html == u8"<span style=\"font-size:4px;\">text</span>");
-        auto reparsed_html =
-            ::pltxt2htm_test::pltxt4htmlunittest(::pltxt2htm::container::U8StringView{html.data(), html.size()});
+        auto reparsed_html = ::pltxt2htm_test::pltxt4htmlunittest(html);
         CHECK(reparsed_html == html);
     }
 
@@ -334,8 +329,7 @@ TEST_SUITE("unity_size_tag") {
 
     TEST_CASE("roundtrip-percent") {
         auto html = ::pltxt2htm_test::pltxt2roundtrip_htmld(u8"<size=80%>hello</size>");
-        auto reparsed_html =
-            ::pltxt2htm_test::pltxt4htmlunittest(::pltxt2htm::container::U8StringView{html.data(), html.size()});
+        auto reparsed_html = ::pltxt2htm_test::pltxt4htmlunittest(html);
         CHECK(reparsed_html == html);
     }
 
@@ -397,8 +391,7 @@ TEST_SUITE("unity_size_tag") {
 
     TEST_CASE("roundtrip-em") {
         auto html = ::pltxt2htm_test::pltxt2roundtrip_htmld(u8"<size=2em>hello</size>");
-        auto reparsed_html =
-            ::pltxt2htm_test::pltxt4htmlunittest(::pltxt2htm::container::U8StringView{html.data(), html.size()});
+        auto reparsed_html = ::pltxt2htm_test::pltxt4htmlunittest(html);
         CHECK(reparsed_html == html);
     }
 

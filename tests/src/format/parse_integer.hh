@@ -69,38 +69,31 @@ TEST_SUITE("parse_integer") {
         using ::pltxt2htm_test::parse_integer_details::check_parse;
         auto const maximum = ::pltxt2htm_test::format_details::oracle_int2str(
             static_cast<::std::uintmax_t>(::std::numeric_limits<T>::max()));
-        auto const maximum_view = ::pltxt2htm::container::U8StringView{maximum.data(), maximum.size()};
-        check_parse(maximum_view, maximum.size(), ::std::numeric_limits<T>::max());
+        check_parse(maximum, maximum.size(), ::std::numeric_limits<T>::max());
         auto overflow = maximum;
         overflow.push_back(u8'0');
-        CHECK(!::pltxt2htm::format::try_parse_decimal<T>(
-                   ::pltxt2htm::container::U8StringView{overflow.data(), overflow.size()})
-                   .has_value());
+        CHECK(!::pltxt2htm::format::try_parse_decimal<T>(overflow).has_value());
         if constexpr (::std::signed_integral<T>) {
             auto const minimum = ::pltxt2htm_test::format_details::oracle_int2str(
                 static_cast<::std::intmax_t>(::std::numeric_limits<T>::min()));
-            check_parse(::pltxt2htm::container::U8StringView{minimum.data(), minimum.size()}, minimum.size(),
-                        ::std::numeric_limits<T>::min());
+            check_parse(minimum, minimum.size(), ::std::numeric_limits<T>::min());
             auto underflow = minimum;
             underflow.push_back(u8'0');
-            CHECK(!::pltxt2htm::format::try_parse_decimal<T>(
-                       ::pltxt2htm::container::U8StringView{underflow.data(), underflow.size()})
-                       .has_value());
+            CHECK(!::pltxt2htm::format::try_parse_decimal<T>(underflow).has_value());
         }
     }
 
     TEST_CASE("exhaustive-small-types") {
         for (int value{-300}; value <= 300; ++value) {
             auto const text = ::pltxt2htm_test::format_details::oracle_int2str(value);
-            auto const view = ::pltxt2htm::container::U8StringView{text.data(), text.size()};
-            auto const signed_result = ::pltxt2htm::format::try_parse_decimal<::std::int8_t>(view);
+            auto const signed_result = ::pltxt2htm::format::try_parse_decimal<::std::int8_t>(text);
             bool const signed_fits = value >= -128 && value <= 127;
             REQUIRE(signed_result.has_value() == signed_fits);
             if (signed_fits) {
                 CHECK(signed_result.value().value == value);
                 CHECK(signed_result.value().consumed == text.size());
             }
-            auto const unsigned_result = ::pltxt2htm::format::try_parse_decimal<::std::uint8_t>(view);
+            auto const unsigned_result = ::pltxt2htm::format::try_parse_decimal<::std::uint8_t>(text);
             bool const unsigned_fits = value >= 0 && value <= 255;
             REQUIRE(unsigned_result.has_value() == unsigned_fits);
             if (unsigned_fits) {

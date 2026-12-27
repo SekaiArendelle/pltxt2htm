@@ -158,6 +158,7 @@ class UnityVoffset {
     ::pltxt2htm::ValueWithUnit<::std::ptrdiff_t> value;
 
 public:
+    /// @pre `value_.unit` must be `Unit::px` or `Unit::em`.
     constexpr UnityVoffset(::pltxt2htm::Ast&& subast_, ::pltxt2htm::ValueWithUnit<::std::ptrdiff_t> value_) noexcept;
 #if defined(PLTXT2HTM_INTERNAL_USE)
     constexpr UnityVoffset(::pltxt2htm::UnityVoffset const&) noexcept = delete;

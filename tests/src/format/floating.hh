@@ -140,8 +140,7 @@ inline void check_font_size_syntax_round_trip(::pltxt2htm::container::U8StringVi
     pltext.append(decimal);
     pltext.append(u8"px\">text</span>");
 
-    auto html =
-        ::pltxt2htm_test::pltxt2fixedadv_htmld(::pltxt2htm::container::U8StringView{pltext.data(), pltext.size()});
+    auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(pltext);
     auto expected = ::pltxt2htm::container::U8String{u8"<span style=\"font-size:"};
     expected.append(expected_decimal);
     expected.append(u8"px;\">text</span>");
@@ -232,6 +231,18 @@ TEST_SUITE("format_floating") {
         CHECK(format_to_string(numeric_limits<double>::denorm_min()).size() == 326);
         CHECK(format_to_string(1e-320).size() == 322);
         CHECK(format_to_string(1e308).size() == 309);
+    }
+
+    TEST_CASE("dragonbox-exact-right-endpoint") {
+        // Fixed formatting bypasses Dragonbox for these integers.
+        using ::pltxt2htm::format::details::to_shortest_decimal;
+        auto const excluded = to_shortest_decimal(1, 1077);
+        CHECK(excluded.significand == 18014398509481988ull);
+        CHECK(excluded.exponent == 0);
+
+        auto const included = to_shortest_decimal(6, 1077);
+        CHECK(included.significand == 1801439850948201ull);
+        CHECK(included.exponent == 1);
     }
 
     TEST_CASE("large-integral-values") {
@@ -349,8 +360,7 @@ TEST_SUITE("format_floating") {
                 continue;
             }
             auto const text = format_to_string(value);
-            ::pltxt2htm::container::U8StringView const view{text.data(), text.size()};
-            check_font_size_syntax_round_trip(view, view);
+            check_font_size_syntax_round_trip(text, text);
             ++checked;
         }
         CHECK(checked > 0);

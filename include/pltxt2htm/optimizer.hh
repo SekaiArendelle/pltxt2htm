@@ -675,9 +675,7 @@ entry:
                     if (nested_tag_type == ::pltxt2htm::NodeKind::pl_a) {
                         static constexpr auto anchor_color_literal = ::pltxt2htm::PlA::get_color_literal();
                         static constexpr auto anchor_color =
-                            ::pltxt2htm::Color::try_parse(::pltxt2htm::container::U8StringView{anchor_color_literal})
-                                .value()
-                                .color;
+                            ::pltxt2htm::Color::try_parse(anchor_color_literal).value().color;
                         return active_node.get_color() != anchor_color;
                     }
                     return true; // Different tag types, so not the same
@@ -817,9 +815,7 @@ entry:
                 if (nested_tag_type == ::pltxt2htm::NodeKind::pl_a) {
                     static constexpr auto anchor_color_literal = ::pltxt2htm::PlA::get_color_literal();
                     static constexpr auto anchor_color =
-                        ::pltxt2htm::Color::try_parse(::pltxt2htm::container::U8StringView{anchor_color_literal})
-                            .value()
-                            .color;
+                        ::pltxt2htm::Color::try_parse(anchor_color_literal).value().color;
                     auto const& node_color = active_node.get_color();
                     auto const& node_fs = active_node.get_font_size();
                     auto const& node_va = active_node.get_vertical_align();
@@ -878,17 +874,13 @@ entry:
                 auto const is_different_tag = bool{[nested_tag_type, &call_stack] constexpr noexcept {
                     static constexpr auto anchor_color_literal = ::pltxt2htm::PlA::get_color_literal();
                     static constexpr auto anchor_color =
-                        ::pltxt2htm::Color::try_parse(::pltxt2htm::container::U8StringView{anchor_color_literal})
-                            .value()
-                            .color;
+                        ::pltxt2htm::Color::try_parse(anchor_color_literal).value().color;
                     if (nested_tag_type == ::pltxt2htm::NodeKind::pl_a) {
                         return false;
                     }
                     if (nested_tag_type == ::pltxt2htm::NodeKind::unity_color) {
                         static constexpr auto unity_anchor_color =
-                            ::pltxt2htm::Color::try_parse(::pltxt2htm::container::U8StringView{anchor_color_literal})
-                                .value()
-                                .color;
+                            ::pltxt2htm::Color::try_parse(anchor_color_literal).value().color;
                         return unity_anchor_color != call_stack.current_frame().get_color();
                     }
                     if (nested_tag_type == ::pltxt2htm::NodeKind::html_span) {
@@ -946,23 +938,23 @@ entry:
                     ast.erase(current_iter);
                     continue;
                 }
-                auto const& equal_sign_tag_id = [&]() -> ::pltxt2htm::container::U8StringView {
+                auto const equal_sign_tag_id = [&]() -> ::pltxt2htm::container::U8StringView {
                     switch (node.get_node_kind()) {
                     case ::pltxt2htm::NodeKind::pl_experiment: {
                         auto&& active_node = node.as_pl_experiment();
-                        return ::pltxt2htm::container::U8StringView{active_node.get_id().as_string()};
+                        return active_node.get_id().as_string();
                     }
                     case ::pltxt2htm::NodeKind::pl_experiments: {
                         auto&& active_node = node.as_pl_experiments();
-                        return ::pltxt2htm::container::U8StringView{active_node.get_value()};
+                        return active_node.get_value();
                     }
                     case ::pltxt2htm::NodeKind::pl_discussion: {
                         auto&& active_node = node.as_pl_discussion();
-                        return ::pltxt2htm::container::U8StringView{active_node.get_id().as_string()};
+                        return active_node.get_id().as_string();
                     }
                     case ::pltxt2htm::NodeKind::pl_discussions: {
                         auto&& active_node = node.as_pl_discussions();
-                        return ::pltxt2htm::container::U8StringView{active_node.get_value()};
+                        return active_node.get_value();
                     }
                     default:
                         [[unlikely]] {
@@ -972,8 +964,7 @@ entry:
                 }();
                 call_stack.push_frame(::pltxt2htm::details::OptimizerFrame<typename ::pltxt2htm::Ast::iterator>(
                     ::std::addressof(subast), node.get_node_kind(), subast.begin(),
-                    ::pltxt2htm::details::OptimizerContextWithEqualSignTagInfo{
-                        ::pltxt2htm::container::U8StringView{equal_sign_tag_id}}));
+                    ::pltxt2htm::details::OptimizerContextWithEqualSignTagInfo{equal_sign_tag_id}));
                 PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::pl_user: {
@@ -1007,8 +998,7 @@ entry:
                 if (is_different_tag) {
                     call_stack.push_frame(::pltxt2htm::details::OptimizerFrame<typename ::pltxt2htm::Ast::iterator>(
                         ::std::addressof(subast), ::pltxt2htm::NodeKind::pl_user, subast.begin(),
-                        ::pltxt2htm::details::OptimizerContextWithEqualSignTagInfo{
-                            ::pltxt2htm::container::U8StringView{equal_sign_tag_id}}));
+                        ::pltxt2htm::details::OptimizerContextWithEqualSignTagInfo{equal_sign_tag_id}));
                     PLTXT2HTM_CONTINUE_LABEL(entry);
                 }
                 node = ::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::Group>(::std::move(subast));
@@ -1025,8 +1015,7 @@ entry:
                 }
                 call_stack.push_frame(::pltxt2htm::details::OptimizerFrame<typename ::pltxt2htm::Ast::iterator>(
                     ::std::addressof(subast), node.get_node_kind(), subast.begin(),
-                    ::pltxt2htm::details::OptimizerContextWithEqualSignTagInfo{::pltxt2htm::container::U8StringView{
-                        active_node.get_value().data(), active_node.get_value().size()}}));
+                    ::pltxt2htm::details::OptimizerContextWithEqualSignTagInfo{active_node.get_value()}));
                 PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::pl_internal: {
@@ -1039,8 +1028,7 @@ entry:
                 }
                 call_stack.push_frame(::pltxt2htm::details::OptimizerFrame<typename ::pltxt2htm::Ast::iterator>(
                     ::std::addressof(subast), node.get_node_kind(), subast.begin(),
-                    ::pltxt2htm::details::OptimizerContextWithEqualSignTagInfo{::pltxt2htm::container::U8StringView{
-                        active_node.get_value().data(), active_node.get_value().size()}}));
+                    ::pltxt2htm::details::OptimizerContextWithEqualSignTagInfo{active_node.get_value()}));
                 PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::pl_external: {

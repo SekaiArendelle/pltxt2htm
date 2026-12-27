@@ -23,12 +23,19 @@ TEST_SUITE("md_image") {
         CHECK(plunity_richtext == plunity_richtext_answer);
     }
 
+    TEST_CASE("mixed-alt-spaces") {
+        auto const& source = u8"![a \u00A0b](https://example.com/image.png)";
+        CHECK(::pltxt2htm_test::pltxt2fixedadv_htmld(source) ==
+              u8"<img src=\"https://example.com/image.png\" alt=\"a&nbsp;&nbsp;b\">");
+        CHECK(::pltxt2htm_test::pltxt2plunity_introduction(source) ==
+              u8"![a\u00A0\u00A0b](https://example.com/image.png)");
+    }
+
     TEST_CASE("roundtrip-alt-space") {
         auto const first_pass = ::pltxt2htm_test::pltxt2roundtrip_htmld(u8"![ alt](https://example.com/image.png)");
         auto const& expected = u8"<img src=\"https://example.com/image.png\" alt=\"&nbsp;alt\">";
         CHECK(first_pass == expected);
-        auto const second_pass = ::pltxt2htm_test::pltxt4htmlunittest(
-            ::pltxt2htm::container::U8StringView{first_pass.data(), first_pass.size()});
+        auto const second_pass = ::pltxt2htm_test::pltxt4htmlunittest(first_pass);
         CHECK(second_pass == first_pass);
     }
 
@@ -36,8 +43,7 @@ TEST_SUITE("md_image") {
         auto pltext = ::pltxt2htm::container::U8String{u8"!["};
         pltext.push_back(char8_t{0x80});
         pltext.append(u8"](https://example.com/image.png)");
-        auto html =
-            ::pltxt2htm_test::pltxt2fixedadv_htmld(::pltxt2htm::container::U8StringView{pltext.data(), pltext.size()});
+        auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(pltext);
         auto const& answer = u8"<img src=\"https://example.com/image.png\" alt=\"�\">";
         CHECK(html == answer);
     }

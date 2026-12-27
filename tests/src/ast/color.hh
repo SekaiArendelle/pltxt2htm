@@ -30,9 +30,10 @@ TEST_SUITE("color") {
         auto const darkseagreen = ::pltxt2htm::Color::try_parse(u8"DarkSeaGreen");
         REQUIRE(darkseagreen.has_value());
         CHECK(darkseagreen.value().color.get_rgba() == 0x8FBC8FFFU);
-        CHECK(darkseagreen.value().color.to_hex_string() == ::pltxt2htm::container::U8String{u8"#8FBC8F"});
-        CHECK(::pltxt2htm::Color::try_parse(u8"red").value().color.to_hex_string() ==
-              ::pltxt2htm::container::U8String{u8"#FF0000"});
+        auto const green_hex = darkseagreen.value().color.to_hex_string();
+        CHECK(::pltxt2htm::container::U8StringView{green_hex} == u8"#8FBC8F");
+        auto const red_hex = ::pltxt2htm::Color::try_parse(u8"red").value().color.to_hex_string();
+        CHECK(::pltxt2htm::container::U8StringView{red_hex} == u8"#FF0000");
 
         auto const css_alias = ::pltxt2htm::Color::try_parse(u8"cyan");
         auto const canonical_name = ::pltxt2htm::Color::try_parse(u8"aqua");
@@ -48,7 +49,8 @@ TEST_SUITE("color") {
         auto const alpha = ::pltxt2htm::Color::try_parse(u8"#12345678");
         REQUIRE(alpha.has_value());
         CHECK(alpha.value().color.get_rgba() == 0x12345678U);
-        CHECK(alpha.value().color.to_hex_string() == ::pltxt2htm::container::U8String{u8"#12345678"});
+        auto const alpha_hex = alpha.value().color.to_hex_string();
+        CHECK(::pltxt2htm::container::U8StringView{alpha_hex} == u8"#12345678");
     }
 
     TEST_CASE("invalid-colors-are-rejected") {
@@ -63,7 +65,8 @@ TEST_SUITE("color") {
         auto const transparent = ::pltxt2htm::Color::try_parse(u8"transparent");
         REQUIRE(transparent.has_value());
         CHECK(transparent.value().color.get_rgba() == 0);
-        CHECK(transparent.value().color.to_hex_string() == ::pltxt2htm::container::U8String{u8"#00000000"});
+        auto const transparent_hex = transparent.value().color.to_hex_string();
+        CHECK(::pltxt2htm::container::U8StringView{transparent_hex} == u8"#00000000");
 
         CHECK(::pltxt2htm::Color::from_rgb(0x12, 0x34, 0x56).get_rgba() == 0x123456FFU);
         CHECK(::pltxt2htm::Color::from_rgba(0x12, 0x34, 0x56, 0x78).get_rgba() == 0x12345678U);
@@ -72,6 +75,8 @@ TEST_SUITE("color") {
     TEST_CASE("constexpr-evaluation") {
         constexpr auto darkseagreen = ::pltxt2htm::Color::try_parse(u8"darkseagreen");
         static_assert(darkseagreen.has_value());
+        constexpr auto hex = darkseagreen.value().color.to_hex_string();
+        static_assert(::pltxt2htm::container::U8StringView{hex} == u8"#8FBC8F");
         static_assert(darkseagreen.value().color.get_rgba() == 0x8FBC8FFFU);
         static_assert(::pltxt2htm::Color::try_parse(u8"unknown").has_value() == false);
     }
