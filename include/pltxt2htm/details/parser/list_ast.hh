@@ -85,8 +85,8 @@ public:
     }
 
     [[nodiscard]]
-    constexpr auto get_text_view(this ListLiNode const& self) noexcept {
-        return ::pltxt2htm::container::U8StringView{self.text.data(), self.text.size()};
+    constexpr auto get_text_view(this ListLiNode const& self) noexcept -> ::pltxt2htm::container::U8StringView {
+        return self.text;
     }
 };
 
@@ -134,8 +134,8 @@ public:
     }
 
     [[nodiscard]]
-    constexpr auto get_text_view(this ListLiCheckboxNode const& self) noexcept {
-        return ::pltxt2htm::container::U8StringView{self.text.data(), self.text.size()};
+    constexpr auto get_text_view(this ListLiCheckboxNode const& self) noexcept -> ::pltxt2htm::container::U8StringView {
+        return self.text;
     }
 };
 

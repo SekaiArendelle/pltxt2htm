@@ -99,8 +99,8 @@ public:
 
 /**
  * @brief Unity font size tag node
- * @details Represents &lt;size=value&gt;...&lt;/size&gt; or &lt;size=value%&gt;...&lt;/size&gt;
- *          (TMP_Text rich text) with a font size value and its unit.
+ * @details Represents TMP_Text &lt;size=...&gt; rich text with a font size value and its unit.
+ *          Accepts unitless values or lowercase px, %, and em suffixes; px is equivalent to unitless.
  */
 class UnitySize {
     ::pltxt2htm::Ast subast;
@@ -158,6 +158,7 @@ class UnityVoffset {
     ::pltxt2htm::ValueWithUnit<::std::ptrdiff_t> value;
 
 public:
+    /// @pre `value_.unit` must be `Unit::px` or `Unit::em`.
     constexpr UnityVoffset(::pltxt2htm::Ast&& subast_, ::pltxt2htm::ValueWithUnit<::std::ptrdiff_t> value_) noexcept;
 #if defined(PLTXT2HTM_INTERNAL_USE)
     constexpr UnityVoffset(::pltxt2htm::UnityVoffset const&) noexcept = delete;

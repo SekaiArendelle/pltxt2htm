@@ -30,6 +30,18 @@ public:
     constexpr auto operator=(this PlainText& self, PlainText const&) noexcept -> PlainText& = default;
     constexpr auto operator=(this PlainText& self, PlainText&&) noexcept -> PlainText& = default;
 
+    /// Normalize the entire UTF-8 input, replacing malformed sequences without interpreting markup.
+    [[nodiscard]]
+    static constexpr auto from_utf8(::pltxt2htm::container::U8StringView input) noexcept -> PlainText {
+        PlainText result{};
+        auto const size = input.size();
+        result.text.reserve(size);
+        for (::std::size_t index{}; index < size;) {
+            index += result.append_first_utf8_code_point(input.subview(index));
+        }
+        return result;
+    }
+
     constexpr void append_code_point(this PlainText& self, char32_t const code_point) noexcept {
         if (::pltxt2htm::details::is_unicode_scalar_value(code_point) == false ||
             (code_point <= char32_t{0x1F} && code_point != U'\t' && code_point != U'\n') ||

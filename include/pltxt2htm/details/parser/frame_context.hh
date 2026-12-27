@@ -113,7 +113,7 @@ public:
 };
 
 /**
- * @brief Context for <size=N> / <size=N%> / <size=Nem> frames during parsing.
+ * @brief Context for <size=N> / <size=Npx> / <size=N%> / <size=Nem> frames during parsing.
  */
 class ParserFrameContextWithUnitySizeTagInfo {
 public:
@@ -1288,8 +1288,7 @@ public:
         }
         case ::pltxt2htm::NodeKind::md_block_quotes: {
             auto&& active_context_data = context_data_ref.as_md_block_quotes();
-            auto const& pltext = active_context_data.pltext;
-            return ::pltxt2htm::container::U8StringView{pltext};
+            return active_context_data.pltext;
         }
         case ::pltxt2htm::NodeKind::table_th:
             [[fallthrough]];
@@ -1477,8 +1476,7 @@ constexpr auto process_table_frame(::pltxt2htm::details::CallStack<ParserFrame>&
                 auto const& cell = raw_ast.cell_at(row_index, cell_index);
                 call_stack.push_frame(ParserFrame(
                     FrontendContextVariant{
-                        ParserFrameContextWithCellInfo{.pltext = ::pltxt2htm::container::U8StringView{cell.text},
-                                                       .align = cell.align},
+                        ParserFrameContextWithCellInfo{.pltext = cell.text, .align = cell.align},
                         cell.is_header ? ::pltxt2htm::NodeKind::table_th : ::pltxt2htm::NodeKind::table_td},
                     ::pltxt2htm::Ast{}));
                 active_frame_data.cell_index = cell_index + 1;

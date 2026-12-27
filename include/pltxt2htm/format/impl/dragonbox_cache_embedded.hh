@@ -2,8 +2,8 @@
  * @file dragonbox_cache_embedded.hh
  * @brief Embedded Binary64 power-of-ten cache for the Dragonbox conversion algorithm.
  * @note Included by dragonbox_cache.hh when #embed is available on a little-endian
- *       target. scripts/gen_dragonbox_cache.py generates dragonbox_cache.bin from
- *       dragonbox_cache_fallback.hh.
+ *       target. scripts/gen_dragonbox_cache.py generates both the embedded
+ *       binary and the textual fallback from its Python cache table.
  * @details Embeds dragonbox_cache.bin when #embed is available on a little-endian
  *          target; otherwise includes dragonbox_cache_fallback.hh.
  */

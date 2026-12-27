@@ -19,6 +19,7 @@
 #include <utility>
 
 #include "array_decl.hh"
+#include "../constant_optional.hh"
 #include "../../details/concepts.hh"
 #include "../../details/contracts.hh"
 
@@ -26,12 +27,23 @@
 
 namespace pltxt2htm::container {
 
-/**
- * @brief Extent value selecting a Span whose element count is known only at run time.
- */
-inline constexpr ::std::size_t dynamic_extent = ::std::numeric_limits<::std::size_t>::max();
+namespace details {
 
-template<typename T, ::std::size_t Extent = dynamic_extent>
+// Unlike a dynamic_extent sentinel, nullopt leaves every size_t value available
+// for fixed extents. ConstantOptional is structural, as template arguments require.
+using SpanExtent = ::pltxt2htm::details::ConstantOptional<::std::size_t>;
+
+[[nodiscard]]
+consteval auto subspan_extent(SpanExtent extent, ::std::size_t offset, SpanExtent count) noexcept -> SpanExtent {
+    if (count.has_value() || !extent.has_value()) {
+        return count;
+    }
+    return extent.value() - offset;
+}
+
+} // namespace details
+
+template<typename T, details::SpanExtent Extent = nullopt>
 class Span;
 
 namespace details {
@@ -39,12 +51,12 @@ namespace details {
 template<typename T>
 inline constexpr bool is_span_v = false;
 
-template<typename T, ::std::size_t Extent>
+template<typename T, details::SpanExtent Extent>
 inline constexpr bool is_span_v<Span<T, Extent>> = true;
 
-template<::std::size_t Extent>
+template<details::SpanExtent Extent>
 struct SpanExtentStorage {
-    static constexpr ::std::size_t value{Extent};
+    static constexpr ::std::size_t value{Extent.value()};
 
     constexpr SpanExtentStorage() noexcept = default;
 
@@ -52,7 +64,7 @@ struct SpanExtentStorage {
 };
 
 template<>
-struct SpanExtentStorage<dynamic_extent> {
+struct SpanExtentStorage<nullopt> {
     ::std::size_t value{};
 
     constexpr SpanExtentStorage() noexcept = default;
@@ -73,7 +85,9 @@ concept is_span = details::is_span_v<::std::remove_cvref_t<T>>;
 /**
  * @brief A non-owning view over a contiguous sequence of objects.
  * @tparam T Element type; qualify it as `const` to model a read-only view.
- * @tparam Extent Number of elements, or dynamic_extent when the size is known only at run time.
+ * @tparam Extent Number of elements, or nullopt when the size is known only at run time.
+ * @note Numeric extents and template subspan counts convert to size_t before
+ *       being wrapped. In particular, -1 selects a fixed size, not nullopt.
  *
  * Static extents store only a pointer; dynamic extents also store a size.
  * Unlike the owning containers, const-qualifying a Span does not propagate to the
@@ -81,7 +95,7 @@ concept is_span = details::is_span_v<::std::remove_cvref_t<T>>;
  * matches `std::span` and keeps a mutable view usable after being handed around as a
  * const object. Use `Span<T const>` when the elements themselves must be read-only.
  */
-template<typename T, ::std::size_t Extent>
+template<typename T, details::SpanExtent Extent>
 class Span {
     static_assert(::std::is_object_v<T>, "Span element type must be an object type");
 
@@ -106,7 +120,7 @@ public:
     using const_reverse_iterator = ::std::reverse_iterator<const_iterator>;
 #endif
 
-    static constexpr size_type extent{Extent};
+    static constexpr auto extent = Extent;
 
 private:
     pointer data_pointer{};
@@ -120,16 +134,16 @@ private:
 
 public:
     constexpr Span() noexcept
-        requires (Extent == 0 || Extent == dynamic_extent)
+        requires (Extent.value_or(0) == 0)
     = default;
 
     /**
      * @brief Builds a view over the half-open iterator range `[first, last)`.
      * @pre `first` and `last` delimit one contiguous range, and `last - first`
-     *      equals Extent when Extent is not dynamic_extent.
+     *      equals the static extent, if present.
      */
     template<::std::contiguous_iterator First, ::std::sized_sentinel_for<First> Last>
-    constexpr explicit(Extent != dynamic_extent) Span(First first, Last last) noexcept(noexcept(last - first))
+    constexpr explicit(Extent.has_value()) Span(First first, Last last) noexcept(noexcept(last - first))
         requires (::pltxt2htm::details::qualification_convertible_to<
                       ::std::remove_reference_t<::std::iter_reference_t<First>>, element_type> &&
                   !::std::is_convertible_v<Last, size_type>)
@@ -140,10 +154,10 @@ public:
     /**
      * @brief Builds a view of `count` elements starting at the contiguous iterator `first`.
      * @pre The range starting at `first` has at least `count` elements, and
-     *      `count` equals Extent when Extent is not dynamic_extent.
+     *      `count` equals the static extent, if present.
      */
     template<::std::contiguous_iterator First>
-    constexpr explicit(Extent != dynamic_extent) Span(First first, size_type count) noexcept
+    constexpr explicit(Extent.has_value()) Span(First first, size_type count) noexcept
         requires (::pltxt2htm::details::qualification_convertible_to<
                      ::std::remove_reference_t<::std::iter_reference_t<First>>, element_type>)
         : data_pointer{::std::to_address(first)},
@@ -155,22 +169,21 @@ public:
      */
     template<::std::size_t N>
     constexpr Span(::std::type_identity_t<element_type> (&array)[N]) noexcept
-        requires (Extent == dynamic_extent || Extent == N)
+        requires (Extent.value_or(N) == N)
         : data_pointer{array},
           size_storage{N} {
     }
 
     template<typename U, ::std::size_t N>
     constexpr Span(Array<U, N>& array) noexcept
-        requires ((Extent == dynamic_extent || Extent == N) &&
-                  ::pltxt2htm::details::qualification_convertible_to<U, element_type>)
+        requires ((Extent.value_or(N) == N) && ::pltxt2htm::details::qualification_convertible_to<U, element_type>)
         : data_pointer{array.data()},
           size_storage{N} {
     }
 
     template<typename U, ::std::size_t N>
     constexpr Span(Array<U, N> const& array) noexcept
-        requires ((Extent == dynamic_extent || Extent == N) &&
+        requires ((Extent.value_or(N) == N) &&
                   ::pltxt2htm::details::qualification_convertible_to<U const, element_type>)
         : data_pointer{array.data()},
           size_storage{N} {
@@ -182,11 +195,10 @@ public:
      *          converting a dynamically sized view to a statically sized one is
      *          explicit and checks the size at run time.
      */
-    template<typename U, ::std::size_t OtherExtent>
-    constexpr explicit(Extent != dynamic_extent && OtherExtent == dynamic_extent)
-        Span(Span<U, OtherExtent> const& other) noexcept
+    template<typename U, details::SpanExtent OtherExtent>
+    constexpr explicit(Extent.has_value() && !OtherExtent.has_value()) Span(Span<U, OtherExtent> const& other) noexcept
         requires (::pltxt2htm::details::qualification_convertible_to<U, element_type> &&
-                  (Extent == dynamic_extent || OtherExtent == dynamic_extent || Extent == OtherExtent))
+                  (!Extent.has_value() || !OtherExtent.has_value() || Extent == OtherExtent))
         : data_pointer{other.data()},
           size_storage{other.size()} {
     }
@@ -197,7 +209,7 @@ public:
      *          const elements. The caller must keep the referenced storage alive.
      */
     template<typename Range>
-    constexpr explicit(Extent != dynamic_extent)
+    constexpr explicit(Extent.has_value())
         Span(Range&& range) noexcept(noexcept(::std::ranges::data(range)) && noexcept(::std::ranges::size(range)))
         requires (!is_span<Range> && !is_array<Range> && !::std::is_array_v<::std::remove_cvref_t<Range>> &&
                   ::std::ranges::contiguous_range<Range> && ::std::ranges::sized_range<Range> &&
@@ -327,27 +339,26 @@ public:
     /**
      * @brief Returns the subview of `count` elements starting at `position`.
      * @param position Offset of the first element of the subview.
-     * @param count Number of elements, or dynamic_extent for the remainder.
-     * @pre position <= size() and count <= size() - position.
+     * @param count Number of elements, or nullopt for the remainder.
+     * @pre position <= size() and, if supplied, count <= size() - position.
      */
     [[nodiscard]]
-    constexpr auto subspan(this Span const& self, size_type position, size_type count = dynamic_extent) noexcept
-        -> Span<T, dynamic_extent>;
+    constexpr auto subspan(this Span const& self, size_type position, Optional<size_type> count = nullopt) noexcept
+        -> Span<T>;
 
     /**
      * @brief Returns a subview whose extent is computed at compile time.
      */
-    template<::std::size_t Offset, ::std::size_t Count = dynamic_extent>
+    template<::std::size_t Offset, details::SpanExtent Count = nullopt>
     [[nodiscard]]
-    constexpr auto subspan(this Span const& self) noexcept
-        -> Span<T, Count != dynamic_extent ? Count : (Extent != dynamic_extent ? Extent - Offset : dynamic_extent)>;
+    constexpr auto subspan(this Span const& self) noexcept -> Span<T, details::subspan_extent(Extent, Offset, Count)>;
 
     /**
      * @brief Returns the first `count` elements.
      * @pre count <= size().
      */
     [[nodiscard]]
-    constexpr auto first(this Span const& self, size_type count) noexcept -> Span<T, dynamic_extent>;
+    constexpr auto first(this Span const& self, size_type count) noexcept -> Span<T>;
 
     template<::std::size_t Count>
     [[nodiscard]]
@@ -358,7 +369,7 @@ public:
      * @pre count <= size().
      */
     [[nodiscard]]
-    constexpr auto last(this Span const& self, size_type count) noexcept -> Span<T, dynamic_extent>;
+    constexpr auto last(this Span const& self, size_type count) noexcept -> Span<T>;
 
     template<::std::size_t Count>
     [[nodiscard]]
@@ -397,10 +408,10 @@ Span(Range&&) -> Span<::std::remove_reference_t<::std::ranges::range_reference_t
 
 namespace std::ranges {
 
-template<typename T, ::std::size_t Extent>
+template<typename T, ::pltxt2htm::container::details::SpanExtent Extent>
 inline constexpr bool enable_borrowed_range<::pltxt2htm::container::Span<T, Extent>> = true;
 
-template<typename T, ::std::size_t Extent>
+template<typename T, ::pltxt2htm::container::details::SpanExtent Extent>
 inline constexpr bool enable_view<::pltxt2htm::container::Span<T, Extent>> = true;
 
 } // namespace std::ranges
