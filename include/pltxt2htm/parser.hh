@@ -59,7 +59,7 @@ constexpr auto parse_pltxt(::pltxt2htm::container::U8StringView pltext) noexcept
             }
             return ::pltxt2htm::container::nullopt;
         }();
-        ::pltxt2htm::container::Optional<::pltxt2htm::Margin> margins{::pltxt2htm::container::nullopt};
+        ::pltxt2htm::container::Optional<::pltxt2htm::details::MarginStorage> margins{::pltxt2htm::container::nullopt};
         if (type_of_subast == ::pltxt2htm::NodeKind::unity_margin ||
             type_of_subast == ::pltxt2htm::NodeKind::html_div) {
             margins = call_stack.current_frame().as_margins_info().margins;
@@ -135,15 +135,15 @@ constexpr auto parse_pltxt(::pltxt2htm::container::U8StringView pltext) noexcept
         case ::pltxt2htm::NodeKind::unity_margin: {
             // Advance past the parsed content; margins were captured before the subparser popped its frame.
             start_index += consumed_bytes;
-            result.push_back(::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::UnityMargin>(::std::move(subast),
-                                                                                                margins.value()));
+            result.push_back(::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::UnityMargin>(
+                ::std::move(subast), margins.value().get_left(), margins.value().get_right()));
             continue;
         }
         case ::pltxt2htm::NodeKind::html_div: {
             // Advance past the parsed content; margins were captured before the subparser popped its frame.
             start_index += consumed_bytes;
-            result.push_back(
-                ::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::HtmlDiv>(::std::move(subast), margins.value()));
+            result.push_back(::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::HtmlDiv>(
+                ::std::move(subast), margins.value().get_left(), margins.value().get_right()));
             continue;
         }
         case ::pltxt2htm::NodeKind::html_h1: {

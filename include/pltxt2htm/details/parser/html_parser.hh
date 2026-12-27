@@ -668,7 +668,8 @@ entry:
                                 ::pltxt2htm::details::try_parse_bare_tag<u8"div">(pltext.subview(current_index + 2));
                             opt_tag_len.has_value()) {
                             ::std::size_t const staged_index{current_index};
-                            ::pltxt2htm::HtmlDiv staged_node(::std::move(result), active_frame_data.margins);
+                            ::pltxt2htm::HtmlDiv staged_node(::std::move(result), active_frame_data.margins.get_left(),
+                                                             active_frame_data.margins.get_right());
                             call_stack.discard_current_frame();
                             auto& parent_frame = call_stack.current_frame();
                             parent_frame.subast.push_back(
@@ -1180,7 +1181,7 @@ entry:
             case ::pltxt2htm::NodeKind::html_div: {
                 auto&& active_frame_data = frame.as_margins_info();
                 parent_ast.push_back(::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::HtmlDiv>(
-                    ::std::move(subast), active_frame_data.margins));
+                    ::std::move(subast), active_frame_data.margins.get_left(), active_frame_data.margins.get_right()));
                 PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::html_a: {

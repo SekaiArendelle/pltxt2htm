@@ -280,16 +280,11 @@ public:
  */
 class UnityMargin {
     ::pltxt2htm::Ast subast;
-    ::pltxt2htm::Margin margins;
+    ::pltxt2htm::details::MarginStorage margins;
 
 public:
-    constexpr UnityMargin(::pltxt2htm::Ast&& subast_, ::pltxt2htm::Margin margins_) noexcept;
-
-    constexpr UnityMargin(::pltxt2htm::Ast&& subast_, ::pltxt2htm::details::LegacyMarginSide left,
-                          ::pltxt2htm::details::LegacyMarginSide right) noexcept
-        : UnityMargin(::std::move(subast_), ::pltxt2htm::Margin{::pltxt2htm::details::from_legacy_margin_side(left),
-                                                                ::pltxt2htm::details::from_legacy_margin_side(right)}) {
-    }
+    constexpr UnityMargin(::pltxt2htm::Ast&& subast_, ::pltxt2htm::details::MarginSide left,
+                          ::pltxt2htm::details::MarginSide right) noexcept;
 #if defined(PLTXT2HTM_INTERNAL_USE)
     constexpr UnityMargin(::pltxt2htm::UnityMargin const&) noexcept = delete;
 #else
@@ -314,18 +309,13 @@ public:
     }
 
     [[nodiscard]]
-    constexpr auto get_margin(this UnityMargin const& self) noexcept -> ::pltxt2htm::Margin {
-        return self.margins;
+    constexpr auto get_left(this UnityMargin const& self) noexcept -> ::pltxt2htm::details::MarginSide {
+        return self.margins.get_left();
     }
 
     [[nodiscard]]
-    constexpr auto get_left(this UnityMargin const& self) noexcept -> ::pltxt2htm::details::LegacyMarginSide {
-        return ::pltxt2htm::details::to_legacy_margin_side(self.margins.get_left());
-    }
-
-    [[nodiscard]]
-    constexpr auto get_right(this UnityMargin const& self) noexcept -> ::pltxt2htm::details::LegacyMarginSide {
-        return ::pltxt2htm::details::to_legacy_margin_side(self.margins.get_right());
+    constexpr auto get_right(this UnityMargin const& self) noexcept -> ::pltxt2htm::details::MarginSide {
+        return self.margins.get_right();
     }
 };
 

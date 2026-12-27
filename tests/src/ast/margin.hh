@@ -20,17 +20,15 @@ TEST_SUITE("margin") {
     }
 
     TEST_CASE("both node kinds preserve asymmetric margins") {
-        using ::pltxt2htm::MarginValue;
         using ::pltxt2htm::Unit;
-        constexpr auto left = MarginValue{0, Unit::em};
-        constexpr auto right = MarginValue{12, Unit::percent};
-        constexpr auto margins = ::pltxt2htm::Margin{left, right};
-        static_assert(margins.get_left().value() == left);
-        static_assert(margins.get_right().value() == right);
-        static_assert(margins != ::pltxt2htm::Margin{::pltxt2htm::container::nullopt, right});
-        auto const div = ::pltxt2htm::HtmlDiv{::pltxt2htm::Ast{}, margins};
-        auto const unity = ::pltxt2htm::UnityMargin{::pltxt2htm::Ast{}, margins};
-        CHECK(div.get_margin() == margins);
-        CHECK(unity.get_margin() == margins);
+        using Side = ::pltxt2htm::ValueWithUnit<::std::size_t>;
+        constexpr auto left = Side{.value = 0, .unit = Unit::em};
+        constexpr auto right = Side{.value = 12, .unit = Unit::percent};
+        auto const div = ::pltxt2htm::HtmlDiv{::pltxt2htm::Ast{}, left, right};
+        auto const unity = ::pltxt2htm::UnityMargin{::pltxt2htm::Ast{}, left, right};
+        CHECK(div.get_left().value() == left);
+        CHECK(div.get_right().value() == right);
+        CHECK(unity.get_left().value() == left);
+        CHECK(unity.get_right().value() == right);
     }
 }

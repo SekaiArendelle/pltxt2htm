@@ -141,7 +141,7 @@ public:
 class ParserFrameContextWithMarginsInfo {
 public:
     ::pltxt2htm::container::U8StringView pltext;
-    ::pltxt2htm::Margin margins;
+    ::pltxt2htm::details::MarginStorage margins;
 };
 
 /**

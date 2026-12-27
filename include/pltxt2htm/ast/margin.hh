@@ -95,12 +95,24 @@ constexpr auto MarginValue::try_parse(container::U8StringView input) noexcept
     return MarginValueTryParseResult{.end = end, .value = MarginValue{number.value, unit}};
 }
 
+namespace details {
+
+using MarginSide = container::Optional<ValueWithUnit<::std::size_t>>;
+
+[[nodiscard]]
+constexpr auto to_margin_value(MarginSide const& side) noexcept -> container::Optional<MarginValue> {
+    if (side.has_value() == false) {
+        return container::nullopt;
+    }
+    return MarginValue{side.value().value, side.value().unit};
+}
+
 /**
  * @brief Independently specified left and right margins. Missing is distinct from zero.
  * @details Tags require at least one side, but manually built nodes can omit both.
  *          Pack the side metadata together to avoid enlarging every PlTxtNode.
  */
-class Margin {
+class MarginStorage {
     ::std::size_t left_value{};
     ::std::size_t right_value{};
     Unit left_unit : 2 {Unit::px};
@@ -109,8 +121,8 @@ class Margin {
     bool has_right : 1 {};
 
 public:
-    constexpr Margin(container::Optional<MarginValue> const& left,
-                     container::Optional<MarginValue> const& right) noexcept
+    constexpr MarginStorage(container::Optional<MarginValue> const& left,
+                            container::Optional<MarginValue> const& right) noexcept
         : has_left(left.has_value()),
           has_right(right.has_value()) {
         if (has_left) {
@@ -124,44 +136,25 @@ public:
     }
 
     [[nodiscard]]
-    constexpr auto get_left(this Margin const& self) noexcept -> container::Optional<MarginValue> {
+    constexpr auto get_left(this MarginStorage const& self) noexcept -> MarginSide {
         if (self.has_left == false) {
             return container::nullopt;
         }
-        return MarginValue{self.left_value, self.left_unit};
+        return ValueWithUnit<::std::size_t>{.value = self.left_value, .unit = self.left_unit};
     }
 
     [[nodiscard]]
-    constexpr auto get_right(this Margin const& self) noexcept -> container::Optional<MarginValue> {
+    constexpr auto get_right(this MarginStorage const& self) noexcept -> MarginSide {
         if (self.has_right == false) {
             return container::nullopt;
         }
-        return MarginValue{self.right_value, self.right_unit};
+        return ValueWithUnit<::std::size_t>{.value = self.right_value, .unit = self.right_unit};
     }
 
     [[nodiscard]]
-    constexpr auto operator==(this Margin const&, Margin const&) noexcept -> bool = default;
+    constexpr auto operator==(this MarginStorage const&, MarginStorage const&) noexcept -> bool = default;
 };
 
-namespace details {
-// Keep the original node constructors and per-side accessors source-compatible.
-using LegacyMarginSide = container::Optional<ValueWithUnit<::std::size_t>>;
-
-[[nodiscard]]
-constexpr auto from_legacy_margin_side(LegacyMarginSide const& side) noexcept -> container::Optional<MarginValue> {
-    if (side.has_value() == false) {
-        return container::nullopt;
-    }
-    return MarginValue{side.value().value, side.value().unit};
-}
-
-[[nodiscard]]
-constexpr auto to_legacy_margin_side(container::Optional<MarginValue> const& side) noexcept -> LegacyMarginSide {
-    if (side.has_value() == false) {
-        return container::nullopt;
-    }
-    return ValueWithUnit<::std::size_t>{.value = side.value().get_value(), .unit = side.value().get_unit()};
-}
 } // namespace details
 } // namespace pltxt2htm
 

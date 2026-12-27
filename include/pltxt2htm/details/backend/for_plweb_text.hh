@@ -24,9 +24,9 @@
 namespace pltxt2htm::details {
 
 constexpr void append_web_margin_value(::pltxt2htm::container::U8String& result,
-                                       ::pltxt2htm::MarginValue const& margin_value) noexcept {
-    ::pltxt2htm::format::append_decimal(result, margin_value.get_value());
-    switch (margin_value.get_unit()) /* -Werror=switch */ {
+                                       ::pltxt2htm::ValueWithUnit<::std::size_t> const& margin_value) noexcept {
+    ::pltxt2htm::format::append_decimal(result, margin_value.value);
+    switch (margin_value.unit) /* -Werror=switch */ {
     case ::pltxt2htm::Unit::percent: {
         result.push_back(u8'%');
         break;
@@ -49,9 +49,8 @@ constexpr void append_web_margin_value(::pltxt2htm::container::U8String& result,
 }
 
 constexpr void append_web_margin_open(::pltxt2htm::container::U8String& result,
-                                      ::pltxt2htm::Margin const& margin) noexcept {
-    auto const margin_left = margin.get_left();
-    auto const margin_right = margin.get_right();
+                                      ::pltxt2htm::details::MarginSide const& margin_left,
+                                      ::pltxt2htm::details::MarginSide const& margin_right) noexcept {
     result.append(u8"<div style=\"");
     if (margin_left.has_value()) {
         result.append(u8"margin-left:");
@@ -340,13 +339,13 @@ entry:
             case ::pltxt2htm::NodeKind::unity_margin: {
                 auto const& active_node = node.as_unity_margin();
                 call_stack.push_frame(BackendFrame(active_node.get_subast(), ::pltxt2htm::NodeKind::unity_margin));
-                ::pltxt2htm::details::append_web_margin_open(result, active_node.get_margin());
+                ::pltxt2htm::details::append_web_margin_open(result, active_node.get_left(), active_node.get_right());
                 PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::html_div: {
                 auto const& active_node = node.as_html_div();
                 call_stack.push_frame(BackendFrame(active_node.get_subast(), ::pltxt2htm::NodeKind::html_div));
-                ::pltxt2htm::details::append_web_margin_open(result, active_node.get_margin());
+                ::pltxt2htm::details::append_web_margin_open(result, active_node.get_left(), active_node.get_right());
                 PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::html_span: {

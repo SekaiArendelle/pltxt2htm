@@ -1277,7 +1277,7 @@ constexpr auto try_parse_margin_single(::pltxt2htm::container::U8StringView plte
  */
 struct TryParseMarginTagResult {
     ::std::size_t tag_len;
-    ::pltxt2htm::Margin margins;
+    ::pltxt2htm::details::MarginStorage margins;
 };
 
 /**
@@ -1414,7 +1414,7 @@ constexpr auto try_parse_margin_tag(::pltxt2htm::container::U8StringView pltext)
  */
 struct TryParseHtmlDivTagResult {
     ::std::size_t tag_len;
-    ::pltxt2htm::Margin margins;
+    ::pltxt2htm::details::MarginStorage margins;
 };
 
 /**
