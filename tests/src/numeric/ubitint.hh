@@ -68,6 +68,9 @@ TEST_SUITE("numeric_integers") {
         static_assert(::std::is_constructible_v<U12, UBitInt<16>>);
         static_assert(::std::is_assignable_v<UBitInt<16>&, U12>);
         static_assert(!::std::is_assignable_v<U12&, UBitInt<16>>);
+        static_assert(::std::is_assignable_v<U12&, ::std::uint8_t>);
+        static_assert(!::std::is_assignable_v<U12&, ::std::uint16_t>);
+        static_assert(!::std::is_assignable_v<U12&, int>);
 
         CHECK(U12{0x1abc} == U12{0xabc});
         CHECK(U12{-1} == U12{0xfff});
@@ -123,13 +126,18 @@ TEST_SUITE("numeric_integers") {
         CHECK(U12{1} != 0x1001u);
         CHECK(U12{0xfff} + static_cast<signed char>(1) == U12{0});
         CHECK(U12{0xfff} + 1 == UBitInt<32>{0x1000});
-        CHECK(U12{0xfff} == static_cast<signed char>(-1));
-        CHECK(static_cast<signed char>(-1) == U12{0xfff});
-        CHECK_FALSE(U12{0xfff} == -1);
+        static_assert(U12{0xfff} != static_cast<signed char>(-1));
+        static_assert(static_cast<signed char>(-1) != U12{0xfff});
+        static_assert(U12{0xfff} != -1);
+        static_assert(U12{0} > -1 && -1 < U12{0});
+        static_assert(!(U12{0} < -1));
+        static_assert(U12{0xfff} > static_cast<signed char>(-1));
+        static_assert(-1 < UBitInt<100>{0});
+        static_assert(U12{0} == 0 && 4096 > U12{0xfff});
         CHECK((U12{0x10} & static_cast<unsigned short>(0x1f)) == U12{0x10});
         CHECK((U12{0x30} / static_cast<unsigned short>(3)) == UBitInt<16>{0x10});
         CHECK((static_cast<signed char>(-1) + U12{1}) == U12{0});
-        CHECK((U12{0xfff} <=> -1) == ::std::strong_ordering::less);
+        CHECK((U12{0xfff} <=> -1) == ::std::strong_ordering::greater);
         CHECK(U12{0} - U12{1} == U12{0xfff});
         CHECK(U12{0x7ff} * U12{2} == U12{0xffe});
         CHECK(U12{0x800} * U12{2} == U12{0});
@@ -331,7 +339,8 @@ TEST_SUITE("numeric_integers") {
         static_assert(::std::is_trivially_copyable_v<U100>);
         static_assert(::std::is_standard_layout_v<U100>);
         static_assert(!::std::is_assignable_v<U100, int>);
-        static_assert(::std::is_assignable_v<U100&, int>);
+        static_assert(!::std::is_assignable_v<U100&, int>);
+        static_assert(::std::is_assignable_v<U100&, unsigned>);
         static_assert(::std::is_convertible_v<unsigned, U100>);
         static_assert(!::std::is_convertible_v<U100, unsigned>);
         static_assert(!::std::is_convertible_v<U100, ::std::uint64_t>);

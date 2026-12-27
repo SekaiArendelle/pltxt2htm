@@ -14,10 +14,10 @@
  *          to built-in integers, and between UBitInt widths are implicit only when lossless;
  *          signed construction, narrowing conversions, and conversion to bool are explicit.
  *          Built-in operands contribute their declared type's value bits plus a sign bit for signed types
- *          (bool contributes one bit), without integer promotion. Signed operands are converted
- *          modulo the common width; comparisons use that unsigned common representation too.
- *          Assignment from built-in integers is an explicit modulo-2^N assignment operation;
- *          compound assignment computes at the common width and then truncates to the destination.
+ *          (bool contributes one bit), without integer promotion. Arithmetic and bitwise operators
+ *          convert signed operands modulo the common width. Comparisons use mathematical values:
+ *          every negative integer is less than every UBitInt value. Ordinary assignment requires
+ *          a lossless implicit conversion; compound assignment truncates to the destination.
  */
 
 #pragma once
@@ -263,12 +263,6 @@ public:
     template<details::signed_integer T>
     explicit constexpr UBitInt(T const value) noexcept {
         this->assign_integer(value);
-    }
-
-    template<details::integer T>
-    constexpr auto operator=(this UBitInt& self, T const& value) noexcept -> UBitInt<N>& {
-        self = UBitInt<N>{value};
-        return self;
     }
 
     /// Converts to an integer target, keeping the low bits of the target's width.
@@ -864,6 +858,16 @@ private:
     friend constexpr auto operator==(L const& left, R const& right) noexcept -> bool
         requires (UBitInt<N>::mixed_operand_v<L, R>)
     {
+        if constexpr (details::signed_integer<L>) {
+            if (left < 0) {
+                return false;
+            }
+        }
+        else if constexpr (details::signed_integer<R>) {
+            if (right < 0) {
+                return false;
+            }
+        }
         using result_type = UBitInt<UBitInt<N>::mixed_width_v<L, R>>;
         return result_type{left} == result_type{right};
     }
@@ -873,6 +877,16 @@ private:
     friend constexpr auto operator<=>(L const& left, R const& right) noexcept -> ::std::strong_ordering
         requires (UBitInt<N>::mixed_operand_v<L, R>)
     {
+        if constexpr (details::signed_integer<L>) {
+            if (left < 0) {
+                return ::std::strong_ordering::less;
+            }
+        }
+        else if constexpr (details::signed_integer<R>) {
+            if (right < 0) {
+                return ::std::strong_ordering::greater;
+            }
+        }
         using result_type = UBitInt<UBitInt<N>::mixed_width_v<L, R>>;
         return result_type{left} <=> result_type{right};
     }

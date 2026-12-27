@@ -211,9 +211,17 @@ TEST_SUITE("numeric_integers") {
         static_assert(::std::is_standard_layout_v<T>);
         static_assert(!::std::is_convertible_v<T, int> && !::std::is_convertible_v<T, bool>);
         static_assert(!::std::is_convertible_v<int, T>);
+        if constexpr (::pltxt2htm::numeric::is_ubitint<T>) {
+            static_assert(!::std::is_assignable_v<T&, int>);
+        }
+        else {
+            static_assert(requires(T& value) {
+                { value = -1 } noexcept -> ::std::same_as<T&>;
+            });
+        }
         static_assert(requires(T& value, T const& other) {
             { value = other } noexcept -> ::std::same_as<T&>;
-            { value = -1 } noexcept -> ::std::same_as<T&>;
+            { value = T{-1} } noexcept -> ::std::same_as<T&>;
             { value.operator+=(other) } noexcept -> ::std::same_as<T&>;
             { value.operator-=(other) } noexcept -> ::std::same_as<T&>;
             { value.operator*=(other) } noexcept -> ::std::same_as<T&>;
