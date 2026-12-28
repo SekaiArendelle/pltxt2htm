@@ -88,10 +88,6 @@ static_assert(::fast_io::context_scannable<
 static_assert(::fast_io::context_scannable<char8_t, decltype(::fast_io::mnp::line_get(::std::declval<U8String&>()))>);
 static_assert(::fast_io::context_scannable<char8_t, decltype(::fast_io::mnp::whole_get(::std::declval<U8String&>()))>);
 
-template<typename StringType>
-concept can_borrow_temporary = requires { StringType{}.subview(); };
-static_assert(!can_borrow_temporary<U8String>);
-
 constexpr auto test_string_edits() noexcept -> bool {
     U8String s{};
     s.assign(nullptr, nullptr);
@@ -172,6 +168,21 @@ constexpr auto test_string_const_reverse_iterators() noexcept -> bool {
 }
 
 static_assert(test_string_const_reverse_iterators());
+
+static_assert(U8String{u8"Life is life!"}.subview(5) == u8"is life!");
+
+[[nodiscard]]
+constexpr auto test_string_slices() noexcept -> bool {
+    U8String s{u8"abc\0def"};
+    auto const copy = s.substr(2, 3);
+    auto const view = s.subview(2, 3);
+    s[2] = u8'x';
+    return copy == u8"c\0d" && view == u8"x\0d" && view.data() == s.data() + 2 && s.substr(4, 99) == u8"def" &&
+           s.subview(4, 99) == u8"def" && s.substr(s.size()).is_empty() && s.subview(s.size()).is_empty() &&
+           s.substr() == s && s.subview().data() == s.data();
+}
+
+static_assert(test_string_slices());
 
 [[nodiscard]]
 constexpr auto test_string_query_overloads() noexcept -> bool {
@@ -278,6 +289,10 @@ TEST_SUITE("container_string") {
                 }
             }
         }
+    }
+
+    TEST_CASE("substr and subview") {
+        CHECK(test_string_slices());
     }
 
     TEST_CASE("c string prefix and suffix") {

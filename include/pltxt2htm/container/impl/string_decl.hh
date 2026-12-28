@@ -1010,22 +1010,21 @@ public:
         return length;
     }
 
+    // TODO: Design an rvalue substr overload that balances storage reuse against retaining excess capacity.
     /// Returns an independent copy, clipping count to the remaining length.
     [[nodiscard]]
     constexpr auto substr(this BasicString const& self, size_type position = 0, size_type count = npos) noexcept
         -> BasicString {
-        return BasicString{self.subview(position, self.clipped_count(position, count))};
+        return BasicString{self.subview(position, count)};
     }
 
-    /// Borrows an exact range, subject to BasicStringView::subview's bounds contract.
+    /// Borrows a view, clipping count to the remaining length.
+    /// A view into a temporary must not outlive the source string.
     [[nodiscard]]
     constexpr auto subview(this BasicString const& self, size_type position = 0, size_type count = npos) noexcept
         -> string_view_type {
         return string_view_type{self}.subview(position, count);
     }
-
-    constexpr auto subview(this BasicString const&&, size_type = 0, size_type = npos) noexcept
-        -> string_view_type = delete;
 
     [[nodiscard]]
     constexpr auto starts_with(this BasicString const& self, string_view_type needle) noexcept -> bool {

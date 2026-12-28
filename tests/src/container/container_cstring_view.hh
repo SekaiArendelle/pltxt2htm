@@ -104,6 +104,11 @@ TEST_SUITE("container_cstring_view") {
             return false;
         }
 
+        if (text.subview(3, 99) != u8"def" || text.subview(3, U8CStringView::npos) != u8"def" ||
+            !text.subview(text.size(), 1).is_empty() || !text.subview(2, 0).is_empty()) {
+            return false;
+        }
+
         auto const empty_tail = text.subview(text.size());
         if (!empty_tail.is_empty() || empty_tail.data() != text.data() + text.size() || *empty_tail.data() != u8'\0') {
             return false;
