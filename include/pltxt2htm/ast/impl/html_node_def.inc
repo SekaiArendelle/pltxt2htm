@@ -162,9 +162,9 @@ constexpr auto ::pltxt2htm::HtmlStrong::operator==(this HtmlStrong const&, ::plt
     -> bool = default;
 
 constexpr ::pltxt2htm::HtmlMark::HtmlMark(::pltxt2htm::Ast&& subast_,
-                                          ::pltxt2htm::container::U8String&& background_color_) noexcept
+                                          ::pltxt2htm::Color const background_color_) noexcept
     : subast(::std::move(subast_)),
-      background_color(::std::move(background_color_)) {
+      background_color(background_color_) {
 }
 
 constexpr ::pltxt2htm::HtmlMark::HtmlMark(::pltxt2htm::HtmlMark&&) noexcept = default;
@@ -195,7 +195,7 @@ constexpr auto ::pltxt2htm::HtmlBlockquote::operator==(this HtmlBlockquote const
                                                        ::pltxt2htm::HtmlBlockquote const&) noexcept -> bool = default;
 
 constexpr ::pltxt2htm::HtmlSpan::HtmlSpan(
-    ::pltxt2htm::Ast&& subast_, ::pltxt2htm::container::U8String&& color_,
+    ::pltxt2htm::Ast&& subast_, ::pltxt2htm::container::Optional<::pltxt2htm::Color> color_,
     ::pltxt2htm::container::Optional<::pltxt2htm::FontSize> font_size_,
     ::pltxt2htm::container::Optional<::pltxt2htm::VerticalAlignValue> vertical_align_) noexcept
     : subast(::std::move(subast_)),

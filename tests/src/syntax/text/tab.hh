@@ -1,6 +1,7 @@
 #pragma once
 
 #include <doctest_config.hh>
+#include <precompile.hh>
 
 TEST_SUITE("tab") {
     TEST_CASE("tab-only-common-html") {

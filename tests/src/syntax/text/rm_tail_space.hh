@@ -1,6 +1,7 @@
 #pragma once
 
 #include <doctest_config.hh>
+#include <precompile.hh>
 
 TEST_SUITE("rm_tail_space") {
     TEST_CASE("trailing-spaces-before-newline") {

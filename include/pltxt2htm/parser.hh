@@ -12,7 +12,7 @@
 #include "container/string_view.hh"
 #include "container/optional.hh"
 #include "ast/node_kind.hh"
-#include "details/utils.hh"
+#include "details/literal_string_match.hh"
 #include "details/parser/frame_context.hh"
 #include "details/parser/parser.hh"
 #include "details/macros/push_contracts.hh"

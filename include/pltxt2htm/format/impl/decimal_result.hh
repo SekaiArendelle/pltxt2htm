@@ -11,8 +11,8 @@ namespace pltxt2htm::format {
 
 /**
  * @brief Result of parsing an ASCII decimal value.
- * @tparam T The parsed value type: double for the fractional decimal parser, an
- *         integral type for the integer parser.
+ * @tparam T The parsed value type: float or double for the fractional decimal
+ *         parser, an integral type for the integer parser.
  */
 template<typename T>
 struct TryParseDecimalResult {

@@ -10,5 +10,6 @@ declarations and test macros; CMake compiles the non-inline implementation once
 into a static library linked by the doctest test runners. Each runner retains its
 own `main` function.
 
-The `doctest::doctest` target exposes `include/` to test runners. These files are
-not part of the public pltxt2htm headers.
+The `doctest::doctest` target exposes `include/` and links `pltxt2htm_base` for the
+core string header used by the adapter. These files are not part of the public
+pltxt2htm headers.

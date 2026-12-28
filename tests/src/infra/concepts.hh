@@ -1,3 +1,5 @@
+#pragma once
+
 #include <pltxt2htm/details/concepts.hh>
 
 #include <concepts>
@@ -25,6 +27,10 @@ static_assert(::std::same_as<integral_promotion_t<unsigned long>, unsigned long>
 static_assert(::std::same_as<integral_promotion_t<long long>, long long>);
 static_assert(::std::same_as<integral_promotion_t<unsigned long long>, unsigned long long>);
 
+static_assert(::std::same_as<::pltxt2htm::details::pack_indexing_t<1, int, double>, double>);
+static_assert(::std::same_as<::pltxt2htm::details::pack_indexing_t<0, int, double, char>, int>);
+static_assert(::std::same_as<::pltxt2htm::details::pack_indexing_t<2, int, double, char>, char>);
+
 // Character promotions depend on the implementation; built-in shifts provide an independent oracle.
 template<typename T>
 concept promotion_matches_shift = ::std::same_as<integral_promotion_t<T>, decltype(::std::declval<T>() << 0)>;
@@ -49,6 +55,3 @@ static_assert(::std::same_as<integral_promotion_t<NativeUInt128>, NativeUInt128>
 static_assert(::std::same_as<integral_promotion_t<NativeInt128 const&>, NativeInt128>);
 static_assert(::std::same_as<integral_promotion_t<NativeUInt128 const>, NativeUInt128>);
 #endif
-
-int main() noexcept {
-}

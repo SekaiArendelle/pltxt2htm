@@ -1,7 +1,7 @@
 #include <doctest_config.hh>
 
 // CMake generates this list from format case headers.
-#include "doctest_format_cases.inc"
+#include <doctest_format_cases.inc>
 
 int main(int argc, char** argv) {
     doctest::Context context;

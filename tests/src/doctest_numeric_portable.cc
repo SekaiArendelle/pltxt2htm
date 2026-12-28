@@ -12,7 +12,7 @@
     #undef __SIZEOF_INT128__
 
     // CMake generates the same numeric case list for both storage backends.
-    #include "doctest_numeric_cases.inc"
+    #include <doctest_numeric_cases.inc>
 
 int main(int argc, char** argv) {
     doctest::Context context;

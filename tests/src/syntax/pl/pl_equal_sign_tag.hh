@@ -1,6 +1,7 @@
 #pragma once
 
 #include <doctest_config.hh>
+#include <precompile.hh>
 
 TEST_SUITE("pl_equal_sign_tag") {
     TEST_CASE("escaped-tag-values-roundtrip") {

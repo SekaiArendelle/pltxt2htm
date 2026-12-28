@@ -1,9 +1,10 @@
 /**
- * @file literal_string.hh
- * @brief Compile-time string utilities for pltxt2htm
- * @details Provides a compile-time string class that stores string data
- *          as part of the type, enabling efficient compile-time string operations
- * @note This is used for compile-time error messages and static string processing
+ * @file literal_string_decl.hh
+ * @brief Declarations for details::BasicLiteralString and compile-time string utilities.
+ * @details Contract-checked members are declared here and defined in
+ *          literal_string_def.inc. Members defined inline that call those members
+ *          also need literal_string_def.inc in the same translation unit; include
+ *          container/literal_string.hh for the complete API.
  */
 
 #pragma once
@@ -13,7 +14,6 @@
 #include <limits>
 #include <type_traits>
 #include <utility>
-#include "trap.hh"
 
 namespace pltxt2htm::details {
 
@@ -83,13 +83,14 @@ public:
         }
     }
 
+    /**
+     * @brief Indexed character access, bounds-checked according to the build-wide contract setting.
+     * @param[in] index Zero-based character position.
+     * @return Forwarding reference to the requested character.
+     * @pre index is less than N.
+     */
     [[nodiscard]]
-    constexpr auto&& operator[](this is_literal_string auto&& self, ::std::size_t index) noexcept {
-        if (index >= N) [[unlikely]] {
-            ::pltxt2htm::details::trap();
-        }
-        return self.storage[index];
-    }
+    constexpr auto&& operator[](this is_literal_string auto&& self, ::std::size_t index) noexcept;
 
     [[nodiscard]]
     static constexpr ::std::size_t size() noexcept {
@@ -156,7 +157,7 @@ consteval auto uint_to_literal_string_impl(unsigned number) noexcept {
     auto result = result_type{};
     ::std::size_t index{};
     do {
-        result[index++] = static_cast<char8_t>(number % 10 + '0');
+        result.storage[index++] = static_cast<char8_t>(number % 10 + '0');
         number /= 10;
     } while (number);
     return result;

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <doctest_config.hh>
+#include <precompile.hh>
 
 TEST_SUITE("unity_margin_tag") {
     // web backend renders <margin...> as a block-level div with CSS margins

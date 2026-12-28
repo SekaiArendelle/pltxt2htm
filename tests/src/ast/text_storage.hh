@@ -48,9 +48,9 @@ TEST_SUITE("text_storage") {
     static_assert(::std::convertible_to<CharacterConvertibleIterator, char8_t>);
     static_assert(!::std::is_nothrow_constructible_v<Text, CharacterConvertibleIterator, CharacterConvertibleIterator>);
 
-    static_assert(sizeof(void*) != 8 || Text::capacity() == 71);
+    static_assert(sizeof(void*) != 8 || Text::capacity() == 55);
     static_assert(sizeof(Text) == sizeof(::pltxt2htm::HtmlSpan));
-    static_assert(sizeof(void*) != 8 || sizeof(::pltxt2htm::PlTxtNode) == 80);
+    static_assert(sizeof(void*) != 8 || sizeof(::pltxt2htm::PlTxtNode) == 64);
     static_assert(::std::is_trivially_copyable_v<Text>);
     static_assert(!::std::is_assignable_v<Text, Text const&>);
     static_assert(!::std::is_assignable_v<Text, Text&&>);
