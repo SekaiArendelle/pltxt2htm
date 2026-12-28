@@ -218,13 +218,6 @@ constexpr auto BasicString<CharType, Allocator>::insert(this BasicString& self, 
 }
 
 template<::pltxt2htm::details::is_char_type CharType, typename Allocator>
-constexpr auto BasicString<CharType, Allocator>::clipped_count(this BasicString const& self, size_type position,
-                                                               size_type count) noexcept -> size_type {
-    pltxt2htm_assert(position <= self.size(), u8"BasicString position out of bound");
-    return ::std::min(count, self.size() - position);
-}
-
-template<::pltxt2htm::details::is_char_type CharType, typename Allocator>
 constexpr auto BasicString<CharType, Allocator>::range_size(this BasicString const& self, const_iterator first,
                                                             const_iterator last) noexcept -> size_type {
     pltxt2htm_assert(first >= self.begin_pointer && first <= last && last <= self.current_pointer,
@@ -296,7 +289,7 @@ constexpr auto BasicString<CharType, Allocator>::insert(this BasicString& self, 
 template<::pltxt2htm::details::is_char_type CharType, typename Allocator>
 constexpr auto BasicString<CharType, Allocator>::erase(this BasicString& self, size_type position,
                                                        size_type count) noexcept -> BasicString& {
-    size_type const removed{self.clipped_count(position, count)};
+    size_type const removed{self.subview(position, count).size()};
     if (removed != 0) {
         pointer const first{self.begin_pointer + position};
         self.current_pointer = ::std::move(first + removed, self.current_pointer, first);
@@ -318,10 +311,10 @@ constexpr auto BasicString<CharType, Allocator>::erase(this BasicString& self, I
 template<::pltxt2htm::details::is_char_type CharType, typename Allocator>
 constexpr auto BasicString<CharType, Allocator>::replace(this BasicString& self, size_type position, size_type count,
                                                          string_view_type string) noexcept -> BasicString& {
-    size_type const removed{self.clipped_count(position, count)};
     if (string.is_empty()) {
-        return self.erase(position, removed);
+        return self.erase(position, count);
     }
+    size_type const removed{self.subview(position, count).size()};
     if (string.size() > self.capacity() - (self.size() - removed)) {
         self.replace_reallocate(position, removed, string);
         return self;

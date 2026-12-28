@@ -195,11 +195,6 @@ private:
         }
     }
 
-    /// Checks position and clips count to the remaining characters.
-    [[nodiscard]]
-    constexpr auto clipped_count(this BasicString const& self, size_type position, size_type count) noexcept
-        -> size_type;
-
     /// Checks a half-open iterator range before computing its length.
     [[nodiscard]]
     constexpr auto range_size(this BasicString const& self, const_iterator first, const_iterator last) noexcept
@@ -964,8 +959,7 @@ public:
 
     constexpr auto insert(this BasicString& self, size_type position, size_type count, value_type character) noexcept
         -> BasicString& {
-        size_type const suffix{self.clipped_count(position, npos)};
-        self.insert(self.current_pointer - suffix, count, character);
+        self.insert(self.subview(position).data(), count, character);
         return self;
     }
 
@@ -1003,11 +997,11 @@ public:
     /// Copies up to count characters without a terminator into non-overlapping storage.
     constexpr auto copy(this BasicString const& self, pointer destination, size_type count,
                         size_type position = 0) noexcept -> size_type {
-        size_type const length{self.clipped_count(position, count)};
-        if (length != 0) {
-            ::std::copy_n(self.begin_pointer + position, length, destination);
+        auto const source = self.subview(position, count);
+        if (!source.is_empty()) {
+            ::std::copy_n(source.data(), source.size(), destination);
         }
-        return length;
+        return source.size();
     }
 
     // TODO: Design an rvalue substr overload that balances storage reuse against retaining excess capacity.
