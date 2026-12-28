@@ -898,6 +898,7 @@ public:
     constexpr auto insert(this BasicString& self, const_iterator position, string_view_type string) noexcept
         -> iterator;
 
+    // TODO: Design an rvalue substr overload that balances storage reuse against retaining excess capacity.
     /// Returns an independent copy, clipping count to the remaining length.
     [[nodiscard]]
     constexpr auto substr(this BasicString const& self, size_type position = 0, size_type count = npos) noexcept
