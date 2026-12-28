@@ -102,6 +102,21 @@ constexpr auto test_string_const_reverse_iterators() noexcept -> bool {
 
 static_assert(test_string_const_reverse_iterators());
 
+static_assert(U8String{u8"Life is life!"}.subview(5) == u8"is life!");
+
+[[nodiscard]]
+constexpr auto test_string_slices() noexcept -> bool {
+    U8String s{u8"abc\0def"};
+    auto const copy = s.substr(2, 3);
+    auto const view = s.subview(2, 3);
+    s[2] = u8'x';
+    return copy == u8"c\0d" && view == u8"x\0d" && view.data() == s.data() + 2 && s.substr(4, 99) == u8"def" &&
+           s.subview(4, 99) == u8"def" && s.substr(s.size()).is_empty() && s.subview(s.size()).is_empty() &&
+           s.substr() == s && s.subview().data() == s.data();
+}
+
+static_assert(test_string_slices());
+
 [[nodiscard]]
 constexpr auto test_string_queries() noexcept -> bool {
     U8String const string{u8"abc\0abc"};
@@ -167,6 +182,10 @@ constexpr auto test_string_c_str_prefix_suffix() noexcept -> bool {
 static_assert(test_string_c_str_prefix_suffix());
 
 TEST_SUITE("container_string") {
+    TEST_CASE("substr and subview") {
+        CHECK(test_string_slices());
+    }
+
     TEST_CASE("c string prefix and suffix") {
         CHECK(test_string_c_str_prefix_suffix());
     }

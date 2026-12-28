@@ -115,18 +115,7 @@ constexpr auto BasicCStringView<CharType>::subview(this BasicCStringView const& 
 template<::pltxt2htm::details::is_char_type CharType>
 constexpr auto BasicCStringView<CharType>::subview(this BasicCStringView const& self, size_type position,
                                                    size_type count) noexcept -> BasicStringView<CharType> {
-    pltxt2htm_assert(position <= self.length, u8"Subview position of BasicCStringView out of bound");
-
-    size_type const remaining_size{self.length - position};
-    if (count == npos) {
-        count = remaining_size;
-    }
-    else {
-        pltxt2htm_assert(count <= remaining_size, u8"Subview size of BasicCStringView out of bound");
-    }
-
-    const_pointer const subview_data{self.pointer + position};
-    return BasicStringView<CharType>{subview_data, count};
+    return BasicStringView<CharType>{self}.subview(position, count);
 }
 
 } // namespace pltxt2htm::container
