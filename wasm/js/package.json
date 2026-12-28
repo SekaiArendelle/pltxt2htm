@@ -1,0 +1,5 @@
+{
+    "type": "module",
+    "main": "./pltxt2htm.js",
+    "types": "./pltxt2htm.d.ts"
+}

@@ -38,7 +38,13 @@ if(CMAKE_BUILD_TYPE STREQUAL "Release")
     target_link_options(pltxt2htm PRIVATE -flto)
 endif()
 
+set(binding_js "${CMAKE_CURRENT_SOURCE_DIR}/js/binding.js")
+set_property(TARGET pltxt2htm APPEND PROPERTY LINK_DEPENDS "${binding_js}")
+configure_file(js/pltxt2htm.d.ts pltxt2htm.d.ts COPYONLY)
+configure_file(js/package.json package.json COPYONLY)
+
 target_link_options(pltxt2htm PRIVATE
+    --pre-js "${binding_js}"
     "-sEXPORTED_FUNCTIONS=['_common_parser','_fixedadv_parser','_malloc','_free','_ver_major','_ver_minor','_ver_patch']"
     "-sEXPORTED_RUNTIME_METHODS=['cwrap','UTF8ToString','lengthBytesUTF8','stringToUTF8']"
     -sMODULARIZE=1
@@ -52,8 +58,9 @@ install(TARGETS pltxt2htm
     RUNTIME DESTINATION .
 )
 
-# Emscripten also produces a .wasm file alongside the .js
-install(FILES ${CMAKE_CURRENT_BINARY_DIR}/pltxt2htm.wasm
+install(FILES
+    "${CMAKE_CURRENT_BINARY_DIR}/pltxt2htm.wasm"
+    "${CMAKE_CURRENT_BINARY_DIR}/pltxt2htm.d.ts"
+    "${CMAKE_CURRENT_BINARY_DIR}/package.json"
     DESTINATION .
-    OPTIONAL
 )

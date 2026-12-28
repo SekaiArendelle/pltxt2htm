@@ -14,4 +14,5 @@ RUN emcmake cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=${mode}
 RUN cmake --build build -v
 RUN cmake --install build --prefix wasm32-unknown-emscripten-pltxt2htm-wasm-${mode}
 RUN node examples/basic.mjs wasm32-unknown-emscripten-pltxt2htm-wasm-${mode}/pltxt2htm.js
+RUN node tests/binding.mjs wasm32-unknown-emscripten-pltxt2htm-wasm-${mode}/pltxt2htm.js
 RUN zip -r wasm32-unknown-emscripten-pltxt2htm-wasm-${mode}.zip wasm32-unknown-emscripten-pltxt2htm-wasm-${mode}/

@@ -372,8 +372,8 @@ args = [{ arg = "mode", default = "debug" }]
 depends-on = [{ task = "configure-wasm", args = ["{{ mode }}"] }]
 
 [feature.wasm.tasks.test-wasm]
-description = "Build and run the WebAssembly example with Node.js"
-cmd = "\"$PLTXT2HTM_NODE\" wasm/examples/basic.mjs wasm/build-pixi-{{ mode | lower }}/pltxt2htm.js"
+description = "Run the WebAssembly example and binding tests with Node.js"
+cmd = "\"$PLTXT2HTM_NODE\" wasm/examples/basic.mjs wasm/build-pixi-{{ mode | lower }}/pltxt2htm.js && \"$PLTXT2HTM_NODE\" wasm/tests/binding.mjs wasm/build-pixi-{{ mode | lower }}/pltxt2htm.js"
 args = [{ arg = "mode", default = "debug" }]
 depends-on = [{ task = "build-wasm", args = ["{{ mode }}"] }]
 
