@@ -84,6 +84,9 @@ endif()
 set(CMAKE_REQUIRED_LIBRARIES "${_pltxt2htm_saved_required_libs}")
 
 add_library(pltxt2htm_base INTERFACE)
+if(WIN32)
+    target_link_libraries(pltxt2htm_base INTERFACE ntdll)
+endif()
 # Shared test components use the project's public headers.
 target_include_directories(pltxt2htm_base INTERFACE
     "${CMAKE_CURRENT_SOURCE_DIR}/../include")
