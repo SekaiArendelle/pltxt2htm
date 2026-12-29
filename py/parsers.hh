@@ -1,17 +1,19 @@
 #pragma once
 
-struct _object;
+#include <pltxt2htm/sys/libpy/definitions.hh>
 
 namespace pltxt2htm::py {
 
+using ::pltxt2htm::sys_libpy::PyObject;
+
 extern "C" {
 
-using KeywordParser = ::_object* (*)(::_object*, ::_object*, ::_object*) noexcept;
+using KeywordParser = PyObject* (*)(PyObject*, PyObject*, PyObject*) noexcept;
 
 [[nodiscard]]
-::_object* common_parser(::_object*, ::_object*, ::_object*) noexcept;
+PyObject* common_parser(PyObject*, PyObject*, PyObject*) noexcept;
 [[nodiscard]]
-::_object* fixedadv_parser(::_object*, ::_object*, ::_object*) noexcept;
+PyObject* fixedadv_parser(PyObject*, PyObject*, PyObject*) noexcept;
 
 } // extern "C"
 

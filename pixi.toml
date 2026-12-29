@@ -515,13 +515,13 @@ cmd = "\"$PLTXT2HTM_PYTHON\" scripts/gen_version.py"
 description = "Run clang-tidy on the C++ subprojects"
 cmd = "\"$PLTXT2HTM_PYTHON\" scripts/run_clang_tidy.py --cmake \"$PLTXT2HTM_CMAKE\" --ninja \"$PLTXT2HTM_NINJA\" --clang-tidy \"$PLTXT2HTM_CLANG_TIDY\" --clangxx \"$PLTXT2HTM_CLANGXX\""
 
-[feature.scripts.tasks.windows-symbols]
-description = "Generate Windows API declarations and import-symbol aliases"
-cmd = "\"$PLTXT2HTM_PYTHON\" scripts/gen_windows_symbols.py --clang \"$PLTXT2HTM_CLANGXX\" --llvm-nm \"$PLTXT2HTM_LLVM_NM\""
+[feature.scripts.tasks.gen-symbols]
+description = "Generate external API declarations and import-symbol aliases"
+cmd = "\"$PLTXT2HTM_PYTHON\" scripts/gen_symbols.py --clang \"$PLTXT2HTM_CLANGXX\" --llvm-nm \"$PLTXT2HTM_LLVM_NM\""
 
-[feature.scripts.tasks.windows-symbols-check]
-description = "Check that generated Windows symbol files are up to date"
-cmd = "\"$PLTXT2HTM_PYTHON\" scripts/gen_windows_symbols.py --clang \"$PLTXT2HTM_CLANGXX\" --llvm-nm \"$PLTXT2HTM_LLVM_NM\" --check"
+[feature.scripts.tasks.gen-symbols-check]
+description = "Check that generated external symbol files are up to date"
+cmd = "\"$PLTXT2HTM_PYTHON\" scripts/gen_symbols.py --clang \"$PLTXT2HTM_CLANGXX\" --llvm-nm \"$PLTXT2HTM_LLVM_NM\" --check"
 
 [feature.scripts.tasks.git-clang-format-diff]
 description = "Preview formatting changes relative to main"

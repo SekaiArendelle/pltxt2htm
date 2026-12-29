@@ -16,9 +16,14 @@ Each environment uses its own build directory: `py/build-pixi-pyXY/`.
 ## CPython ABI boundary
 
 `module.cc` includes `Python.h` for module initialization and the official method-table and object layouts.
-`pltxt2htm.cc` uses only opaque object pointers and the two imports in `python_abi.hh`.
-Those imports bind distinct C names to CPython's exported symbols using assembler names (GCC/Clang)
-or import aliases (MSVC), following the approach in `include/pltxt2htm/sys`.
+`pltxt2htm.cc` uses only opaque object pointers and the two `pltxt2htm::sys_libpy` imports in
+[`sys/libpy/libpy.hh`](../include/pltxt2htm/sys/libpy/libpy.hh). These use assembler names (GCC/Clang)
+or import aliases (MSVC). Edit `scripts/gen_symbols.py` and run `pixi run -e scripts gen-symbols --library libpy`
+to update the declarations and aliases.
+
+Keep `libpy.hh` and `Python.h` in separate translation units: on older CPython versions,
+`PY_SSIZE_T_CLEAN` can redirect `PyArg_ParseTupleAndKeywords` to the `SizeT` symbol by macro expansion.
+`parsers.hh` needs only `libpy/definitions.hh`, which is safe to include alongside `Python.h`.
 
 The imports are `noexcept`: CPython reports Python exceptions through its error indicator and return values.
 The keyword array is declared `char const* const*`, matching CPython's read-only use even in 3.7-3.12,
