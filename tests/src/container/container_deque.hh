@@ -33,6 +33,11 @@ concept DequeIteratorPairAssignable = requires(Container& container, Iterator fi
     container.assign(::std::move(first), ::std::move(last));
 };
 
+template<typename Container, typename Iterator, typename Sentinel>
+concept DequeIteratorPairAppendable = requires(Container& container, Iterator first, Sentinel last) {
+    container.append(::std::move(first), ::std::move(last));
+};
+
 template<typename Container, typename Range>
 concept DequeRangeAppendable = requires(Container& container, Range&& range) {
     { container.append_range(::std::forward<Range>(range)) } noexcept -> ::std::same_as<void>;
@@ -63,7 +68,13 @@ static_assert(DequeRangeAppendable<IntDeque, ::pltxt2htm_test::ThrowingIteratorC
 static_assert(DequeRangeAssignable<IntDeque, ::pltxt2htm_test::ThrowingIteratorCopyRange>);
 static_assert(DequeRangeInsertable<IntDeque, ::pltxt2htm_test::ThrowingIteratorCopyRange>);
 // Append consumes the boundaries directly; assign/insert move them into a temporary Deque.
-static_assert(DequeRangeAppendable<IntDeque, ::pltxt2htm_test::ThrowingIteratorMoveRange>);
+// Some standard libraries include a boundary move in the range CPO's noexcept
+// specification even when the member begin()/end() returns a prvalue.
+static_assert(DequeIteratorPairAppendable<IntDeque, ::pltxt2htm_test::ThrowingIteratorMoveRange::Iterator,
+                                          ::pltxt2htm_test::ThrowingIteratorMoveRange::Iterator>);
+static_assert(DequeRangeAppendable<IntDeque, ::pltxt2htm_test::ThrowingIteratorMoveRange> ==
+              (noexcept(::std::ranges::begin(::std::declval<::pltxt2htm_test::ThrowingIteratorMoveRange&>())) &&
+               noexcept(::std::ranges::end(::std::declval<::pltxt2htm_test::ThrowingIteratorMoveRange&>()))));
 static_assert(!DequeRangeAssignable<IntDeque, ::pltxt2htm_test::ThrowingIteratorMoveRange>);
 static_assert(!DequeRangeInsertable<IntDeque, ::pltxt2htm_test::ThrowingIteratorMoveRange>);
 
@@ -108,7 +119,10 @@ struct DequeMoveIterator {
 };
 
 using DequeThrowingSentinelRange = DequeBoundaryRange<int const*, ::pltxt2htm_test::ThrowingMoveSentinel>;
-static_assert(DequeRangeAppendable<IntDeque, DequeThrowingSentinelRange>);
+static_assert(DequeIteratorPairAppendable<IntDeque, int const*, ::pltxt2htm_test::ThrowingMoveSentinel>);
+static_assert(DequeRangeAppendable<IntDeque, DequeThrowingSentinelRange> ==
+              (noexcept(::std::ranges::begin(::std::declval<DequeThrowingSentinelRange&>())) &&
+               noexcept(::std::ranges::end(::std::declval<DequeThrowingSentinelRange&>()))));
 static_assert(!DequeRangeAssignable<IntDeque, DequeThrowingSentinelRange>);
 static_assert(!DequeRangeInsertable<IntDeque, DequeThrowingSentinelRange>);
 
