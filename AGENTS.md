@@ -91,7 +91,8 @@ Keep core headers lightweight and cross-platform:
   - Avoid heavy facilities such as iostream and locale. Prefer `pltxt2htm::container`; retain suitable lightweight `fast_io` I/O, allocator, and exception utilities.
   - Do not throw/catch in core paths; use existing assertions and terminate/panic infrastructure.
   - Do not introduce RTTI or runtime polymorphism (`dynamic_cast`, new virtual dispatch).
-- **Macros:** Prefer `constexpr`/`consteval` functions and templates; add macros only for unavoidable, narrowly scoped compatibility/assertion infrastructure. Scoped macro pairs live under `details/macros/`, have no include guards, save/restore only their own macros, and restore nested pairs in reverse order. Include `push_contracts.hh` after dependencies and `pop_contracts.hh` after use; place dependency-free feature/hygiene pairs around the code or includes they cover.
+- **Macros:** Prefer `constexpr`/`consteval` functions and templates; add macros only for unavoidable, narrowly scoped compatibility/assertion infrastructure. Scoped macro pairs live under `details/macros/`, have no include guards, save/restore only their own macros, and restore nested pairs in reverse order. Place dependency-free feature/hygiene pairs around the code or includes they cover.
+- **Contract macros:** Each file that uses contract macros, including a `.inc` file, must include its own `push_contracts.hh` after dependencies and `pop_contracts.hh` after use. Do not include other files between the pair or rely on contract macros supplied by an includer.
 - **Forbidden keywords:** Do not introduce `volatile` or `register`.
 - **C++23 deducing-`this`:** Prefer explicit object parameters where practical:
   - `this Class& self` for mutation/non-const reference access; `this Class const& self` for read-only, by-value access.

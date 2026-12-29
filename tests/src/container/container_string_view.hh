@@ -76,6 +76,11 @@ TEST_SUITE("container_string_view") {
             return false;
         }
 
+        if (text.subview() != text || text.subview(3, 99) != u8"def" || !text.subview(text.size(), 1).is_empty() ||
+            !text.subview(2, 0).is_empty() || !empty.subview().is_empty()) {
+            return false;
+        }
+
         auto const tail = text.subview(3);
         auto const middle = text.subview(1, 3);
         auto const enforced_contract = text.subview(2, 2);

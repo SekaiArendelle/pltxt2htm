@@ -5,6 +5,7 @@
 
 #pragma once
 
+#include "../../details/macros/push_macro_hygiene.hh"
 #include "../../details/macros/push_contracts.hh"
 
 namespace pltxt2htm::container {
@@ -21,16 +22,8 @@ constexpr auto BasicStringView<CharType>::subview(this BasicStringView const& se
                                                   size_type count) noexcept -> BasicStringView {
     pltxt2htm_assert(position <= self.length, u8"Subview position of BasicStringView out of bound");
 
-    size_type const remaining_size{self.length - position};
-    if (count == npos) {
-        count = remaining_size;
-    }
-    else {
-        pltxt2htm_assert(count <= remaining_size, u8"Subview size of BasicStringView out of bound");
-    }
-
     const_pointer const subview_data{position == 0 ? self.pointer : self.pointer + position};
-    return BasicStringView{subview_data, count};
+    return BasicStringView{subview_data, ::std::min(count, self.length - position)};
 }
 
 template<::pltxt2htm::details::is_char_type CharType>
@@ -61,3 +54,4 @@ constexpr void BasicStringView<CharType>::remove_suffix(this BasicStringView& se
 } // namespace pltxt2htm::container
 
 #include "../../details/macros/pop_contracts.hh"
+#include "../../details/macros/pop_macro_hygiene.hh"

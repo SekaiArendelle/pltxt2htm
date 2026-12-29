@@ -12,8 +12,7 @@ TEST_SUITE("html_img_tag") {
             u8"<img src=\"https://example.com/image.png\" "
             u8"alt=\"a&nbsp;&nbsp;&nbsp;&nbsp;\n\uFFFD\uFFFD&nbsp;&nbsp;&nbsp;&nbsp;\n&nbsp;&nbsp;&nbsp;&nbsp;\nb\">";
         CHECK(html == expected);
-        auto const second_pass =
-            ::pltxt2htm_test::pltxt4htmlunittest(::pltxt2htm::container::U8StringView{html.data(), html.size()});
+        auto const second_pass = ::pltxt2htm_test::pltxt4htmlunittest(html);
         CHECK(second_pass == html);
     }
 
@@ -23,8 +22,7 @@ TEST_SUITE("html_img_tag") {
         auto const html = ::pltxt2htm_test::pltxt2fixedadv_htmld(pltext);
         auto const& expected = u8"<img src=\"https://example.com/image.png\" alt=\"&nbsp;&nbsp;a&nbsp;b\">";
         CHECK(html == expected);
-        auto const second_pass =
-            ::pltxt2htm_test::pltxt4htmlunittest(::pltxt2htm::container::U8StringView{html.data(), html.size()});
+        auto const second_pass = ::pltxt2htm_test::pltxt4htmlunittest(html);
         CHECK(second_pass == html);
     }
 
@@ -101,8 +99,7 @@ TEST_SUITE("html_img_tag") {
         auto pltext = ::pltxt2htm::container::U8String{u8"<img src=\"https://example.com/image.png\" alt=\""};
         pltext.push_back(char8_t{0x80});
         pltext.append(u8"\">");
-        auto html =
-            ::pltxt2htm_test::pltxt2fixedadv_htmld(::pltxt2htm::container::U8StringView{pltext.data(), pltext.size()});
+        auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(pltext);
         auto const& answer = u8"<img src=\"https://example.com/image.png\" alt=\"�\">";
         CHECK(html == answer);
     }

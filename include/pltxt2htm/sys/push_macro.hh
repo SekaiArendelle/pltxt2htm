@@ -17,6 +17,8 @@
 
 #if defined(_MSC_VER)
     #define PLTXT2HTM_DETAIL_CDECL __cdecl
+#elif defined(__i386__)
+    #define PLTXT2HTM_DETAIL_CDECL __attribute__((cdecl))
 #else
     #define PLTXT2HTM_DETAIL_CDECL
 #endif
@@ -38,7 +40,8 @@
         #define PLTXT2HTM_DETAIL_CDECL_ASM_NAME(name) __asm__("#" #name)
     #elif defined(__arm64ec__) || defined(_M_ARM64EC)
         #define PLTXT2HTM_DETAIL_STDCALL_ASM_NAME(name, count) __asm__("#" #name)
-        #define PLTXT2HTM_DETAIL_CDECL_ASM_NAME(name) __asm__("#" #name)
+        // Clang's ARM64EC C imports use __imp_name and __imp_aux_name, without '#'.
+        #define PLTXT2HTM_DETAIL_CDECL_ASM_NAME(name) __asm__(#name)
     #elif defined(__i386__) || defined(_M_IX86)
         #if defined(__clang__)
             #define PLTXT2HTM_DETAIL_STDCALL_ASM_NAME(name, count) __asm__("_" #name "@" #count)

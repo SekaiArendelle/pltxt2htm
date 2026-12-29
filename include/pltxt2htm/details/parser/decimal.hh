@@ -9,7 +9,6 @@
 
 #include "../../container/optional.hh"
 #include "../../container/string_view.hh"
-#include "../../ast/font_size.hh"
 #include "../../format/format.hh"
 #include "../ascii.hh"
 
@@ -17,11 +16,9 @@ namespace pltxt2htm::details {
 
 /**
  * @brief Parse a non-negative ASCII decimal for the font-size domain.
- * @details Applies the font-size policies on top of ::pltxt2htm::format::try_parse_decimal:
- *          a non-zero value must be at least 1e-18, and the value must lie inside the
- *          FontSize range. The lower bound is a digit-position rule, not a comparison on
- *          the rounded value: with a zero integer part, the first significant fraction
- *          digit must appear within the first 18 fraction places.
+ * @details With a zero integer part, the first significant fraction digit must appear within
+ *          the first 18 fraction places. This rule applies before rounding; the caller checks
+ *          the numeric range when constructing the font size.
  */
 [[nodiscard]]
 constexpr auto try_parse_font_size_decimal(::pltxt2htm::container::U8StringView str) noexcept
@@ -51,14 +48,7 @@ constexpr auto try_parse_font_size_decimal(::pltxt2htm::container::U8StringView 
         }
     }
 
-    auto opt_result = ::pltxt2htm::format::try_parse_decimal<double>(str);
-    if (opt_result.has_value() == false) {
-        return ::pltxt2htm::container::nullopt;
-    }
-    if (::pltxt2htm::FontSize::is_representable(opt_result.value().value) == false) {
-        return ::pltxt2htm::container::nullopt;
-    }
-    return opt_result;
+    return ::pltxt2htm::format::try_parse_decimal<double>(str);
 }
 
 } // namespace pltxt2htm::details

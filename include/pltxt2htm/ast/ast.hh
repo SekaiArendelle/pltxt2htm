@@ -2235,8 +2235,9 @@ public:
 
 } // namespace pltxt2htm
 
-#include "impl/ast_def.inc"
 #include "../details/macros/pop_contracts.hh"
+
+#include "impl/ast_def.inc"
 #include "impl/basic_node_def.inc"
 #include "impl/html_node_def.inc"
 #include "impl/list_node_def.inc"
