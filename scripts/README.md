@@ -44,14 +44,14 @@ CXXFLAGS=-stdlib=libc++ pixi run -e scripts run-clang-tidy
 After editing the symbol manifest, regenerate the files and re-run the check:
 
 ```sh
-pixi run -e scripts windows-symbols
-pixi run -e scripts windows-symbols-check
+pixi run -e scripts gen-symbols
+pixi run -e scripts gen-symbols-check
 ```
 
 For a quick check of one DLL, pass `--library kernel32` (or `ntdll` / `dbghelp` / `user32` / `d2d1` / `dwrite`); the default checks every library:
 
 ```sh
-pixi run -e scripts windows-symbols-check --library kernel32
+pixi run -e scripts gen-symbols-check --library kernel32
 ```
 
 The CI job uses a dedicated Docker image; see [`docker/windows-symbols/README.md`](./docker/windows-symbols/README.md) for the Docker commands and image details.

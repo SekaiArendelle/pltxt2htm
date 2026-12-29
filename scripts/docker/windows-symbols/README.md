@@ -15,7 +15,7 @@ docker run --rm -v "${PWD}:/pltxt2htm:ro" pltxt2htm-windows-symbols
 After editing the symbol manifest, regenerate the files with a writable mount:
 
 ```sh
-docker run --rm -v "${PWD}:/pltxt2htm" pltxt2htm-windows-symbols python3 scripts/gen_windows_symbols.py
+docker run --rm -v "${PWD}:/pltxt2htm" pltxt2htm-windows-symbols python3 scripts/gen_symbols.py
 docker run --rm -v "${PWD}:/pltxt2htm:ro" pltxt2htm-windows-symbols
 ```
 
