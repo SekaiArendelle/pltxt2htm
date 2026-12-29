@@ -243,6 +243,20 @@ constexpr auto BasicString<CharType, Allocator>::insert(this BasicString& self, 
     return insertion_pointer;
 }
 
+template<::pltxt2htm::details::is_char_type CharType, typename Allocator>
+template<typename Operation>
+constexpr void BasicString<CharType, Allocator>::resize_and_overwrite(this BasicString& self, size_type count,
+                                                                      Operation operation) noexcept {
+    self.ensure_capacity(count);
+    // The shared empty terminator is read-only, even when the operation returns zero.
+    value_type empty_slot{};
+    pointer const buffer{self.capacity() == 0 ? ::std::addressof(empty_slot) : self.begin_pointer};
+    size_type const written{static_cast<size_type>(::std::move(operation)(pointer{buffer}, size_type{count}))};
+    pltxt2htm_assert(written <= count, u8"BasicString overwrite result exceeds buffer");
+    self.current_pointer = self.begin_pointer + written;
+    buffer[written] = value_type{};
+}
+
 } // namespace pltxt2htm::container
 
 #include "../../details/macros/pop_contracts.hh"
