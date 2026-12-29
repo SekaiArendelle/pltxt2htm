@@ -1,6 +1,7 @@
 #pragma once
 
-#include "doctest_config.hh"
+#include <doctest_config.hh>
+#include <precompile.hh>
 
 TEST_SUITE("deep_nesting_stress") {
     TEST_CASE("deeply nested color tags") {
@@ -13,7 +14,7 @@ TEST_SUITE("deep_nesting_stress") {
             input.append(u8"</color>");
         }
         auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(::pltxt2htm::container::U8StringView{input});
-        auto const& answer = u8"<span style=\"color:red;\">hello</span>";
+        auto const& answer = u8"<span style=\"color:#FF0000;\">hello</span>";
         CHECK(html == answer);
     }
 }

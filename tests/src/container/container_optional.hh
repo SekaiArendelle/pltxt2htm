@@ -6,7 +6,7 @@
 #include <type_traits>
 #include <utility>
 
-#include "doctest_config.hh"
+#include <doctest_config.hh>
 #include "details/structs.hh"
 
 #include <pltxt2htm/container/non_zero.hh>
@@ -55,8 +55,10 @@ concept can_compare_non_zero_optional_with = requires(NonZeroUsizeOptional const
 
 static_assert(!::std::is_trivially_copy_assignable_v<NonZeroUsizeOptional>);
 static_assert(can_compare_non_zero_optional_with<int>);
-static_assert(!can_compare_non_zero_optional_with<bool>);
-static_assert(!can_compare_non_zero_optional_with<float>);
+static_assert(can_compare_non_zero_optional_with<bool>);
+static_assert(can_compare_non_zero_optional_with<float>);
+static_assert(!can_compare_non_zero_optional_with<int*>);
+static_assert(!can_compare_non_zero_optional_with<::std::nullptr_t>);
 
 namespace pltxt2htm_test {
 

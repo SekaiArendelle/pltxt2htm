@@ -28,7 +28,7 @@ SCRIPT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BUILD_DIR = "build-tidy"
 COMPILE_DB = "compile_commands.json"
 COMPILER_MARKER = ".clang_tidy_compiler"
-DEFAULT_SUBPROJECTS = ["examples", "cmd", "c"]
+DEFAULT_SUBPROJECTS = ["examples", "cli", "c"]
 
 _print_lock = threading.Lock()
 

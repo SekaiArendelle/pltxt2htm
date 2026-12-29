@@ -21,8 +21,8 @@
 #include <fast_io/fast_io_core.h>
 
 #include "../../details/concepts.hh"
-#include "../../details/literal_string.hh"
-#include "../../details/inplace_string.hh"
+#include "literal_string_decl.hh"
+#include "inplace_vector_decl.hh"
 #include "array_decl.hh"
 #include "string_view_decl.hh"
 #include "string_decl.hh"
@@ -418,10 +418,9 @@ public:
     constexpr auto subview(this BasicCStringView const& self, size_type position = 0) noexcept -> BasicCStringView;
 
     /**
-     * @brief Returns a view of the first @p count characters from @p position.
+     * @brief Returns a view of up to @p count characters from @p position.
      * @details The result is not guaranteed null-terminated, hence BasicStringView.
-     *          count == npos denotes to the end of the view.
-     * @pre position <= size(), and count == npos or count <= size() - position.
+     * @pre position <= size().
      */
     [[nodiscard]]
     constexpr auto subview(this BasicCStringView const& self, size_type position, size_type count) noexcept

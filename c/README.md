@@ -6,7 +6,7 @@ This folder supply C's header-source style interface. (build source code to libr
 
 > Note: building library still requires C++ toolchains
 
-From the repository root, build either library variant with Pixi:
+Build either library variant with Pixi:
 
 ```sh
 pixi run -e clang build-c-static
@@ -18,8 +18,7 @@ target and installation prefix with CMake.
 
 ## Usage
 
-See [example.c](examples/example.c). From the repository root, build and run
-it with either library variant:
+See [example.c](examples/example.c). Build and run it with either library variant:
 
 ```sh
 pixi run -e clang run-c-example-static

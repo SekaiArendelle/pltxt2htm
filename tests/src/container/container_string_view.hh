@@ -8,10 +8,10 @@
 
 #include <pltxt2htm/container/string_view.hh>
 #include <pltxt2htm/container/string.hh>
-#include <pltxt2htm/details/inplace_string.hh>
-#include <pltxt2htm/details/literal_string.hh>
+#include <pltxt2htm/container/inplace_vector.hh>
+#include <pltxt2htm/container/literal_string.hh>
 
-#include "doctest_config.hh"
+#include <doctest_config.hh>
 #include "details/concepts.hh"
 
 using U8StringView = ::pltxt2htm::container::U8StringView;
@@ -73,6 +73,11 @@ TEST_SUITE("container_string_view") {
 
         auto const scatter = print_alias_define(::fast_io::io_alias, text);
         if (scatter.base != text.data() || scatter.len != text.size()) {
+            return false;
+        }
+
+        if (text.subview() != text || text.subview(3, 99) != u8"def" || !text.subview(text.size(), 1).is_empty() ||
+            !text.subview(2, 0).is_empty() || !empty.subview().is_empty()) {
             return false;
         }
 

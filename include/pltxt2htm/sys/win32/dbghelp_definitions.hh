@@ -7,13 +7,6 @@ namespace pltxt2htm::sys_win32 {
 // Match DbgHelp's packing even when the including file uses a different setting.
 #pragma pack(push, 8)
 
-struct Guid {
-    Dword data1;
-    Word data2;
-    Word data3;
-    unsigned char data4[8];
-};
-
 struct ModLoadData {
     Dword size_of_struct;
     Dword signature;

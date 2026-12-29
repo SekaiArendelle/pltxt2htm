@@ -227,6 +227,18 @@ constexpr auto Vector<T, Allocator>::front(this Vector const& self) noexcept -> 
 }
 
 template<typename T, typename Allocator>
+constexpr auto Vector<T, Allocator>::back(this Vector& self) noexcept -> reference {
+    pltxt2htm_assert(!self.is_empty(), u8"Accessing back but Vector is empty");
+    return self.begin_pointer[self.current_size - 1];
+}
+
+template<typename T, typename Allocator>
+constexpr auto Vector<T, Allocator>::back(this Vector const& self) noexcept -> const_reference {
+    pltxt2htm_assert(!self.is_empty(), u8"Accessing back but Vector is empty");
+    return self.begin_pointer[self.current_size - 1];
+}
+
+template<typename T, typename Allocator>
 constexpr auto Vector<T, Allocator>::operator[](this Vector& self, size_type position) noexcept -> reference {
     pltxt2htm_assert(position < self.size(), u8"Index of Vector out of bound");
     return self.begin_pointer[position];

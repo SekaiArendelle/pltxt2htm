@@ -5,7 +5,7 @@
 Requires [pixi](https://pixi.sh) to be installed.
 
 ```sh
-# from the repository root, build with Python 3.12
+# Build with Python 3.12
 pixi run -e py312 build-py
 pixi run -e py312 test-py
 ```
@@ -28,19 +28,12 @@ Callbacks retain their three-argument `noexcept` type until `module.cc` converts
 The method flags and official structure definitions remain authoritative for CPython's calls and layouts.
 
 ## Usage
-```py
-import pltxt2htm
 
-html = pltxt2htm.fixedadv_parser('''
-# Hello Quantum PhysicsLab
-With markdown supports
-''',
-    host="localhost",
-    project="project",
-    visitor="visitor",
-    author="author",
-    coauthors="coauthors"
-)
+See [examples/example.py](examples/example.py) for a runnable example.
 
-print(html)
+```sh
+pixi run -e py312 run-py-example
 ```
+
+The task builds the extension and runs the example with the selected environment's Python.
+It supports the same Python environments as `build-py`.

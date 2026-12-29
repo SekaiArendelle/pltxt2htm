@@ -4,7 +4,7 @@ Build pltxt2htm to wasm for use in JavaScript.
 
 ## Build
 
-From the repository root, Pixi provides Emscripten and the build tools:
+Pixi provides Emscripten and the build tools:
 
 ```sh
 pixi run -e wasm build-wasm

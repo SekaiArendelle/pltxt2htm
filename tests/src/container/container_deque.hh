@@ -13,7 +13,7 @@
 
 #include <pltxt2htm/container/deque.hh>
 
-#include "doctest_config.hh"
+#include <doctest_config.hh>
 #include "details/concepts.hh"
 #include "details/structs.hh"
 

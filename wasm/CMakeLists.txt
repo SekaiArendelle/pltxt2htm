@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(pltxt2htm-wasm LANGUAGES CXX VERSION 0.27.0)
+project(pltxt2htm-wasm LANGUAGES CXX VERSION 0.28.0)
 include("${CMAKE_CURRENT_SOURCE_DIR}/../cmake/pltxt2htm_contract_mode.cmake")
 
 set(CMAKE_CXX_STANDARD 23)
@@ -39,8 +39,8 @@ if(CMAKE_BUILD_TYPE STREQUAL "Release")
 endif()
 
 target_link_options(pltxt2htm PRIVATE
-    "-sEXPORTED_FUNCTIONS=['_common_parser','_fixedadv_parser','_free','_ver_major','_ver_minor','_ver_patch']"
-    "-sEXPORTED_RUNTIME_METHODS=['cwrap','UTF8ToString']"
+    "-sEXPORTED_FUNCTIONS=['_common_parser','_fixedadv_parser','_malloc','_free','_ver_major','_ver_minor','_ver_patch']"
+    "-sEXPORTED_RUNTIME_METHODS=['cwrap','UTF8ToString','lengthBytesUTF8','stringToUTF8']"
     -sMODULARIZE=1
     -sEXPORT_ES6=1
     -sEXPORT_NAME=pltxt2htm

@@ -11,10 +11,10 @@
 
 #include <pltxt2htm/container/cstring_view.hh>
 #include <pltxt2htm/container/string.hh>
-#include <pltxt2htm/details/inplace_string.hh>
-#include <pltxt2htm/details/literal_string.hh>
+#include <pltxt2htm/container/inplace_vector.hh>
+#include <pltxt2htm/container/literal_string.hh>
 
-#include "doctest_config.hh"
+#include <doctest_config.hh>
 #include "details/concepts.hh"
 
 using U8CStringView = ::pltxt2htm::container::U8CStringView;
@@ -101,6 +101,11 @@ TEST_SUITE("container_cstring_view") {
         if (!::std::same_as<decltype(tail), U8CStringView const> ||
             !::std::same_as<::std::remove_cvref_t<decltype(middle)>, U8StringView> || tail != u8"def" ||
             middle != u8"bcd") {
+            return false;
+        }
+
+        if (text.subview(3, 99) != u8"def" || text.subview(3, U8CStringView::npos) != u8"def" ||
+            !text.subview(text.size(), 1).is_empty() || !text.subview(2, 0).is_empty()) {
             return false;
         }
 

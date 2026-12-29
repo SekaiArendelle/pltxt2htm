@@ -17,10 +17,11 @@ namespace pltxt2htm {
 /**
  * @brief Unit of a value
  * @details Distinguishes absolute sizes from relative ones in &lt;size=N&gt; /
- *          &lt;size=N%&gt; / &lt;size=Nem&gt; (TMP_Text rich text) and &lt;span style="font-size:..."&gt;.
+ *          &lt;size=Npx&gt; / &lt;size=N%&gt; / &lt;size=Nem&gt; (TMP_Text rich text) and
+ *          &lt;span style="font-size:..."&gt;.
  */
 enum class Unit : unsigned {
-    px = 0, ///< Absolute size (CSS px; TMP_Text unitless value)
+    px = 0, ///< Absolute size (CSS px; TMP_Text unitless or explicit px value)
     percent, ///< Percentage of the default font size (TMP_Text / CSS %)
     em, ///< Relative to the current font size (CSS em; TMP_Text font unit)
 };

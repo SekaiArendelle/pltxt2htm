@@ -21,6 +21,8 @@
 #include <pltxt2htm/pltxt2htm.hh>
 #include <pltxt2htm/details/parser/html_parser.hh>
 
+#include <raw_bytes.hh>
+
 extern "C" int LLVMFuzzerTestOneInput(::std::uint8_t const* const data, ::std::size_t const size) noexcept {
     ::pltxt2htm::container::U8String str(size + 1);
     ::std::memcpy(str.data(), data, size);
@@ -36,10 +38,15 @@ extern "C" int LLVMFuzzerTestOneInput(::std::uint8_t const* const data, ::std::s
             html2_ast, u8"_", u8"_", u8"_", u8"_", u8"_");
 
     if (html1 != html2) {
+        ::pltxt2htm::container::U8String original_bytes{
+            ::pltxt2htm_fuzzing::to_hex_str(::pltxt2htm::container::Span(data, size))};
         ::fast_io::perr(::fast_io::u8c_stderr(),
                         u8"Mismatch detected in roundtrip conversion:\n"
                         u8"Original pltext: ",
                         str,
+                        u8"\n"
+                        u8"Original input bytes: ",
+                        original_bytes,
                         u8"\n"
                         u8"First pass HTML: ",
                         html1,

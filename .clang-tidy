@@ -1,5 +1,12 @@
 # clang-analyzer-cplusplus.Move does not correctly model our C++23 explicit-object
 # move assignment operators and reports their destination objects as moved-from.
+#
+# misc-const-correctness is reported but not treated as an error: it has known false
+# positives when a write sits in an `if constexpr` branch that a given instantiation
+# discards, and its fix-it then produces code that does not compile
+# (llvm/llvm-project#58778). Keep the diagnostics so real findings stay visible.
+# The lone `-misc-const-correctness` re-enables only this check after the blanket
+# `-*`. clang-tidy applies WarningsAsErrors after CheckOptions, so it must stay last.
 Checks: >
   modernize-use-*,
   -modernize-use-trailing-return-type,
@@ -23,10 +30,10 @@ Checks: >
 HeaderFilterRegex: '.*(^|[/\\])include[/\\]pltxt2htm[/\\].*'
 SystemHeaders: false
 
-WarningsAsErrors: '*'
-
 CheckOptions:
   - key:   misc-const-correctness.TransformValues
     value: true
+
+WarningsAsErrors: '*, -misc-const-correctness'
 
 FormatStyle: none

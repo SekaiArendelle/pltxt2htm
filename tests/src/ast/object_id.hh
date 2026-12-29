@@ -5,7 +5,7 @@
 
 #pragma once
 
-#include "doctest_config.hh"
+#include <doctest_config.hh>
 
 #include <cstddef>
 #include <type_traits>
