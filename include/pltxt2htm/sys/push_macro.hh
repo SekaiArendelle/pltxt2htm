@@ -38,10 +38,6 @@
     #if defined(_M_HYBRID)
         #define PLTXT2HTM_DETAIL_STDCALL_ASM_NAME(name, count) __asm__("#" #name "@" #count)
         #define PLTXT2HTM_DETAIL_CDECL_ASM_NAME(name) __asm__("#" #name)
-    #elif defined(__arm64ec__) || defined(_M_ARM64EC)
-        #define PLTXT2HTM_DETAIL_STDCALL_ASM_NAME(name, count) __asm__("#" #name)
-        // Clang's ARM64EC C imports use __imp_name and __imp_aux_name, without '#'.
-        #define PLTXT2HTM_DETAIL_CDECL_ASM_NAME(name) __asm__(#name)
     #elif defined(__i386__) || defined(_M_IX86)
         #if defined(__clang__)
             #define PLTXT2HTM_DETAIL_STDCALL_ASM_NAME(name, count) __asm__("_" #name "@" #count)
@@ -50,8 +46,14 @@
             #define PLTXT2HTM_DETAIL_STDCALL_ASM_NAME(name, count) __asm__(#name "@" #count)
             #define PLTXT2HTM_DETAIL_CDECL_ASM_NAME(name) __asm__(#name)
         #endif
-    #else
+    #elif defined(__x86_64__) || defined(_M_X64) || defined(__arm__) || defined(_M_ARM) || defined(__aarch64__) || \
+        defined(_M_ARM64) || defined(__arm64ec__) || defined(_M_ARM64EC)
+        // ARM64EC imports also use the bare name, not the '#' prefix of C function definitions.
         #define PLTXT2HTM_DETAIL_STDCALL_ASM_NAME(name, count) __asm__(#name)
         #define PLTXT2HTM_DETAIL_CDECL_ASM_NAME(name) __asm__(#name)
+    #else
+        #error "unsupported target for pltxt2htm Windows import names"
     #endif
+#else
+    #error "unsupported compiler for pltxt2htm Windows import names"
 #endif
