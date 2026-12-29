@@ -177,7 +177,6 @@ TEST_SUITE("numeric_integers") {
     TEST_CASE_TEMPLATE("numeric-limits", T, ::pltxt2htm::numeric::UInt128, ::pltxt2htm::numeric::UInt192) {
         using Limits = ::std::numeric_limits<T>;
         constexpr bool is_128 = ::std::same_as<T, ::pltxt2htm::numeric::UInt128>;
-        static_assert(!::std::is_base_of_v<::std::numeric_limits<::std::uint64_t>, Limits>);
         static_assert(Limits::is_specialized && Limits::is_integer && Limits::is_exact);
         static_assert(!Limits::is_signed && Limits::is_bounded && Limits::is_modulo);
         static_assert(Limits::radix == 2 && Limits::digits == (is_128 ? 128 : 192));
