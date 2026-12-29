@@ -6,6 +6,7 @@
 #include <cstdint>
 #include <deque>
 #include <iterator>
+#include <ranges>
 #include <type_traits>
 #include <utility>
 
@@ -31,6 +32,85 @@ template<typename Container, typename Iterator, typename Sentinel>
 concept DequeIteratorPairAssignable = requires(Container& container, Iterator first, Sentinel last) {
     container.assign(::std::move(first), ::std::move(last));
 };
+
+template<typename Container, typename Range>
+concept DequeRangeAppendable = requires(Container& container, Range&& range) {
+    { container.append_range(::std::forward<Range>(range)) } noexcept -> ::std::same_as<void>;
+};
+
+template<typename Container, typename Range>
+concept DequeRangeAssignable = requires(Container& container, Range&& range) {
+    { container.assign_range(::std::forward<Range>(range)) } noexcept -> ::std::same_as<void>;
+};
+
+template<typename Container, typename Range>
+concept DequeRangeInsertable = requires(Container& container, Range&& range) {
+    {
+        container.insert_range(container.cbegin(), ::std::forward<Range>(range))
+    } noexcept -> ::std::same_as<typename Container::iterator>;
+};
+
+template<typename Range>
+[[nodiscard]]
+constexpr auto deque_rejects_range() noexcept -> bool {
+    return !DequeRangeAppendable<IntDeque, Range> && !DequeRangeAssignable<IntDeque, Range> &&
+           !DequeRangeInsertable<IntDeque, Range>;
+}
+
+static_assert(deque_rejects_range<::pltxt2htm_test::ThrowingBeginRange>());
+static_assert(deque_rejects_range<::pltxt2htm_test::ThrowingEndRange>());
+static_assert(DequeRangeAppendable<IntDeque, ::pltxt2htm_test::ThrowingIteratorCopyRange>);
+static_assert(DequeRangeAssignable<IntDeque, ::pltxt2htm_test::ThrowingIteratorCopyRange>);
+static_assert(DequeRangeInsertable<IntDeque, ::pltxt2htm_test::ThrowingIteratorCopyRange>);
+// Append consumes the boundaries directly; assign/insert move them into a temporary Deque.
+static_assert(DequeRangeAppendable<IntDeque, ::pltxt2htm_test::ThrowingIteratorMoveRange>);
+static_assert(!DequeRangeAssignable<IntDeque, ::pltxt2htm_test::ThrowingIteratorMoveRange>);
+static_assert(!DequeRangeInsertable<IntDeque, ::pltxt2htm_test::ThrowingIteratorMoveRange>);
+
+template<typename Iterator, typename Sentinel = Iterator>
+struct DequeBoundaryRange {
+    Iterator first{};
+    Sentinel last{};
+
+    [[nodiscard]]
+    constexpr auto begin() const noexcept -> Iterator {
+        return this->first;
+    }
+
+    [[nodiscard]]
+    constexpr auto end() const noexcept -> Sentinel {
+        return this->last;
+    }
+};
+
+template<typename T>
+struct DequeMoveIterator {
+    using value_type = T;
+    using difference_type = ::std::ptrdiff_t;
+    using iterator_concept = ::std::input_iterator_tag;
+
+    T* current{};
+
+    constexpr auto operator*() const noexcept -> T&& {
+        return ::std::move(*current);
+    }
+
+    constexpr auto operator++() noexcept -> DequeMoveIterator& {
+        ++current;
+        return *this;
+    }
+
+    constexpr void operator++(int) noexcept {
+        ++*this;
+    }
+
+    friend constexpr auto operator==(DequeMoveIterator, DequeMoveIterator) noexcept -> bool = default;
+};
+
+using DequeThrowingSentinelRange = DequeBoundaryRange<int const*, ::pltxt2htm_test::ThrowingMoveSentinel>;
+static_assert(DequeRangeAppendable<IntDeque, DequeThrowingSentinelRange>);
+static_assert(!DequeRangeAssignable<IntDeque, DequeThrowingSentinelRange>);
+static_assert(!DequeRangeInsertable<IntDeque, DequeThrowingSentinelRange>);
 
 static_assert(requires(IntDeque& values, IntDeque const& const_values, ::std::size_t position) {
     { values[position] } -> ::std::same_as<int&>;
@@ -180,6 +260,25 @@ constexpr auto test_contract_operations() noexcept -> bool {
 static_assert(test_contract_operations());
 
 namespace pltxt2htm_test {
+
+struct DequeInputRange {
+    int const* first{};
+    int const* last{};
+
+    [[nodiscard]]
+    constexpr auto begin() const noexcept -> MoveOnlyIntIterator {
+        return MoveOnlyIntIterator{this->first};
+    }
+
+    [[nodiscard]]
+    constexpr auto end() const noexcept -> int const* {
+        return this->last;
+    }
+};
+
+static_assert(::std::ranges::input_range<DequeInputRange>);
+static_assert(!::std::ranges::forward_range<DequeInputRange>);
+static_assert(!::std::ranges::common_range<DequeInputRange>);
 
 struct BlockValue {
     int value{};
@@ -505,6 +604,135 @@ TEST_SUITE("container_deque") {
     TEST_CASE("rolling-queue") {
         test_rolling_queue(true);
         test_rolling_queue(false);
+    }
+
+    [[nodiscard]]
+    constexpr auto test_deque_range_apis() -> bool {
+        int const source[]{1, 2, 3};
+        ::pltxt2htm_test::DequeInputRange range{source, source + 3};
+        IntDeque values{0};
+        values.append(range.begin(), range.end());
+        values.append_range(::pltxt2htm_test::DequeInputRange{source, source + 3});
+        if (values != IntDeque{0, 1, 2, 3, 1, 2, 3}) {
+            return false;
+        }
+        values.assign_range(range);
+        auto const inserted = values.insert_range(values.cbegin() + 1, range);
+        if (inserted != values.begin() + 1 || *inserted != 1 || values != IntDeque{1, 1, 2, 3, 2, 3}) {
+            return false;
+        }
+        ::pltxt2htm_test::DequeInputRange empty{source, source};
+        if (values.insert_range(values.cend(), empty) != values.end() ||
+            values.insert_range(values.cbegin(), empty) != values.begin()) {
+            return false;
+        }
+        values.append_range(empty);
+        if (values.size() != 6) {
+            return false;
+        }
+        values.assign_range(empty);
+        if (!values.is_empty()) {
+            return false;
+        }
+        auto const front = values.insert_range(values.cbegin(), range);
+        if (front != values.begin() || *front != 1) {
+            return false;
+        }
+        auto const back = values.insert_range(values.cend(), range);
+        return back == values.begin() + 3 && values == IntDeque{1, 2, 3, 1, 2, 3};
+    }
+
+    static_assert(test_deque_range_apis());
+
+    [[nodiscard]]
+    constexpr auto test_deque_move_only_ranges() -> bool {
+        using Value = ::pltxt2htm_test::NonTrivialMoveOnlyValue;
+        using Queue = ::pltxt2htm::container::Deque<Value>;
+        using Iterator = DequeMoveIterator<Value>;
+        Value source[]{Value{1}, Value{2}, Value{3}, Value{4}, Value{5}, Value{6}};
+        Queue values{};
+        values.append_range(DequeBoundaryRange{Iterator{source}, Iterator{source + 2}});
+        if (values.size() != 2 || values[0].value != 1 || values[1].value != 2) {
+            return false;
+        }
+        values.assign_range(DequeBoundaryRange{Iterator{source + 2}, Iterator{source + 4}});
+        auto const inserted =
+            values.insert_range(values.cbegin() + 1, DequeBoundaryRange{Iterator{source + 4}, Iterator{source + 6}});
+        for (auto const& value : source) {
+            if (value.value != -1) {
+                return false;
+            }
+        }
+        return inserted == values.begin() + 1 && values.size() == 4 && values[0].value == 3 && values[1].value == 5 &&
+               values[2].value == 6 && values[3].value == 4;
+    }
+
+    static_assert(test_deque_move_only_ranges());
+
+    TEST_CASE("range-apis") {
+        CHECK(test_deque_range_apis());
+        CHECK(test_deque_move_only_ranges());
+    }
+
+    TEST_CASE("range-value-categories") {
+        using Value = ::pltxt2htm_test::MoveMarkedValue;
+        using Queue = ::pltxt2htm::container::Deque<Value>;
+        for (int operation{}; operation != 3; ++operation) {
+            for (int category{}; category != 3; ++category) {
+                Value source[]{Value{1}, Value{2}};
+                auto range = DequeBoundaryRange{source, source + 2};
+                Queue values{};
+                values.emplace_back(9);
+                if (operation == 0) {
+                    if (category == 0) {
+                        values.append_range(range);
+                    }
+                    else if (category == 1) {
+                        values.append_range(::std::move(range));
+                    }
+                    else {
+                        values.append_range(
+                            DequeBoundaryRange{DequeMoveIterator<Value>{source}, DequeMoveIterator<Value>{source + 2}});
+                    }
+                }
+                else if (operation == 1) {
+                    if (category == 0) {
+                        values.assign_range(range);
+                    }
+                    else if (category == 1) {
+                        values.assign_range(::std::move(range));
+                    }
+                    else {
+                        values.assign_range(
+                            DequeBoundaryRange{DequeMoveIterator<Value>{source}, DequeMoveIterator<Value>{source + 2}});
+                    }
+                }
+                else {
+                    Queue::iterator result{};
+                    if (category == 0) {
+                        result = values.insert_range(values.cbegin(), range);
+                    }
+                    else if (category == 1) {
+                        result = values.insert_range(values.cbegin(), ::std::move(range));
+                    }
+                    else {
+                        result = values.insert_range(
+                            values.cbegin(),
+                            DequeBoundaryRange{DequeMoveIterator<Value>{source}, DequeMoveIterator<Value>{source + 2}});
+                    }
+                    CHECK(result == values.begin());
+                }
+                auto const offset = operation == 0 ? 1u : 0u;
+                REQUIRE(values.size() == (operation == 1 ? 2u : 3u));
+                CHECK(values[offset].value == 1);
+                CHECK(values[offset + 1].value == 2);
+                if (operation != 1) {
+                    CHECK(values[operation == 0 ? 0u : 2u].value == 9);
+                }
+                CHECK(source[0].value == (category == 2 ? -1 : 1));
+                CHECK(source[1].value == (category == 2 ? -1 : 2));
+            }
+        }
     }
 
     TEST_CASE("move-only-boundaries") {

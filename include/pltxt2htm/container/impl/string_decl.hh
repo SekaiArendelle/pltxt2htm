@@ -15,6 +15,8 @@
 #include <iterator>
 #include <limits>
 #include <memory>
+#include <ranges>
+#include <type_traits>
 #include <utility>
 
 #include <fast_io/fast_io_core.h>
@@ -826,6 +828,67 @@ public:
         }
         self.current_pointer = self.begin_pointer + old_size + count;
         *self.current_pointer = value_type{};
+    }
+
+    /**
+     * @brief Appends an input iterator/sentinel sequence.
+     * @pre The source must not alias self unless the contiguous fast path applies.
+     * @details Same-character contiguous iterators with a nothrow sized sentinel
+     * use the alias-safe pointer overload. Other inputs are consumed once and may
+     * be invalidated by growth if they refer to self.
+     */
+    template<::std::input_iterator InputIterator, ::std::sentinel_for<InputIterator> Sentinel>
+    constexpr void append(this BasicString& self, InputIterator first, Sentinel last) noexcept
+        requires (::pltxt2htm::details::nothrow_input_range<InputIterator, Sentinel> &&
+                  ::std::is_nothrow_constructible_v<value_type, ::std::iter_reference_t<InputIterator>>)
+    {
+        if constexpr (requires {
+                          requires ::std::contiguous_iterator<InputIterator> &&
+                                       ::std::sized_sentinel_for<Sentinel, InputIterator> &&
+                                       ::std::same_as<::std::iter_value_t<InputIterator>, value_type>;
+                          { ::std::to_address(first) } noexcept -> ::std::convertible_to<const_pointer>;
+                          { last - first } noexcept;
+                      }) {
+            if (first != last) {
+                auto const source = static_cast<const_pointer>(::std::to_address(first));
+                self.append(source, source + (last - first));
+            }
+        }
+        else {
+            for (; first != last; ++first) {
+                self.push_back(static_cast<value_type>(*first));
+            }
+        }
+    }
+
+    /**
+     * @brief Appends all elements of an input range, including a literal array's final null.
+     * @pre The source must not alias self unless the contiguous fast path applies.
+     * @details Unlike append(array), no trailing null is omitted. Nothrow
+     * same-character contiguous, sized sources use the alias-safe pointer path.
+     * Elements are converted from dereference, never automatically moved merely
+     * because the range is an rvalue.
+     */
+    template<::std::ranges::input_range Range>
+    constexpr void append_range(this BasicString& self, Range&& range) noexcept
+        requires (::pltxt2htm::details::nothrow_range_access<Range> &&
+                  ::pltxt2htm::details::nothrow_input_range<::std::ranges::iterator_t<Range>,
+                                                            ::std::ranges::sentinel_t<Range>> &&
+                  ::std::is_nothrow_constructible_v<value_type, ::std::ranges::range_reference_t<Range>>)
+    {
+        if constexpr (::std::ranges::contiguous_range<Range> && ::std::ranges::sized_range<Range> &&
+                      ::std::same_as<::std::ranges::range_value_t<Range>, value_type> && requires {
+                          { ::std::ranges::data(range) } noexcept -> ::std::convertible_to<const_pointer>;
+                          { ::std::ranges::size(range) } noexcept;
+                      }) {
+            auto const count = ::std::ranges::size(range);
+            if (count != 0) {
+                self.append(static_cast<const_pointer>(::std::ranges::data(range)), static_cast<size_type>(count));
+            }
+        }
+        else {
+            self.append(::std::ranges::begin(range), ::std::ranges::end(range));
+        }
     }
 
     /**
