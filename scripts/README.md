@@ -54,7 +54,7 @@ For a quick check of one DLL, pass `--library kernel32` (or `ntdll` / `dbghelp` 
 pixi run -e scripts gen-symbols-check --library kernel32
 ```
 
-The CI job uses a dedicated Docker image; see [`docker/windows-symbols/README.md`](./docker/windows-symbols/README.md) for the Docker commands and image details.
+The CI job uses a dedicated Docker image; see [`docker/gen-symbols/README.md`](./docker/gen-symbols/README.md) for the Docker commands and image details.
 
 ## Generated files
 
