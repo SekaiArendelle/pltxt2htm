@@ -100,6 +100,7 @@ using ::pltxt2htm::FontSizeTryParseResult;
 using ::pltxt2htm::MarginValue;
 using ::pltxt2htm::MarginValueTryParseResult;
 
+using ::pltxt2htm::VoffsetUnit;
 using ::pltxt2htm::VoffsetValue;
 using ::pltxt2htm::VoffsetValueTryParseResult;
 
