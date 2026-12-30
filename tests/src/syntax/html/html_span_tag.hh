@@ -384,11 +384,47 @@ TEST_SUITE("html_span_tag") {
         CHECK(html == answer);
     }
 
-    TEST_CASE("zero-font-size-rejected") {
-        // font-size:0 rejected (zero is not a valid font-size)
+    TEST_CASE("zero-font-size-accepted") {
         auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(u8"<span style=\"font-size:0\">text</span>");
-        auto const& answer = u8"&lt;span&nbsp;style=&quot;font-size:0&quot;&gt;text&lt;/span&gt;";
+        auto const& answer = u8"<span style=\"font-size:0px;\">text</span>";
         CHECK(html == answer);
+    }
+
+    TEST_CASE("zero-px-font-size-backends") {
+        auto const& input = u8"<span style=\"font-size:0px\">text</span>";
+        auto const& html = u8"<span style=\"font-size:0px;\">text</span>";
+        CHECK(::pltxt2htm_test::pltxt2fixedadv_htmld(input) == html);
+        CHECK(::pltxt2htm_test::pltxt2plunity_introduction(input) == u8"<size=0>text</size>");
+        CHECK(::pltxt2htm_test::pltxt2roundtrip_htmld(input) == html);
+    }
+
+    TEST_CASE("zero-percent-font-size-backends") {
+        auto const& input = u8"<span style=\"font-size:0%\">text</span>";
+        auto const& html = u8"<span style=\"font-size:0%;\">text</span>";
+        CHECK(::pltxt2htm_test::pltxt2fixedadv_htmld(input) == html);
+        CHECK(::pltxt2htm_test::pltxt2plunity_introduction(input) == u8"<size=0%>text</size>");
+        CHECK(::pltxt2htm_test::pltxt2roundtrip_htmld(input) == html);
+    }
+
+    TEST_CASE("long-zero-em-font-size-backends") {
+        auto const& input = u8"<span style=\"font-size:0.00000000000000000000em\">text</span>";
+        auto const& html = u8"<span style=\"font-size:0em;\">text</span>";
+        CHECK(::pltxt2htm_test::pltxt2fixedadv_htmld(input) == html);
+        CHECK(::pltxt2htm_test::pltxt2plunity_introduction(input) == u8"<size=0em>text</size>");
+        CHECK(::pltxt2htm_test::pltxt2roundtrip_htmld(input) == html);
+    }
+
+    TEST_CASE("zero-font-size-keeps-content-and-nested-absolute-size") {
+        auto const& input =
+            u8"<span style=\"font-size:0px\">hidden"
+            u8"<span style=\"font-size:16px\">visible</span>tail</span>";
+        auto const& html =
+            u8"<span style=\"font-size:0px;\">hidden"
+            u8"<span style=\"font-size:16px;\">visible</span>tail</span>";
+        CHECK(::pltxt2htm_test::pltxt2fixedadv_htmld(input) == html);
+        CHECK(::pltxt2htm_test::pltxt2roundtrip_htmld(input) == html);
+        CHECK(::pltxt2htm_test::pltxt2plunity_introduction(input) ==
+              u8"<size=0>hidden<size=32>visible</size>tail</size>");
     }
 
     TEST_CASE("empty-style-rejected") {
@@ -855,10 +891,9 @@ TEST_SUITE("html_span_tag") {
         CHECK(html == answer);
     }
 
-    TEST_CASE("zero-em-size-rejected") {
-        // font-size:0em rejected (zero is not a valid font-size)
+    TEST_CASE("zero-em-size-accepted") {
         auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(u8"<span style=\"font-size:0em\">text</span>");
-        auto const& answer = u8"&lt;span&nbsp;style=&quot;font-size:0em&quot;&gt;text&lt;/span&gt;";
+        auto const& answer = u8"<span style=\"font-size:0em;\">text</span>";
         CHECK(html == answer);
     }
 

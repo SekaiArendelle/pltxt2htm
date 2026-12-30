@@ -1027,7 +1027,7 @@ struct TryParseFontSizeValueResult {
 };
 
 /**
- * @brief Parse a non-zero number optionally followed by lowercase `px`, `em` or `%`.
+ * @brief Parse a non-negative number optionally followed by lowercase `px`, `em` or `%`.
  * @details `pltext` must already be subviewed so that it starts at the value, and
  *          the returned `end` is relative to that subview.
  */
@@ -1039,9 +1039,6 @@ constexpr auto try_parse_font_size_value(::pltxt2htm::container::U8StringView pl
         return ::pltxt2htm::container::nullopt;
     }
     auto const decimal = opt_decimal.value();
-    if (decimal.value == 0) {
-        return ::pltxt2htm::container::nullopt;
-    }
     auto pos = decimal.consumed;
     auto unit = ::pltxt2htm::Unit::px;
     if (pos < pltext.size() && pltext[pos] == u8'p') {

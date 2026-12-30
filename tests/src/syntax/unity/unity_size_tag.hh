@@ -16,16 +16,26 @@ TEST_SUITE("unity_size_tag") {
         CHECK(html == answer);
     }
 
-    TEST_CASE("zero-rejected") {
+    TEST_CASE("zero-accepted") {
         auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(u8"<size=0>hello</size>");
-        auto const& answer = u8"&lt;size=0&gt;hello&lt;/size&gt;";
+        auto const& answer = u8"<span style=\"font-size:0px;\">hello</span>";
         CHECK(html == answer);
     }
 
-    TEST_CASE("leading-zero-rejected") {
+    TEST_CASE("leading-zero-accepted") {
         auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(u8"<size=00>hello</size>");
-        auto const& answer = u8"&lt;size=00&gt;hello&lt;/size&gt;";
+        auto const& answer = u8"<span style=\"font-size:0px;\">hello</span>";
         CHECK(html == answer);
+    }
+
+    TEST_CASE("zero-keeps-content-and-nested-absolute-size") {
+        auto const& input = u8"<size=0>hidden<size=32>visible</size>tail</size>";
+        auto const& html =
+            u8"<span style=\"font-size:0px;\">hidden"
+            u8"<span style=\"font-size:16px;\">visible</span>tail</span>";
+        CHECK(::pltxt2htm_test::pltxt2fixedadv_htmld(input) == html);
+        CHECK(::pltxt2htm_test::pltxt2roundtrip_htmld(input) == html);
+        CHECK(::pltxt2htm_test::pltxt2plunity_introduction(input) == input);
     }
 
     TEST_CASE("roundtrip-size-one") {
@@ -186,9 +196,9 @@ TEST_SUITE("unity_size_tag") {
         CHECK(html == answer);
     }
 
-    TEST_CASE("px-reject-0px") {
+    TEST_CASE("px-accept-0px") {
         auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(u8"<size=0px>text</size>");
-        auto const& answer = u8"&lt;size=0px&gt;text&lt;/size&gt;";
+        auto const& answer = u8"<span style=\"font-size:0px;\">text</span>";
         CHECK(html == answer);
     }
 
@@ -284,15 +294,15 @@ TEST_SUITE("unity_size_tag") {
         CHECK(html == answer);
     }
 
-    TEST_CASE("percent-zero-rejected") {
+    TEST_CASE("percent-zero-accepted") {
         auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(u8"<size=0%>hello</size>");
-        auto const& answer = u8"&lt;size=0%&gt;hello&lt;/size&gt;";
+        auto const& answer = u8"<span style=\"font-size:0%;\">hello</span>";
         CHECK(html == answer);
     }
 
-    TEST_CASE("percent-leading-zero-rejected") {
+    TEST_CASE("percent-leading-zero-accepted") {
         auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(u8"<size=00%>hello</size>");
-        auto const& answer = u8"&lt;size=00%&gt;hello&lt;/size&gt;";
+        auto const& answer = u8"<span style=\"font-size:0%;\">hello</span>";
         CHECK(html == answer);
     }
 
@@ -351,15 +361,15 @@ TEST_SUITE("unity_size_tag") {
         CHECK(html == answer);
     }
 
-    TEST_CASE("em-zero-rejected") {
+    TEST_CASE("em-zero-accepted") {
         auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(u8"<size=0em>hello</size>");
-        auto const& answer = u8"&lt;size=0em&gt;hello&lt;/size&gt;";
+        auto const& answer = u8"<span style=\"font-size:0em;\">hello</span>";
         CHECK(html == answer);
     }
 
-    TEST_CASE("em-leading-zero-rejected") {
+    TEST_CASE("em-leading-zero-accepted") {
         auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(u8"<size=00em>hello</size>");
-        auto const& answer = u8"&lt;size=00em&gt;hello&lt;/size&gt;";
+        auto const& answer = u8"<span style=\"font-size:0em;\">hello</span>";
         CHECK(html == answer);
     }
 

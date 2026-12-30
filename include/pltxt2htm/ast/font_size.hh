@@ -36,9 +36,13 @@ public:
     static constexpr double max_value{1000000.0};
 
     /**
-     * @brief Smallest value a font size may carry; zero is an inert size.
-     * @details The parser still cannot represent non-zero values below about 1e-18 because of
-     *          its exact-decimal implementation, but that is a parser limit, not a FontSize
+     * @brief Smallest value a font size may carry; zero is a valid size in CSS and TMP.
+     * @details Zero is distinct from an absent declaration: removing it can reveal text.
+     *          It is not display:none either; nested absolute sizes can make text visible again,
+     *          so a zero size does not justify deleting its subtree. Preserve the unit and apply
+     *          the usual conservative font-size optimization rules, without zero-specific removal.
+     *          The parser still rejects non-zero values below about 1e-18 because of
+     *          its decimal digit-position policy, but that is a parser limit, not a FontSize
      *          invariant.
      */
     static constexpr double min_value{0.0};
@@ -53,7 +57,7 @@ public:
         return value >= min_value && value <= max_value;
     }
 
-    /// A zero-size px value. Zero is an inert size and lies inside the domain.
+    /// A zero-size px value, not an absent font-size declaration.
     constexpr FontSize() noexcept = default;
 
     /**
