@@ -108,7 +108,7 @@ TEST_SUITE("font_size") {
         CHECK(parsed.value().value.get_unit() == ::pltxt2htm::Unit::px);
     }
 
-    TEST_CASE("parse-positive-floor") {
+    TEST_CASE("parse-small-positive-decimal") {
         auto const parsed = ::pltxt2htm::FontSize::try_parse(u8"0.000000000000000001px");
         REQUIRE(parsed.has_value());
         CHECK(parsed.value().end == 22);
@@ -176,12 +176,44 @@ TEST_SUITE("font_size") {
         CHECK_FALSE(::pltxt2htm::FontSize::try_parse(u8"1000001").has_value());
     }
 
-    TEST_CASE("parse-reject-below-positive-floor") {
-        CHECK_FALSE(::pltxt2htm::FontSize::try_parse(u8"0.0000000000000000001").has_value());
+    TEST_CASE("parse-tiny-positive-decimal") {
+        auto const parsed = ::pltxt2htm::FontSize::try_parse(u8"0.0000000000000000001em");
+        REQUIRE(parsed.has_value());
+        CHECK(parsed.value().end == 23);
+        CHECK(parsed.value().value.get_value() == 1e-19);
+        CHECK(parsed.value().value.get_unit() == ::pltxt2htm::Unit::em);
     }
 
-    TEST_CASE("parse-reject-below-floor-rounding-up") {
-        CHECK_FALSE(::pltxt2htm::FontSize::try_parse(u8"0.00000000000000000099999999999999999999").has_value());
+    TEST_CASE("parse-tiny-decimal-rounding-up") {
+        auto const parsed = ::pltxt2htm::FontSize::try_parse(u8"0.00000000000000000099999999999999999999%");
+        REQUIRE(parsed.has_value());
+        CHECK(parsed.value().end == 41);
+        CHECK(parsed.value().value.get_value() == 1e-18);
+        CHECK(parsed.value().value.get_unit() == ::pltxt2htm::Unit::percent);
+    }
+
+    TEST_CASE("parse-smallest-positive-subnormal") {
+        auto const& input =
+            u8"0.000000000000000000000000000000000000000000000000000000000000000000000000000000"
+            u8"00000000000000000000000000000000000000000000000000000000000000000000000000000000"
+            u8"00000000000000000000000000000000000000000000000000000000000000000000000000000000"
+            u8"00000000000000000000000000000000000000000000000000000000000000000000000000000000"
+            u8"000005px";
+        auto const parsed = ::pltxt2htm::FontSize::try_parse(input);
+        REQUIRE(parsed.has_value());
+        CHECK(parsed.value().end == sizeof(input) / sizeof(char8_t) - 1);
+        CHECK(parsed.value().value.get_value() == ::std::numeric_limits<double>::denorm_min());
+        CHECK(parsed.value().value.get_unit() == ::pltxt2htm::Unit::px);
+    }
+
+    TEST_CASE("parse-reject-nonzero-rounding-to-zero") {
+        CHECK_FALSE(::pltxt2htm::FontSize::try_parse(
+                        u8"0.000000000000000000000000000000000000000000000000000000000000000000000000000000"
+                        u8"00000000000000000000000000000000000000000000000000000000000000000000000000000000"
+                        u8"00000000000000000000000000000000000000000000000000000000000000000000000000000000"
+                        u8"00000000000000000000000000000000000000000000000000000000000000000000000000000000"
+                        u8"000001px")
+                        .has_value());
     }
 
     TEST_CASE("parse-constexpr") {
@@ -191,7 +223,7 @@ TEST_SUITE("font_size") {
         static_assert(parsed.value().value == ::pltxt2htm::FontSize{12.5, ::pltxt2htm::Unit::em});
         static_assert(::pltxt2htm::FontSize::try_parse(u8"1000001px").has_value() == false);
         static_assert(::pltxt2htm::FontSize::try_parse(u8"0em").value().value.get_value() == 0);
-        static_assert(::pltxt2htm::FontSize::try_parse(u8"0.0000000000000000001").has_value() == false);
+        static_assert(::pltxt2htm::FontSize::try_parse(u8"0.0000000000000000001").value().value.get_value() == 1e-19);
     }
 
     TEST_CASE("constexpr-evaluation") {

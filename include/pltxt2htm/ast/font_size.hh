@@ -14,7 +14,6 @@
 
 #include "../container/optional.hh"
 #include "../container/string_view.hh"
-#include "../details/ascii.hh"
 #include "../format/format.hh"
 #include "value_unit.hh"
 #include "../details/macros/push_contracts.hh"
@@ -32,37 +31,6 @@ class FontSize {
     double value{};
     ::pltxt2htm::Unit unit{::pltxt2htm::Unit::px};
 
-    [[nodiscard]]
-    static constexpr auto try_parse_decimal(::pltxt2htm::container::U8StringView str) noexcept
-        -> ::pltxt2htm::container::Optional<::pltxt2htm::format::TryParseDecimalResult<double>> {
-        // Reject tiny non-zero values before the full parse: with a zero integer part, a
-        // significant fraction digit at place 19 or later is below the 1e-18 domain floor.
-        ::std::size_t const str_size{str.size()};
-        auto pos = ::std::size_t{0};
-        bool nonzero_integer_part{};
-        while (pos < str_size && ::pltxt2htm::details::is_ascii_digit(str[pos])) {
-            if (str[pos] != u8'0') {
-                nonzero_integer_part = true;
-            }
-            ++pos;
-        }
-        if (nonzero_integer_part == false && pos < str_size && str[pos] == u8'.') {
-            ++pos;
-            ::std::size_t leading_zero_digits{};
-            while (pos < str_size && str[pos] == u8'0') {
-                ++leading_zero_digits;
-                ++pos;
-            }
-            constexpr ::std::size_t max_leading_zero_digits{18};
-            if (leading_zero_digits >= max_leading_zero_digits && pos < str_size &&
-                ::pltxt2htm::details::is_ascii_digit(str[pos])) {
-                return ::pltxt2htm::container::nullopt;
-            }
-        }
-
-        return ::pltxt2htm::format::try_parse_decimal<double>(str);
-    }
-
 public:
     /**
      * @brief Largest value a font size may carry; larger values are rejected.
@@ -79,9 +47,6 @@ public:
      *          It is not display:none either; nested absolute sizes can make text visible again,
      *          so a zero size does not justify deleting its subtree. Preserve the unit and apply
      *          the usual conservative font-size optimization rules, without zero-specific removal.
-     *          The parser still rejects non-zero values below about 1e-18 because of
-     *          its decimal digit-position policy, but that is a parser limit, not a FontSize
-     *          invariant.
      */
     static constexpr double min_value{0.0};
 
@@ -129,9 +94,8 @@ public:
     /**
      * @brief Parse a non-negative decimal prefix with optional lowercase px, em, or %.
      * @details Unitless input denotes pixels. The enclosing grammar checks the delimiter.
-     *          With a zero integer part, the first significant fraction digit must occur within
-     *          18 places, before rounding; exact zero is accepted regardless of fraction length.
-     *          The rounded value must lie inside [min_value, max_value].
+     *          The rounded value must lie inside [min_value, max_value]. Non-zero input that
+     *          rounds to zero is rejected; exact zero and positive subnormals are accepted.
      */
     [[nodiscard]]
     static constexpr auto try_parse(::pltxt2htm::container::U8StringView input) noexcept
@@ -159,7 +123,7 @@ struct FontSizeTryParseResult {
 [[nodiscard]]
 constexpr auto FontSize::try_parse(::pltxt2htm::container::U8StringView input) noexcept
     -> ::pltxt2htm::container::Optional<FontSizeTryParseResult> {
-    auto const parsed = FontSize::try_parse_decimal(input);
+    auto const parsed = ::pltxt2htm::format::try_parse_decimal<double>(input);
     if (parsed.has_value() == false) {
         return ::pltxt2htm::container::nullopt;
     }
