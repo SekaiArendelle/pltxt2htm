@@ -135,21 +135,35 @@ TEST_SUITE("unity_margin_tag") {
         CHECK(web_html == web_answer);
     }
 
-    TEST_CASE("explicit pixel output roundtrips with an absent or mixed-unit side") {
-        auto const left_only = ::pltxt2htm_test::pltxt2plunity_introduction(u8"<margin-left=0>x</margin>");
-        CHECK(left_only == u8"<margin left=0px>x</margin>\n");
+    TEST_CASE("left-only-zero-pixels-roundtrip") {
+        auto const html = ::pltxt2htm_test::pltxt2plunity_introduction(u8"<margin-left=0>x</margin>");
+        auto const& answer = u8"<margin left=0px>x</margin>\n";
+        CHECK(html == answer);
         CHECK(::pltxt2htm_test::pltxt2plunity_introduction(
-                  ::pltxt2htm::container::U8StringView{left_only.data(), left_only.size() - 1}) == left_only);
-        auto const right_only = ::pltxt2htm_test::pltxt2plunity_introduction(u8"<margin-right=12>x</margin>");
-        CHECK(right_only == u8"<margin right=12px>x</margin>\n");
+                  ::pltxt2htm::container::U8StringView{html.data(), html.size() - 1}) == html);
+    }
+
+    TEST_CASE("right-only-pixels-roundtrip") {
+        auto const html = ::pltxt2htm_test::pltxt2plunity_introduction(u8"<margin-right=12>x</margin>");
+        auto const& answer = u8"<margin right=12px>x</margin>\n";
+        CHECK(html == answer);
         CHECK(::pltxt2htm_test::pltxt2plunity_introduction(
-                  ::pltxt2htm::container::U8StringView{right_only.data(), right_only.size() - 1}) == right_only);
-        auto const mixed = ::pltxt2htm_test::pltxt2plunity_introduction(u8"<margin left=12px right=30%>x</margin>");
-        CHECK(mixed == u8"<margin left=12px right=30%>x</margin>\n");
+                  ::pltxt2htm::container::U8StringView{html.data(), html.size() - 1}) == html);
+    }
+
+    TEST_CASE("mixed-pixel-percent-units-roundtrip") {
+        auto const html = ::pltxt2htm_test::pltxt2plunity_introduction(u8"<margin left=12px right=30%>x</margin>");
+        auto const& answer = u8"<margin left=12px right=30%>x</margin>\n";
+        CHECK(html == answer);
         CHECK(::pltxt2htm_test::pltxt2plunity_introduction(
-                  ::pltxt2htm::container::U8StringView{mixed.data(), mixed.size() - 1}) == mixed);
-        CHECK(::pltxt2htm_test::pltxt2fixedadv_htmld(mixed) ==
-              u8"<div style=\"margin-left:12px;margin-right:30%;\">x</div><br>");
+                  ::pltxt2htm::container::U8StringView{html.data(), html.size() - 1}) == html);
+    }
+
+    TEST_CASE("mixed-pixel-percent-output-converts-to-web") {
+        auto const pltext = ::pltxt2htm_test::pltxt2plunity_introduction(u8"<margin left=12px right=30%>x</margin>");
+        auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(pltext);
+        auto const& answer = u8"<div style=\"margin-left:12px;margin-right:30%;\">x</div><br>";
+        CHECK(html == answer);
     }
 
     // percent unit is preserved
