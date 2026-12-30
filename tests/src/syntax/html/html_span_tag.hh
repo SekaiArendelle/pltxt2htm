@@ -390,26 +390,28 @@ TEST_SUITE("html_span_tag") {
         CHECK(html == answer);
     }
 
-    TEST_CASE("zero-font-size-units-and-backends") {
-        struct Example {
-            ::pltxt2htm::container::U8StringView input;
-            ::pltxt2htm::container::U8StringView html;
-            ::pltxt2htm::container::U8StringView unity;
-        };
+    TEST_CASE("zero-px-font-size-backends") {
+        auto const& input = u8"<span style=\"font-size:0px\">text</span>";
+        auto const& html = u8"<span style=\"font-size:0px;\">text</span>";
+        CHECK(::pltxt2htm_test::pltxt2fixedadv_htmld(input) == html);
+        CHECK(::pltxt2htm_test::pltxt2plunity_introduction(input) == u8"<size=0>text</size>");
+        CHECK(::pltxt2htm_test::pltxt2roundtrip_htmld(input) == html);
+    }
 
-        constexpr Example examples[]{
-            {u8"<span style=\"font-size:0px\">text</span>", u8"<span style=\"font-size:0px;\">text</span>",
-             u8"<size=0>text</size>"},
-            {u8"<span style=\"font-size:0%\">text</span>", u8"<span style=\"font-size:0%;\">text</span>",
-             u8"<size=0%>text</size>"},
-            {u8"<span style=\"font-size:0.00000000000000000000em\">text</span>",
-             u8"<span style=\"font-size:0em;\">text</span>", u8"<size=0em>text</size>"},
-        };
-        for (auto const& example : examples) {
-            CHECK(::pltxt2htm_test::pltxt2fixedadv_htmld(example.input) == example.html);
-            CHECK(::pltxt2htm_test::pltxt2plunity_introduction(example.input) == example.unity);
-            CHECK(::pltxt2htm_test::pltxt2roundtrip_htmld(example.input) == example.html);
-        }
+    TEST_CASE("zero-percent-font-size-backends") {
+        auto const& input = u8"<span style=\"font-size:0%\">text</span>";
+        auto const& html = u8"<span style=\"font-size:0%;\">text</span>";
+        CHECK(::pltxt2htm_test::pltxt2fixedadv_htmld(input) == html);
+        CHECK(::pltxt2htm_test::pltxt2plunity_introduction(input) == u8"<size=0%>text</size>");
+        CHECK(::pltxt2htm_test::pltxt2roundtrip_htmld(input) == html);
+    }
+
+    TEST_CASE("long-zero-em-font-size-backends") {
+        auto const& input = u8"<span style=\"font-size:0.00000000000000000000em\">text</span>";
+        auto const& html = u8"<span style=\"font-size:0em;\">text</span>";
+        CHECK(::pltxt2htm_test::pltxt2fixedadv_htmld(input) == html);
+        CHECK(::pltxt2htm_test::pltxt2plunity_introduction(input) == u8"<size=0em>text</size>");
+        CHECK(::pltxt2htm_test::pltxt2roundtrip_htmld(input) == html);
     }
 
     TEST_CASE("zero-font-size-keeps-content-and-nested-absolute-size") {
