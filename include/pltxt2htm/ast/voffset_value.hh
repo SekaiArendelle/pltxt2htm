@@ -28,28 +28,10 @@ class VoffsetValue {
     ::pltxt2htm::VoffsetUnit unit;
 
 public:
-    [[nodiscard]]
-    static constexpr auto is_supported_unit(::pltxt2htm::VoffsetUnit const unit) noexcept -> bool {
-        return unit == VoffsetUnit::px || unit == VoffsetUnit::em;
-    }
-
-    /// Construct a known-valid offset; use try_init for an untrusted unit.
-    /// @pre is_supported_unit(unit_).
     constexpr explicit VoffsetValue(::std::ptrdiff_t const value_,
                                     ::pltxt2htm::VoffsetUnit const unit_ = VoffsetUnit::px) noexcept
         : value(value_),
           unit(unit_) {
-        pltxt2htm_assert(VoffsetValue::is_supported_unit(unit), u8"voffset only supports px and em");
-    }
-
-    [[nodiscard]]
-    static constexpr auto try_init(::std::ptrdiff_t const value,
-                                   ::pltxt2htm::VoffsetUnit const unit = VoffsetUnit::px) noexcept
-        -> container::Optional<VoffsetValue> {
-        if (VoffsetValue::is_supported_unit(unit) == false) {
-            return container::nullopt;
-        }
-        return VoffsetValue{value, unit};
     }
 
     /// Parse a non-zero signed integer prefix with optional lowercase px or em.

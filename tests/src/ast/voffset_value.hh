@@ -10,18 +10,16 @@ TEST_SUITE("voffset_value") {
     TEST_CASE("unit domain and accessors") {
         using ::pltxt2htm::VoffsetUnit;
         using ::pltxt2htm::VoffsetValue;
-        static_assert(VoffsetValue::is_supported_unit(VoffsetUnit::px));
-        static_assert(VoffsetValue::is_supported_unit(VoffsetUnit::em));
         static_assert(::std::is_constructible_v<VoffsetValue, ::std::ptrdiff_t, ::pltxt2htm::Unit> == false);
         static_assert(::std::is_same_v<decltype(VoffsetValue{5}.get_unit()), VoffsetUnit>);
-        static_assert(VoffsetValue::try_init(5, static_cast<VoffsetUnit>(2)).has_value() == false);
-        static_assert(VoffsetValue::try_init(-5, VoffsetUnit::em).value() == VoffsetValue{-5, VoffsetUnit::em});
+        static_assert(VoffsetValue{-5, VoffsetUnit::em}.get_value() == -5);
+        static_assert(VoffsetValue{-5, VoffsetUnit::em}.get_unit() == VoffsetUnit::em);
         static_assert(VoffsetValue{5}.get_value() == 5);
         static_assert(VoffsetValue{5}.get_unit() == VoffsetUnit::px);
         static_assert(VoffsetValue{5} != VoffsetValue{5, VoffsetUnit::em});
         static_assert(VoffsetValue{5} != VoffsetValue{-5});
-        CHECK(VoffsetValue::try_init(0).value() == VoffsetValue{0});
-        CHECK(VoffsetValue::try_init(0, VoffsetUnit::em).value() == VoffsetValue{0, VoffsetUnit::em});
+        CHECK(VoffsetValue{0}.get_value() == 0);
+        CHECK(VoffsetValue{0, VoffsetUnit::em}.get_value() == 0);
     }
 
     TEST_CASE("parse signed prefixes and leave delimiters") {
@@ -97,14 +95,13 @@ TEST_SUITE("voffset_value") {
         VoffsetUnit constexpr units[]{VoffsetUnit::px, VoffsetUnit::em};
         for (auto const value : values) {
             for (auto const unit : units) {
-                auto const offset = VoffsetValue::try_init(value, unit);
-                REQUIRE(offset.has_value());
+                auto const offset = VoffsetValue{value, unit};
                 auto text = ::pltxt2htm::container::U8String{};
-                offset.value().append_to(text);
+                offset.append_to(text);
                 auto const parsed = VoffsetValue::try_parse(text);
                 REQUIRE(parsed.has_value());
                 CHECK(parsed.value().end == text.size());
-                CHECK(parsed.value().value == offset.value());
+                CHECK(parsed.value().value == offset);
             }
         }
     }
