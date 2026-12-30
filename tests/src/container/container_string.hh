@@ -102,6 +102,22 @@ constexpr auto test_string_const_reverse_iterators() noexcept -> bool {
 
 static_assert(test_string_const_reverse_iterators());
 
+[[nodiscard]]
+constexpr auto test_string_terminator_access() noexcept -> bool {
+    U8String empty{};
+    U8String s{u8"a\0b"};
+    U8String const& cs{s};
+    if (empty[0] != u8'\0' || ::std::as_const(empty)[0] != u8'\0' || s[s.size()] != u8'\0' || cs[cs.size()] != u8'\0') {
+        return false;
+    }
+
+    U8String moved{::std::move(s)};
+    moved.clear();
+    return s[0] == u8'\0' && cs[0] == u8'\0' && moved[0] == u8'\0' && ::std::as_const(moved)[0] == u8'\0';
+}
+
+static_assert(test_string_terminator_access());
+
 static_assert(U8String{u8"Life is life!"}.subview(5) == u8"is life!");
 
 [[nodiscard]]
@@ -257,6 +273,11 @@ TEST_SUITE("container_string") {
         CHECK(string == u8"x");
         CHECK(string.c_str()[1] == u8'\0');
     }
+
+    TEST_CASE("indexed access to the trailing null") {
+        CHECK(test_string_terminator_access());
+    }
+
     TEST_CASE("substr and subview") {
         CHECK(test_string_slices());
     }

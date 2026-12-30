@@ -11,6 +11,7 @@
 #include "../../container/string.hh"
 #include "../../container/string_view.hh"
 #include "../../ast/value_unit.hh"
+#include "../../ast/margin.hh"
 #include "../../ast/vertical_align_value.hh"
 #include "frame_context.hh"
 #include "html_escape.hh"
@@ -21,6 +22,24 @@
 #include "../macros/push_contracts.hh"
 
 namespace pltxt2htm::details {
+
+constexpr void append_web_margin_open(
+    ::pltxt2htm::container::U8String& result,
+    ::pltxt2htm::container::Optional<::pltxt2htm::MarginValue> const& margin_left,
+    ::pltxt2htm::container::Optional<::pltxt2htm::MarginValue> const& margin_right) noexcept {
+    result.append(u8"<div style=\"");
+    if (margin_left.has_value()) {
+        result.append(u8"margin-left:");
+        margin_left.value().append_to(result);
+        result.push_back(u8';');
+    }
+    if (margin_right.has_value()) {
+        result.append(u8"margin-right:");
+        margin_right.value().append_to(result);
+        result.push_back(u8';');
+    }
+    result.append(u8"\">");
+}
 
 enum class PlWebTextBackendMode : unsigned {
     fixedadv_html = 0,
@@ -220,10 +239,11 @@ entry:
                 case ::pltxt2htm::Unit::px: {
                     // Round ceil(unity_size / 2) up to preserve the historical integer mapping
                     // (e.g. size=11 -> 6px) while accepting fractional sizes such as 12.5 -> 7px.
-                    auto const half_size = unity_size.get_value() / 2;
-                    auto const truncated = static_cast<::std::uint64_t>(half_size);
+                    auto const value = unity_size.get_value();
+                    auto const truncated = static_cast<::std::uint64_t>(value / 2);
+                    // Compare at the original scale so halving a positive subnormal cannot hide it.
                     ::pltxt2htm::format::append_decimal(
-                        result, static_cast<double>(truncated) < half_size ? truncated + 1 : truncated);
+                        result, static_cast<double>(truncated) * 2 < value ? truncated + 1 : truncated);
                     result.append(u8"px;\">");
                     break;
                 }
@@ -241,25 +261,7 @@ entry:
                 call_stack.push_frame(BackendFrame(active_node.get_subast(), ::pltxt2htm::NodeKind::unity_voffset));
                 auto const voffset = active_node.get_value();
                 result.append(u8"<span style=\"vertical-align:");
-                ::pltxt2htm::format::append_decimal(result, voffset.value);
-                switch (voffset.unit) /* -Werror=switch */ {
-                case ::pltxt2htm::Unit::em: {
-                    result.append(u8"em");
-                    break;
-                }
-                case ::pltxt2htm::Unit::px: {
-                    result.append(u8"px");
-                    break;
-                }
-                case ::pltxt2htm::Unit::percent:
-#ifdef PLTXT2HTM_ENABLE_RUNTIME_EXHAUSTIVE_SWITCH_CHECK
-                    [[fallthrough]];
-                default:
-#endif
-                    [[unlikely]] {
-                        pltxt2htm_unreachable(u8"Unexpected unit for voffset");
-                    }
-                }
+                voffset.append_to(result);
                 result.append(u8";\">");
                 PLTXT2HTM_CONTINUE_LABEL(entry);
             }
@@ -296,123 +298,13 @@ entry:
             case ::pltxt2htm::NodeKind::unity_margin: {
                 auto const& active_node = node.as_unity_margin();
                 call_stack.push_frame(BackendFrame(active_node.get_subast(), ::pltxt2htm::NodeKind::unity_margin));
-                auto const margin_left = active_node.get_left();
-                auto const margin_right = active_node.get_right();
-                result.append(u8"<div style=\"");
-                if (margin_left.has_value()) {
-                    result.append(u8"margin-left:");
-                    auto const& margin_value = margin_left.value();
-                    ::pltxt2htm::format::append_decimal(result, margin_value.value);
-                    switch (margin_value.unit) /* -Werror=switch */ {
-                    case ::pltxt2htm::Unit::percent: {
-                        result.push_back(u8'%');
-                        break;
-                    }
-                    case ::pltxt2htm::Unit::em: {
-                        result.append(u8"em");
-                        break;
-                    }
-                    case ::pltxt2htm::Unit::px: {
-                        result.append(u8"px");
-                        break;
-                    }
-#ifdef PLTXT2HTM_ENABLE_RUNTIME_EXHAUSTIVE_SWITCH_CHECK
-                    default:
-                        [[unlikely]] {
-                            pltxt2htm_unreachable(u8"Unexpected unit for margin");
-                        }
-#endif
-                    }
-                    result.push_back(u8';');
-                }
-                if (margin_right.has_value()) {
-                    result.append(u8"margin-right:");
-                    auto const& margin_value = margin_right.value();
-                    ::pltxt2htm::format::append_decimal(result, margin_value.value);
-                    switch (margin_value.unit) /* -Werror=switch */ {
-                    case ::pltxt2htm::Unit::percent: {
-                        result.push_back(u8'%');
-                        break;
-                    }
-                    case ::pltxt2htm::Unit::em: {
-                        result.append(u8"em");
-                        break;
-                    }
-                    case ::pltxt2htm::Unit::px: {
-                        result.append(u8"px");
-                        break;
-                    }
-#ifdef PLTXT2HTM_ENABLE_RUNTIME_EXHAUSTIVE_SWITCH_CHECK
-                    default:
-                        [[unlikely]] {
-                            pltxt2htm_unreachable(u8"Unexpected unit for margin");
-                        }
-#endif
-                    }
-                    result.push_back(u8';');
-                }
-                result.append(u8"\">");
+                ::pltxt2htm::details::append_web_margin_open(result, active_node.get_left(), active_node.get_right());
                 PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::html_div: {
                 auto const& active_node = node.as_html_div();
                 call_stack.push_frame(BackendFrame(active_node.get_subast(), ::pltxt2htm::NodeKind::html_div));
-                auto const margin_left = active_node.get_left();
-                auto const margin_right = active_node.get_right();
-                result.append(u8"<div style=\"");
-                if (margin_left.has_value()) {
-                    result.append(u8"margin-left:");
-                    auto const& margin_value = margin_left.value();
-                    ::pltxt2htm::format::append_decimal(result, margin_value.value);
-                    switch (margin_value.unit) /* -Werror=switch */ {
-                    case ::pltxt2htm::Unit::percent: {
-                        result.push_back(u8'%');
-                        break;
-                    }
-                    case ::pltxt2htm::Unit::em: {
-                        result.append(u8"em");
-                        break;
-                    }
-                    case ::pltxt2htm::Unit::px: {
-                        result.append(u8"px");
-                        break;
-                    }
-#ifdef PLTXT2HTM_ENABLE_RUNTIME_EXHAUSTIVE_SWITCH_CHECK
-                    default:
-                        [[unlikely]] {
-                            pltxt2htm_unreachable(u8"Unexpected unit for div");
-                        }
-#endif
-                    }
-                    result.push_back(u8';');
-                }
-                if (margin_right.has_value()) {
-                    result.append(u8"margin-right:");
-                    auto const& margin_value = margin_right.value();
-                    ::pltxt2htm::format::append_decimal(result, margin_value.value);
-                    switch (margin_value.unit) /* -Werror=switch */ {
-                    case ::pltxt2htm::Unit::percent: {
-                        result.push_back(u8'%');
-                        break;
-                    }
-                    case ::pltxt2htm::Unit::em: {
-                        result.append(u8"em");
-                        break;
-                    }
-                    case ::pltxt2htm::Unit::px: {
-                        result.append(u8"px");
-                        break;
-                    }
-#ifdef PLTXT2HTM_ENABLE_RUNTIME_EXHAUSTIVE_SWITCH_CHECK
-                    default:
-                        [[unlikely]] {
-                            pltxt2htm_unreachable(u8"Unexpected unit for div");
-                        }
-#endif
-                    }
-                    result.push_back(u8';');
-                }
-                result.append(u8"\">");
+                ::pltxt2htm::details::append_web_margin_open(result, active_node.get_left(), active_node.get_right());
                 PLTXT2HTM_CONTINUE_LABEL(entry);
             }
             case ::pltxt2htm::NodeKind::html_span: {
