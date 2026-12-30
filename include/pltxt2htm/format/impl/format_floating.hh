@@ -10,6 +10,7 @@
 
 #pragma once
 
+#include <algorithm>
 #include <bit>
 #include <cstddef>
 #include <cstdint>
@@ -39,11 +40,6 @@ constexpr auto floor_log2(::std::uint64_t value) noexcept -> int {
         ++result;
     }
     return result;
-}
-
-[[nodiscard]]
-constexpr auto floor_log10_pow2(int const exponent) noexcept -> int {
-    return (exponent * 315653) >> 20;
 }
 
 [[nodiscard]]
@@ -263,37 +259,38 @@ constexpr auto to_shortest_decimal(::std::uint64_t binary_significand, int binar
     return {.significand = decimal_significand, .exponent = minus_k + kappa};
 }
 
-constexpr void append_zeroes(::pltxt2htm::container::U8String& out, int count) noexcept {
-    while (count-- > 0) {
-        out.push_back(u8'0');
-    }
-}
-
 /// Append significand * 10^exponent without using scientific notation.
-constexpr void append_shortest_fixed_point(::pltxt2htm::container::U8String& out,
-                                           DragonboxDecimal const decimal) noexcept {
-    auto digits = ::pltxt2htm::container::Array<char8_t, 20>{};
-    char8_t* const end = digits.data() + digits.size();
-    char8_t const* const begin = ::pltxt2htm::format::details::write_decimal_digits_backward(decimal.significand, end);
-    auto const digit_count = static_cast<int>(end - begin);
-
-    if (decimal.exponent >= 0) {
-        out.append(begin, end);
-        ::pltxt2htm::format::details::append_zeroes(out, decimal.exponent);
-        return;
-    }
-
-    int const point_position = digit_count + decimal.exponent;
-    if (point_position > 0) {
-        out.append(begin, begin + point_position);
-        out.push_back(u8'.');
-        out.append(begin + point_position, end);
-        return;
-    }
-
-    out.append(u8"0.");
-    ::pltxt2htm::format::details::append_zeroes(out, -point_position);
-    out.append(begin, end);
+constexpr void append_shortest_fixed_point(::pltxt2htm::container::U8String& out, DragonboxDecimal const decimal,
+                                           bool const negative) noexcept {
+    auto const digits = static_cast<int>(::pltxt2htm::format::details::decimal_digit_count(decimal.significand));
+    int const point = digits + decimal.exponent;
+    int const width = decimal.exponent >= 0 ? point : (point > 0 ? digits + 1 : 2 - decimal.exponent);
+    auto const length = static_cast<::std::size_t>(width) + negative;
+    out.resize_and_overwrite(::pltxt2htm::format::details::decimal_output_size(out, length),
+                             [decimal, negative, point, width](char8_t* buffer, ::std::size_t count) noexcept {
+                                 auto const end = buffer + count;
+                                 auto const start = end - width;
+                                 if (negative) {
+                                     start[-1] = u8'-';
+                                 }
+                                 auto const digit_end = decimal.exponent > 0 ? end - decimal.exponent : end;
+                                 auto const begin = ::pltxt2htm::format::details::write_decimal_digits_backward(
+                                     decimal.significand, digit_end);
+                                 if (decimal.exponent >= 0) {
+                                     ::std::fill(digit_end, end, u8'0');
+                                 }
+                                 else if (point > 0) {
+                                     // The digits are right-aligned. Slide only the integer part into the spare slot.
+                                     ::std::copy(begin, begin + point, start);
+                                     start[point] = u8'.';
+                                 }
+                                 else {
+                                     start[0] = u8'0';
+                                     start[1] = u8'.';
+                                     ::std::fill(start + 2, begin, u8'0');
+                                 }
+                                 return count;
+                             });
 }
 
 /**
@@ -342,14 +339,17 @@ constexpr void append_exact_binary_integer(::pltxt2htm::container::U8String& out
 
 /// Append a finite value whose IEEE-754 bit representation is supplied.
 constexpr void append_finite_fixed_point(::pltxt2htm::container::U8String& out, ::std::uint64_t const bits) noexcept {
-    if ((bits >> 63) != 0) {
-        out.push_back(u8'-');
-    }
+    bool const negative = (bits >> 63) != 0;
 
     auto binary_significand = bits & ((::std::uint64_t{1} << 52) - 1);
     int const exponent_bits = static_cast<int>((bits >> 52) & 0x7ff);
     if (binary_significand == 0 && exponent_bits == 0) {
-        out.push_back(u8'0');
+        if (negative) {
+            out.append(u8"-0");
+        }
+        else {
+            out.push_back(u8'0');
+        }
         return;
     }
 
@@ -363,13 +363,16 @@ constexpr void append_finite_fixed_point(::pltxt2htm::container::U8String& out, 
     // shortest scientific decimal padded with zeroes has the same fixed width
     // but is farther from the binary64 value.
     if (binary_exponent >= 0) {
+        if (negative) {
+            out.push_back(u8'-');
+        }
         ::pltxt2htm::format::details::append_exact_binary_integer(out, binary_significand, binary_exponent);
         return;
     }
 
     auto const decimal = ::pltxt2htm::format::details::to_shortest_decimal(
         binary_significand & ((::std::uint64_t{1} << 52) - 1), exponent_bits);
-    ::pltxt2htm::format::details::append_shortest_fixed_point(out, decimal);
+    ::pltxt2htm::format::details::append_shortest_fixed_point(out, decimal, negative);
 }
 
 } // namespace details
