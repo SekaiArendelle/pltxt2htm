@@ -93,6 +93,17 @@ consteval auto test_write_decimal_digits_backward() noexcept -> bool {
     return true;
 }
 
+[[nodiscard]]
+constexpr auto test_append_boundaries() noexcept -> bool {
+    ::pltxt2htm::container::U8String out{u8"prefix:"};
+    ::pltxt2htm::format::append_decimal(out, ::std::numeric_limits<::std::int64_t>::min());
+    ::pltxt2htm::format::append_decimal(out, ::std::uint8_t{0});
+    ::pltxt2htm::format::append_decimal(out, ::std::int8_t{-128});
+    return out == u8"prefix:-92233720368547758080-128" && out[out.size()] == u8'\0';
+}
+
+static_assert(test_append_boundaries());
+
 } // namespace pltxt2htm_test::format_integer_details
 
 static_assert(::pltxt2htm_test::format_integer_details::test_write_decimal_digits_backward());
@@ -139,6 +150,21 @@ TEST_SUITE("format_integer") {
         CHECK(::pltxt2htm_test::format_integer_details::format_to_string(
                   ::std::numeric_limits<::std::ptrdiff_t>::min()) ==
               ::pltxt2htm_test::format_details::oracle_int2str(::std::numeric_limits<::std::ptrdiff_t>::min()));
+    }
+
+    TEST_CASE("decimal widths at powers of ten") {
+        CHECK(::pltxt2htm_test::format_integer_details::test_append_boundaries());
+        ::std::uint64_t power{1};
+        for (::std::size_t i{}; i < 20; ++i) {
+            for (auto const value : {power - 1, power, power + 1}) {
+                CAPTURE(value);
+                CHECK(::pltxt2htm_test::format_integer_details::format_to_string(value) ==
+                      ::pltxt2htm_test::format_details::oracle_int2str(value));
+            }
+            if (i < 19) {
+                power *= 10;
+            }
+        }
     }
 
     TEST_CASE("exhaustive-oracle") {

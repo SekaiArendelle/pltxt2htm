@@ -278,6 +278,21 @@ TEST_SUITE("format_floating") {
         CHECK(out == u8"12.57-30-0");
     }
 
+    TEST_CASE("fixed point preserves a prefix in reserved storage") {
+        using ::pltxt2htm_test::format_floating_details::std_fixed;
+        ::pltxt2htm::container::U8String out{u8"x:"};
+        out.reserve(512);
+        auto const data = out.data();
+        ::std::string expected{"x:"};
+        for (auto const value : {-123456789.25, -0.125, 1200.0, -0.0, -::std::numeric_limits<double>::denorm_min()}) {
+            ::pltxt2htm::format::append_decimal(out, value);
+            expected += std_fixed(value);
+            CHECK(::pltxt2htm_test::format_details::to_std_string(out) == expected);
+            CHECK(out.data() == data);
+            CHECK(out[out.size()] == u8'\0');
+        }
+    }
+
     TEST_CASE("append-decimal-out-of-font-size-domain") {
         // The formatter is no longer clamped: every double is safe to append.
         using ::pltxt2htm_test::format_floating_details::std_fixed;
