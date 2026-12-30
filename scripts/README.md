@@ -39,7 +39,7 @@ Configuration is in [`.clang-tidy`](../.clang-tidy) at the project root. The scr
 CXXFLAGS=-stdlib=libc++ pixi run -e scripts run-clang-tidy
 ```
 
-## Windows symbol generation
+## External symbol generation
 
 After editing the symbol manifest, regenerate the files and re-run the check:
 
@@ -52,7 +52,7 @@ The check also compiles each library header with Clang for i686, x64, ARM32, ARM
 It compares the imported names against native `extern "C"` declarations, including ARM64EC auxiliary imports.
 This checks Clang's assembly labels independently of the generated MSVC linker aliases.
 
-For a quick check of one DLL, pass `--library kernel32` (or `ntdll` / `dbghelp` / `user32` / `d2d1` / `dwrite`); the default checks every library:
+For a quick check of one library, pass `--library kernel32` (or `ntdll` / `dbghelp` / `user32` / `d2d1` / `dwrite` / `libpy`); the default checks every library:
 
 ```sh
 pixi run -e scripts gen-symbols-check --library kernel32

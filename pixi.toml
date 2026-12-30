@@ -431,6 +431,11 @@ cmd = "\"$PLTXT2HTM_PYTHON\" py/examples/example.py"
 depends-on = ["build-py"]
 env = { PYTHONPATH = "$PIXI_PROJECT_ROOT/py/build-pixi-{{ pixi.environment.name }}" }
 
+[feature.py.tasks.test-py]
+description = "Build and test the Python binding for the active environment"
+cmd = "\"$PLTXT2HTM_CTEST\" --test-dir py/build-pixi-{{ pixi.environment.name }} --output-on-failure"
+depends-on = ["build-py"]
+
 [feature.py37.dependencies]
 python = ">=3.7,<3.8"
 
@@ -511,11 +516,11 @@ description = "Run clang-tidy on the C++ subprojects"
 cmd = "\"$PLTXT2HTM_PYTHON\" scripts/run_clang_tidy.py --cmake \"$PLTXT2HTM_CMAKE\" --ninja \"$PLTXT2HTM_NINJA\" --clang-tidy \"$PLTXT2HTM_CLANG_TIDY\" --clangxx \"$PLTXT2HTM_CLANGXX\""
 
 [feature.scripts.tasks.gen-symbols]
-description = "Generate Windows API declarations and import-symbol aliases"
+description = "Generate external API declarations and import-symbol aliases"
 cmd = "\"$PLTXT2HTM_PYTHON\" scripts/gen_symbols.py --clang \"$PLTXT2HTM_CLANGXX\" --llvm-nm \"$PLTXT2HTM_LLVM_NM\""
 
 [feature.scripts.tasks.gen-symbols-check]
-description = "Verify generated Windows symbol files and Clang import names"
+description = "Verify generated external symbol files and Clang import names"
 cmd = "\"$PLTXT2HTM_PYTHON\" scripts/gen_symbols.py --clang \"$PLTXT2HTM_CLANGXX\" --llvm-nm \"$PLTXT2HTM_LLVM_NM\" --check"
 
 [feature.scripts.tasks.git-clang-format-diff]

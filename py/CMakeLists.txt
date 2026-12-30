@@ -62,8 +62,14 @@ else()
     message(STATUS "Python: INC=${PYTHON_INCLUDE_DIR} SUFFIX=${PYTHON_EXT_SUFFIX} PREFIX=${PYTHON_PREFIX} LIB=${PYTHON_LIB}")
 endif()
 
-add_library(pltxt2htm MODULE pltxt2htm.cc)
+add_library(pltxt2htm MODULE module.cc pltxt2htm.cc)
 pltxt2htm_apply_contract_mode(pltxt2htm PRIVATE)
+
+enable_testing()
+if(PYTHON_EXECUTABLE AND NOT CMAKE_CROSSCOMPILING)
+    add_test(NAME python_binding
+        COMMAND "${PYTHON_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/test_binding.py" "$<TARGET_FILE_DIR:pltxt2htm>")
+endif()
 
 set_target_properties(pltxt2htm PROPERTIES
     PREFIX ""

@@ -11,8 +11,10 @@
 
 #if defined(_MSC_VER)
     #define PLTXT2HTM_DETAIL_DLLIMPORT __declspec(dllimport)
-#else
+#elif defined(_WIN32)
     #define PLTXT2HTM_DETAIL_DLLIMPORT __attribute__((dllimport))
+#else
+    #define PLTXT2HTM_DETAIL_DLLIMPORT __attribute__((visibility("default")))
 #endif
 
 #if defined(_MSC_VER)
@@ -35,7 +37,13 @@
     #define PLTXT2HTM_DETAIL_STDCALL_ASM_NAME(name, count)
     #define PLTXT2HTM_DETAIL_CDECL_ASM_NAME(name)
 #elif defined(__clang__) || defined(__GNUC__)
-    #if defined(_M_HYBRID)
+    #if !defined(_WIN32)
+        #if defined(__APPLE__)
+            #define PLTXT2HTM_DETAIL_CDECL_ASM_NAME(name) __asm__("_" #name)
+        #else
+            #define PLTXT2HTM_DETAIL_CDECL_ASM_NAME(name) __asm__(#name)
+        #endif
+    #elif defined(_M_HYBRID)
         #define PLTXT2HTM_DETAIL_STDCALL_ASM_NAME(name, count) __asm__("#" #name "@" #count)
         #define PLTXT2HTM_DETAIL_CDECL_ASM_NAME(name) __asm__("#" #name)
     #elif defined(__i386__) || defined(_M_IX86)
