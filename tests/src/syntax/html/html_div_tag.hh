@@ -115,6 +115,33 @@ TEST_SUITE("html_div_tag") {
         CHECK(html == answer);
     }
 
+    TEST_CASE("invalid margin units reject the entire style in both parsers") {
+        using ::pltxt2htm::container::U8String;
+        using ::pltxt2htm::container::U8StringView;
+        U8StringView const invalid_values[]{u8"12rem", u8"12ex",    u8"12pt",    u8"12p",
+                                            u8"12e",   u8"12pxfoo", u8"12emfoo", u8"12%%"};
+        U8StringView const prefixes[]{u8"margin-left:", u8"margin-right:", u8"margin-left:2em;margin-right:"};
+        U8StringView const suffixes[]{u8"", u8";", u8";margin-left:2em", u8";margin-right:2em"};
+        for (auto const value : invalid_values) {
+            for (auto const prefix : prefixes) {
+                for (auto const suffix : suffixes) {
+                    auto input = U8String{u8"<div style=\""};
+                    input.append(prefix);
+                    input.append(value);
+                    input.append(suffix);
+                    input.append(u8"\">x</div>");
+                    auto expected = U8String{u8"&lt;div&nbsp;style=&quot;"};
+                    expected.append(prefix);
+                    expected.append(value);
+                    expected.append(suffix);
+                    expected.append(u8"&quot;&gt;x&lt;/div&gt;");
+                    CHECK(::pltxt2htm_test::pltxt2fixedadv_htmld(input) == expected);
+                    CHECK(::pltxt2htm_test::pltxt4htmlunittest(input) == expected);
+                }
+            }
+        }
+    }
+
     // an unknown style declaration (e.g. color) makes the whole tag literal text
     TEST_CASE("unknown-style-declaration") {
         auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(u8"<div style=\"color:red\">x</div>");

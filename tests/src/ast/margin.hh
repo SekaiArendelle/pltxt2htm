@@ -18,6 +18,33 @@ TEST_SUITE("margin") {
         CHECK_FALSE(MarginValue::try_parse(u8"18446744073709551616px").has_value());
     }
 
+    TEST_CASE("unit parsing leaves unconsumed suffixes for the enclosing grammar") {
+        using ::pltxt2htm::MarginValue;
+        using ::pltxt2htm::Unit;
+        ::pltxt2htm::container::U8StringView const inputs[]{u8"12rem", u8"12ex", u8"12e", u8"12>", u8"12;"};
+        for (auto const input : inputs) {
+            CAPTURE(input);
+            auto const parsed = MarginValue::try_parse(input);
+            REQUIRE(parsed.has_value());
+            CHECK(parsed.value().end == 2);
+            CHECK(parsed.value().value == MarginValue{12, Unit::px});
+        }
+        auto const px = MarginValue::try_parse(u8"12pxfoo");
+        REQUIRE(px.has_value());
+        CHECK(px.value().end == 4);
+        CHECK(px.value().value == MarginValue{12, Unit::px});
+        auto const em = MarginValue::try_parse(u8"12emfoo");
+        REQUIRE(em.has_value());
+        CHECK(em.value().end == 4);
+        CHECK(em.value().value == MarginValue{12, Unit::em});
+        auto const percent = MarginValue::try_parse(u8"12%%");
+        REQUIRE(percent.has_value());
+        CHECK(percent.value().end == 3);
+        CHECK(percent.value().value == MarginValue{12, Unit::percent});
+        CHECK_FALSE(MarginValue::try_parse(u8"12p").has_value());
+        CHECK_FALSE(MarginValue::try_parse(u8"12pt").has_value());
+    }
+
     TEST_CASE("append explicit units without replacing existing text") {
         using ::pltxt2htm::MarginValue;
         using ::pltxt2htm::Unit;

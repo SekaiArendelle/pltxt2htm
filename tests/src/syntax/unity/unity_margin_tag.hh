@@ -63,6 +63,47 @@ TEST_SUITE("unity_margin_tag") {
         CHECK(html == answer);
     }
 
+    TEST_CASE("invalid units reject single-value and attribute margin tags entirely") {
+        using ::pltxt2htm::container::U8String;
+        using ::pltxt2htm::container::U8StringView;
+        U8StringView const invalid_values[]{u8"12rem", u8"12ex",    u8"12pt",    u8"12p",
+                                            u8"12e",   u8"12pxfoo", u8"12emfoo", u8"12%%"};
+        U8StringView const prefixes[]{u8"<margin=", u8"<margin-left=", u8"<margin-right=", u8"<margin left=",
+                                      u8"<margin right="};
+        for (auto const value : invalid_values) {
+            for (auto const prefix : prefixes) {
+                auto input = U8String{prefix};
+                input.append(value);
+                input.append(u8">x</margin>");
+                auto expected = U8String{u8"&lt;"};
+                // Attribute spaces are escaped as non-breaking spaces by the text backend.
+                for (auto const ch : prefix.subview(1)) {
+                    if (ch == u8' ') {
+                        expected.append(u8"&nbsp;");
+                    }
+                    else {
+                        expected.push_back(ch);
+                    }
+                }
+                expected.append(value);
+                expected.append(u8"&gt;x&lt;/margin&gt;");
+                CHECK(::pltxt2htm_test::pltxt2fixedadv_htmld(input) == expected);
+            }
+            for (auto const invalid_left : {true, false}) {
+                auto input = U8String{invalid_left ? U8StringView{u8"<margin left="}
+                                                   : U8StringView{u8"<margin left=2em right="}};
+                input.append(value);
+                input.append(invalid_left ? U8StringView{u8" right=2em>x</margin>"} : U8StringView{u8">x</margin>"});
+                auto expected = U8String{invalid_left ? U8StringView{u8"&lt;margin&nbsp;left="}
+                                                      : U8StringView{u8"&lt;margin&nbsp;left=2em&nbsp;right="}};
+                expected.append(value);
+                expected.append(invalid_left ? U8StringView{u8"&nbsp;right=2em&gt;x&lt;/margin&gt;"}
+                                             : U8StringView{u8"&gt;x&lt;/margin&gt;"});
+                CHECK(::pltxt2htm_test::pltxt2fixedadv_htmld(input) == expected);
+            }
+        }
+    }
+
     // an empty margin block is kept, not erased by the optimizer
     TEST_CASE("empty-block-kept") {
         auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(u8"<margin-left=2em></margin>");
