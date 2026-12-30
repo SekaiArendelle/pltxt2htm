@@ -21,6 +21,7 @@
 #include "../../ast/font_size.hh"
 #include "../../ast/value_unit.hh"
 #include "../../ast/margin.hh"
+#include "../../ast/voffset_value.hh"
 #include "../../ast/vertical_align_value.hh"
 #include "../macros/push_contracts.hh"
 
@@ -128,7 +129,7 @@ public:
 class ParserFrameContextWithUnityVoffsetTagInfo {
 public:
     ::pltxt2htm::container::U8StringView pltext;
-    ::pltxt2htm::ValueWithUnit<::std::ptrdiff_t> value;
+    ::pltxt2htm::VoffsetValue value;
 };
 
 /**

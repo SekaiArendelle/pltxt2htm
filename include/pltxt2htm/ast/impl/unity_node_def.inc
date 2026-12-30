@@ -35,12 +35,9 @@ constexpr auto ::pltxt2htm::UnitySize::operator=(this UnitySize & self, ::pltxt2
 constexpr auto ::pltxt2htm::UnitySize::operator==(this UnitySize const&, ::pltxt2htm::UnitySize const&) noexcept
     -> bool = default;
 
-constexpr ::pltxt2htm::UnityVoffset::UnityVoffset(::pltxt2htm::Ast&& subast_,
-                                                  ::pltxt2htm::ValueWithUnit<::std::ptrdiff_t> value_) noexcept
+constexpr ::pltxt2htm::UnityVoffset::UnityVoffset(::pltxt2htm::Ast&& subast_, ::pltxt2htm::VoffsetValue value_) noexcept
     : subast(::std::move(subast_)),
       value(value_) {
-    pltxt2htm_assert(value.unit == ::pltxt2htm::Unit::px || value.unit == ::pltxt2htm::Unit::em,
-                     u8"voffset only supports px and em");
 }
 
 constexpr ::pltxt2htm::UnityVoffset::UnityVoffset(::pltxt2htm::UnityVoffset&&) noexcept = default;
