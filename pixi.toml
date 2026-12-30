@@ -520,7 +520,7 @@ description = "Generate external API declarations and import-symbol aliases"
 cmd = "\"$PLTXT2HTM_PYTHON\" scripts/gen_symbols.py --clang \"$PLTXT2HTM_CLANGXX\" --llvm-nm \"$PLTXT2HTM_LLVM_NM\""
 
 [feature.scripts.tasks.gen-symbols-check]
-description = "Check that generated external symbol files are up to date"
+description = "Verify generated external symbol files and Clang import names"
 cmd = "\"$PLTXT2HTM_PYTHON\" scripts/gen_symbols.py --clang \"$PLTXT2HTM_CLANGXX\" --llvm-nm \"$PLTXT2HTM_LLVM_NM\" --check"
 
 [feature.scripts.tasks.git-clang-format-diff]

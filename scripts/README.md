@@ -48,6 +48,10 @@ pixi run -e scripts gen-symbols
 pixi run -e scripts gen-symbols-check
 ```
 
+The check also compiles each library header with Clang for i686, x64, ARM32, ARM64 and ARM64EC.
+It compares the imported names against native `extern "C"` declarations, including ARM64EC auxiliary imports.
+This checks Clang's assembly labels independently of the generated MSVC linker aliases.
+
 For a quick check of one library, pass `--library kernel32` (or `ntdll` / `dbghelp` / `user32` / `d2d1` / `dwrite` / `libpy`); the default checks every library:
 
 ```sh

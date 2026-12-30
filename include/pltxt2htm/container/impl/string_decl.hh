@@ -409,8 +409,9 @@ public:
      * @brief Returns a mutable pointer to the contiguous character storage.
      * @return Pointer to the first logical character, or to the trailing null when empty.
      *
-     * The returned allocation always has a null character at data()[size()]. It may
-     * be invalidated by any operation that grows or replaces the allocation.
+     * Only [data(), data() + size()) is writable. Do not write to the trailing
+     * null, even to store value_type{}: empty strings may use shared read-only storage.
+     * Operations that grow or replace the allocation may invalidate the pointer.
      */
     [[nodiscard]]
     constexpr auto data(this BasicString& self) noexcept -> pointer {
@@ -616,21 +617,19 @@ public:
     }
 
     /**
-     * @brief Indexed element access, bounds-checked according to the
-     * build-wide contract setting.
-     * @param position Zero-based element position.
-     * @return Mutable reference to the requested element.
-     * @pre position is a valid element position.
+     * @brief Indexed character access, including the trailing null.
+     * @pre position <= size().
+     * @return Reference to the character at @p position.
+     * @note At position == size(), the reference is read-only by contract.
+     *       Even writing value_type{} is forbidden, as for data()[size()].
      */
     [[nodiscard]]
     constexpr auto operator[](this BasicString& self, size_type position) noexcept -> reference;
 
     /**
-     * @brief Indexed element access, read-only, bounds-checked according to the
-     * build-wide contract setting.
-     * @param position Zero-based element position.
-     * @return Read-only reference to the requested element.
-     * @pre position is a valid element position.
+     * @brief Read-only indexed character access, including the trailing null.
+     * @pre position <= size().
+     * @return Reference to the character at @p position, or the trailing null at size().
      */
     [[nodiscard]]
     constexpr auto operator[](this BasicString const& self, size_type position) noexcept -> const_reference;

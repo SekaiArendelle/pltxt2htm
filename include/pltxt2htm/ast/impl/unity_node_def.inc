@@ -73,10 +73,10 @@ constexpr auto ::pltxt2htm::UnityMark::operator==(this UnityMark const&, ::pltxt
     -> bool = default;
 
 constexpr ::pltxt2htm::UnityMargin::UnityMargin(
-    ::pltxt2htm::Ast&& subast_, ::pltxt2htm::container::Optional<::pltxt2htm::ValueWithUnit<::std::size_t>> left_,
-    ::pltxt2htm::container::Optional<::pltxt2htm::ValueWithUnit<::std::size_t>> right_) noexcept
+    ::pltxt2htm::Ast&& subast_, ::pltxt2htm::container::Optional<::pltxt2htm::MarginValue> left,
+    ::pltxt2htm::container::Optional<::pltxt2htm::MarginValue> right) noexcept
     : subast(::std::move(subast_)),
-      margins{left_, right_} {
+      margins(left, right) {
 }
 
 constexpr ::pltxt2htm::UnityMargin::UnityMargin(::pltxt2htm::UnityMargin&&) noexcept = default;
