@@ -27,4 +27,4 @@ WORKDIR /pltxt2htm
 
 # The probes use the repository's freestanding <cstddef>/<cstdint> shims, so the
 # image does not need a C++ standard library for the MSVC target headers.
-CMD ["python3", "scripts/gen_windows_symbols.py", "--check"]
+CMD ["python3", "scripts/gen_symbols.py", "--check"]

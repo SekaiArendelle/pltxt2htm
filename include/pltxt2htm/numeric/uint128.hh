@@ -17,6 +17,7 @@
 
 #include "../details/concepts.hh"
 #include "details/integer_operator_support.hh"
+#include "details/unsigned_integer_limits.hh"
 #include "../details/macros/push_contracts.hh"
 #include "../details/macros/push_features.hh"
 
@@ -663,3 +664,7 @@ public:
 
 #include "../details/macros/pop_features.hh"
 #include "../details/macros/pop_contracts.hh"
+
+template<>
+struct std::numeric_limits<::pltxt2htm::numeric::UInt128>
+    : ::pltxt2htm::numeric::details::UnsignedIntegerLimits<::pltxt2htm::numeric::UInt128, 128, 38> {};

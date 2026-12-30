@@ -3,8 +3,8 @@
  * @brief Value+unit pair type definitions for pltxt2htm
  * @details Defines a generic numeric value paired with its unit, so the value
  *          and its unit never travel independently. Used for integer quantities such as
- *          &lt;span style="vertical-align:..."&gt; lengths and margins. Font sizes use the
- *          dedicated ::pltxt2htm::FontSize type, which stores a double.
+ *          &lt;span style="vertical-align:..."&gt; lengths. Margins and font sizes use
+ *          ::pltxt2htm::MarginValue and ::pltxt2htm::FontSize respectively.
  */
 
 #pragma once
@@ -22,7 +22,7 @@ namespace pltxt2htm {
  */
 enum class Unit : unsigned {
     px = 0, ///< Absolute size (CSS px; TMP_Text unitless or explicit px value)
-    percent, ///< Percentage of the default font size (TMP_Text / CSS %)
+    percent, ///< Percentage (reference depends on the property)
     em, ///< Relative to the current font size (CSS em; TMP_Text font unit)
 };
 

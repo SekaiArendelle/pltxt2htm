@@ -131,14 +131,14 @@ constexpr auto BasicString<CharType, Allocator>::operator=(this BasicString& sel
 template<::pltxt2htm::details::is_char_type CharType, typename Allocator>
 constexpr auto BasicString<CharType, Allocator>::operator[](this BasicString& self, size_type position) noexcept
     -> reference {
-    pltxt2htm_assert(position < self.size(), u8"Index of BasicString out of bound");
+    pltxt2htm_assert(position <= self.size(), u8"Index of BasicString out of bound");
     return self.begin_pointer[position];
 }
 
 template<::pltxt2htm::details::is_char_type CharType, typename Allocator>
 constexpr auto BasicString<CharType, Allocator>::operator[](this BasicString const& self, size_type position) noexcept
     -> const_reference {
-    pltxt2htm_assert(position < self.size(), u8"Index of BasicString out of bound");
+    pltxt2htm_assert(position <= self.size(), u8"Index of BasicString out of bound");
     return self.begin_pointer[position];
 }
 

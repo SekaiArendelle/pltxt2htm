@@ -249,6 +249,13 @@ TEST_SUITE("unity_voffset_tag") {
         CHECK(html == answer);
     }
 
+    TEST_CASE("zero-unit-values-stay-literal") {
+        auto const px = ::pltxt2htm_test::pltxt2fixedadv_htmld(u8"<voffset=0px>x</voffset>");
+        CHECK(px == u8"&lt;voffset=0px&gt;x&lt;/voffset&gt;");
+        auto const em = ::pltxt2htm_test::pltxt2fixedadv_htmld(u8"<voffset=-0em>x</voffset>");
+        CHECK(em == u8"&lt;voffset=-0em&gt;x&lt;/voffset&gt;");
+    }
+
     TEST_CASE("percent-rejected") {
         auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(u8"<voffset=5%>test</voffset>");
         auto const& answer = u8"&lt;voffset=5%&gt;test&lt;/voffset&gt;";

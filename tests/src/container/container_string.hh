@@ -169,6 +169,22 @@ constexpr auto test_string_const_reverse_iterators() noexcept -> bool {
 
 static_assert(test_string_const_reverse_iterators());
 
+[[nodiscard]]
+constexpr auto test_string_terminator_access() noexcept -> bool {
+    U8String empty{};
+    U8String s{u8"a\0b"};
+    U8String const& cs{s};
+    if (empty[0] != u8'\0' || ::std::as_const(empty)[0] != u8'\0' || s[s.size()] != u8'\0' || cs[cs.size()] != u8'\0') {
+        return false;
+    }
+
+    U8String moved{::std::move(s)};
+    moved.clear();
+    return s[0] == u8'\0' && cs[0] == u8'\0' && moved[0] == u8'\0' && ::std::as_const(moved)[0] == u8'\0';
+}
+
+static_assert(test_string_terminator_access());
+
 static_assert(U8String{u8"Life is life!"}.subview(5) == u8"is life!");
 
 [[nodiscard]]
@@ -183,6 +199,52 @@ constexpr auto test_string_slices() noexcept -> bool {
 }
 
 static_assert(test_string_slices());
+
+[[nodiscard]]
+constexpr auto test_string_resize_and_overwrite() noexcept -> bool {
+    U8String string{};
+    bool called{};
+    string.resize_and_overwrite(0, [&called](char8_t* buffer, ::std::size_t count) noexcept {
+        called = true;
+        buffer[0] = u8'!';
+        return count;
+    });
+    if (!called || !string.is_empty() || string.c_str()[0] != u8'\0') {
+        return false;
+    }
+    string.resize_and_overwrite(50, [](char8_t* buffer, ::std::size_t count) noexcept {
+        if (count != 50) {
+            return 0;
+        }
+        buffer[0] = u8'a';
+        buffer[1] = u8'\0';
+        buffer[2] = u8'b';
+        return 3;
+    });
+    if (string != u8"a\0b" || string.c_str()[3] != u8'\0') {
+        return false;
+    }
+    auto const capacity = string.capacity();
+    auto const data = string.data();
+    string.resize_and_overwrite(2, [](char8_t* buffer, ::std::size_t count) noexcept {
+        buffer[1] = u8'c';
+        return count;
+    });
+    if (string != u8"ac" || string.c_str()[2] != u8'\0' || string.data() != data || string.capacity() != capacity) {
+        return false;
+    }
+    string.resize_and_overwrite(capacity + 1, [](char8_t* buffer, ::std::size_t) noexcept {
+        buffer[2] = u8'd';
+        return 3;
+    });
+    if (string != u8"acd" || string.c_str()[3] != u8'\0') {
+        return false;
+    }
+    string.resize_and_overwrite(0, [](char8_t*, ::std::size_t count) noexcept { return count; });
+    return string.is_empty() && string.c_str()[0] == u8'\0';
+}
+
+static_assert(test_string_resize_and_overwrite());
 
 [[nodiscard]]
 constexpr auto test_string_query_overloads() noexcept -> bool {
@@ -289,6 +351,40 @@ TEST_SUITE("container_string") {
                 }
             }
         }
+    }
+
+    TEST_CASE("resize and overwrite") {
+        CHECK(test_string_resize_and_overwrite());
+    }
+
+    TEST_CASE("overwrite invokes a move-only operation as an rvalue") {
+        struct Operation {
+            bool* called;
+
+            constexpr explicit Operation(bool& flag) noexcept
+                : called{::std::addressof(flag)} {
+            }
+
+            Operation(Operation const&) = delete;
+            constexpr Operation(Operation&&) noexcept = default;
+
+            constexpr auto operator()(char8_t* buffer, ::std::size_t count) && noexcept -> ::std::size_t {
+                *called = count == 1;
+                buffer[0] = u8'x';
+                return 1;
+            }
+        };
+
+        bool called{};
+        U8String string{};
+        string.resize_and_overwrite(1, Operation{called});
+        CHECK(called);
+        CHECK(string == u8"x");
+        CHECK(string.c_str()[1] == u8'\0');
+    }
+
+    TEST_CASE("indexed access to the trailing null") {
+        CHECK(test_string_terminator_access());
     }
 
     TEST_CASE("substr and subview") {

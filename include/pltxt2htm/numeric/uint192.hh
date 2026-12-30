@@ -24,6 +24,7 @@
 #include "../container/array.hh"
 #include "../details/concepts.hh"
 #include "uint128.hh"
+#include "details/unsigned_integer_limits.hh"
 #include "../details/macros/push_contracts.hh"
 
 namespace pltxt2htm::numeric {
@@ -780,3 +781,7 @@ constexpr auto divide(UInt192 const numerator, UInt192 const divisor) noexcept -
 } // namespace pltxt2htm::numeric
 
 #include "../details/macros/pop_contracts.hh"
+
+template<>
+struct std::numeric_limits<::pltxt2htm::numeric::UInt192>
+    : ::pltxt2htm::numeric::details::UnsignedIntegerLimits<::pltxt2htm::numeric::UInt192, 192, 57> {};

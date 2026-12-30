@@ -384,11 +384,47 @@ TEST_SUITE("html_span_tag") {
         CHECK(html == answer);
     }
 
-    TEST_CASE("zero-font-size-rejected") {
-        // font-size:0 rejected (zero is not a valid font-size)
+    TEST_CASE("zero-font-size-accepted") {
         auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(u8"<span style=\"font-size:0\">text</span>");
-        auto const& answer = u8"&lt;span&nbsp;style=&quot;font-size:0&quot;&gt;text&lt;/span&gt;";
+        auto const& answer = u8"<span style=\"font-size:0px;\">text</span>";
         CHECK(html == answer);
+    }
+
+    TEST_CASE("zero-px-font-size-backends") {
+        auto const& input = u8"<span style=\"font-size:0px\">text</span>";
+        auto const& html = u8"<span style=\"font-size:0px;\">text</span>";
+        CHECK(::pltxt2htm_test::pltxt2fixedadv_htmld(input) == html);
+        CHECK(::pltxt2htm_test::pltxt2plunity_introduction(input) == u8"<size=0>text</size>");
+        CHECK(::pltxt2htm_test::pltxt2roundtrip_htmld(input) == html);
+    }
+
+    TEST_CASE("zero-percent-font-size-backends") {
+        auto const& input = u8"<span style=\"font-size:0%\">text</span>";
+        auto const& html = u8"<span style=\"font-size:0%;\">text</span>";
+        CHECK(::pltxt2htm_test::pltxt2fixedadv_htmld(input) == html);
+        CHECK(::pltxt2htm_test::pltxt2plunity_introduction(input) == u8"<size=0%>text</size>");
+        CHECK(::pltxt2htm_test::pltxt2roundtrip_htmld(input) == html);
+    }
+
+    TEST_CASE("long-zero-em-font-size-backends") {
+        auto const& input = u8"<span style=\"font-size:0.00000000000000000000em\">text</span>";
+        auto const& html = u8"<span style=\"font-size:0em;\">text</span>";
+        CHECK(::pltxt2htm_test::pltxt2fixedadv_htmld(input) == html);
+        CHECK(::pltxt2htm_test::pltxt2plunity_introduction(input) == u8"<size=0em>text</size>");
+        CHECK(::pltxt2htm_test::pltxt2roundtrip_htmld(input) == html);
+    }
+
+    TEST_CASE("zero-font-size-keeps-content-and-nested-absolute-size") {
+        auto const& input =
+            u8"<span style=\"font-size:0px\">hidden"
+            u8"<span style=\"font-size:16px\">visible</span>tail</span>";
+        auto const& html =
+            u8"<span style=\"font-size:0px;\">hidden"
+            u8"<span style=\"font-size:16px;\">visible</span>tail</span>";
+        CHECK(::pltxt2htm_test::pltxt2fixedadv_htmld(input) == html);
+        CHECK(::pltxt2htm_test::pltxt2roundtrip_htmld(input) == html);
+        CHECK(::pltxt2htm_test::pltxt2plunity_introduction(input) ==
+              u8"<size=0>hidden<size=32>visible</size>tail</size>");
     }
 
     TEST_CASE("empty-style-rejected") {
@@ -505,36 +541,31 @@ TEST_SUITE("html_span_tag") {
         CHECK(html == answer);
     }
 
-    TEST_CASE("smallest-positive-decimal-accepted") {
+    TEST_CASE("small-positive-decimal-accepted") {
         auto html =
             ::pltxt2htm_test::pltxt2fixedadv_htmld(u8"<span style=\"font-size:0.000000000000000001px\">text</span>");
         auto const& answer = u8"<span style=\"font-size:0.000000000000000001px;\">text</span>";
         CHECK(html == answer);
     }
 
-    TEST_CASE("below-minimum-positive-decimal-rejected") {
+    TEST_CASE("tiny-positive-decimal-accepted") {
         auto html =
             ::pltxt2htm_test::pltxt2fixedadv_htmld(u8"<span style=\"font-size:0.0000000000000000001px\">text</span>");
-        auto const& answer = u8"&lt;span&nbsp;style=&quot;font-size:0.0000000000000000001px&quot;&gt;text&lt;/span&gt;";
+        auto const& answer = u8"<span style=\"font-size:0.0000000000000000001px;\">text</span>";
         CHECK(html == answer);
     }
 
-    TEST_CASE("smaller-positive-decimal-rejected") {
+    TEST_CASE("smaller-positive-decimal-accepted") {
         auto html =
             ::pltxt2htm_test::pltxt2fixedadv_htmld(u8"<span style=\"font-size:0.00000000000000000001px\">text</span>");
-        auto const& answer =
-            u8"&lt;span&nbsp;style=&quot;font-size:0.00000000000000000001px&quot;&gt;text&lt;/span&gt;";
+        auto const& answer = u8"<span style=\"font-size:0.00000000000000000001px;\">text</span>";
         CHECK(html == answer);
     }
 
-    TEST_CASE("below-minimum-decimal-rounding-up-rejected") {
-        // This value rounds to 1e-18 as a double, but the font-size floor is a digit-position
-        // rule: the first significant fraction digit sits at place 19, so it stays rejected.
+    TEST_CASE("tiny-decimal-rounding-up-accepted") {
         auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(
             u8"<span style=\"font-size:0.00000000000000000099999999999999999999px\">text</span>");
-        auto const& answer =
-            u8"&lt;span&nbsp;style=&quot;font-size:0.00000000000000000099999999999999999999px&quot;&gt;text&lt;/"
-            u8"span&gt;";
+        auto const& answer = u8"<span style=\"font-size:0.000000000000000001px;\">text</span>";
         CHECK(html == answer);
     }
 
@@ -855,10 +886,9 @@ TEST_SUITE("html_span_tag") {
         CHECK(html == answer);
     }
 
-    TEST_CASE("zero-em-size-rejected") {
-        // font-size:0em rejected (zero is not a valid font-size)
+    TEST_CASE("zero-em-size-accepted") {
         auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(u8"<span style=\"font-size:0em\">text</span>");
-        auto const& answer = u8"&lt;span&nbsp;style=&quot;font-size:0em&quot;&gt;text&lt;/span&gt;";
+        auto const& answer = u8"<span style=\"font-size:0em;\">text</span>";
         CHECK(html == answer);
     }
 

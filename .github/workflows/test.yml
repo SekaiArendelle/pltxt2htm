@@ -45,8 +45,8 @@ jobs:
           cmake --build tests/build -v
           ctest --test-dir tests/build -V -j $env:NUMBER_OF_PROCESSORS
 
-  scripts-windows-symbols:
-    name: Verify generated Windows symbols
+  scripts-gen-symbols:
+    name: Verify generated external symbols
     runs-on: ubuntu-latest
 
     steps:
@@ -54,10 +54,10 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Build symbol generator image
-        run: docker build -t pltxt2htm-windows-symbols scripts/docker/windows-symbols
+        run: docker build -t pltxt2htm-gen-symbols scripts/docker/gen-symbols
 
       - name: Verify generated files
-        run: docker run --rm -v "${PWD}:/pltxt2htm:ro" pltxt2htm-windows-symbols
+        run: docker run --rm -v "${PWD}:/pltxt2htm:ro" pltxt2htm-gen-symbols
 
   aarch64-apple-darwin24-test-asan:
     name: aarch64-apple-darwin24 (tests/, asan)

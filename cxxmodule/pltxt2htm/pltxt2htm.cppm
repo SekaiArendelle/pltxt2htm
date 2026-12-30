@@ -95,6 +95,14 @@ using ::pltxt2htm::TextAlign;
 using ::pltxt2htm::Unit;
 using ::pltxt2htm::ValueWithUnit;
 using ::pltxt2htm::FontSize;
+using ::pltxt2htm::FontSizeTryParseResult;
+
+using ::pltxt2htm::MarginValue;
+using ::pltxt2htm::MarginValueTryParseResult;
+
+using ::pltxt2htm::VoffsetUnit;
+using ::pltxt2htm::VoffsetValue;
+using ::pltxt2htm::VoffsetValueTryParseResult;
 
 using ::pltxt2htm::Color;
 using ::pltxt2htm::ColorTryParseResult;
