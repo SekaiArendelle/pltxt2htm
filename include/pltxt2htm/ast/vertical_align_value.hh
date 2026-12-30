@@ -224,7 +224,7 @@ constexpr auto VerticalAlignValue::try_parse(container::U8StringView input) noex
         end += 2;
     }
     return VerticalAlignValueTryParseResult{
-        .end = end, .value = VerticalAlignValue{ValueWithUnit<::std::ptrdiff_t>{number.value, unit}}};
+        .end = end, .value = VerticalAlignValue{ValueWithUnit<::std::ptrdiff_t>{.value = number.value, .unit = unit}}};
 }
 
 } // namespace pltxt2htm
