@@ -9,8 +9,7 @@
 #include "../container/optional.hh"
 #include "../container/string.hh"
 #include "../container/string_view.hh"
-#include "../format/impl/parse_integer.hh"
-#include "../format/impl/format_integer.hh"
+#include "../format/format.hh"
 #include "value_unit.hh"
 #include "../details/macros/push_contracts.hh"
 
