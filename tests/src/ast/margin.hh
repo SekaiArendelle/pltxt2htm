@@ -16,7 +16,6 @@ TEST_SUITE("margin") {
         CHECK_FALSE(MarginValue::try_parse(u8"-1").has_value());
         CHECK_FALSE(MarginValue::try_parse(u8"1p").has_value());
         CHECK_FALSE(MarginValue::try_parse(u8"18446744073709551616px").has_value());
-        CHECK_FALSE(MarginValue::try_init(1, static_cast<Unit>(4)).has_value());
     }
 
     TEST_CASE("both node kinds preserve asymmetric margins") {

@@ -10,7 +10,6 @@
 #include "../container/string_view.hh"
 #include "../format/impl/parse_integer.hh"
 #include "value_unit.hh"
-#include "../details/macros/push_contracts.hh"
 
 namespace pltxt2htm {
 
@@ -21,26 +20,10 @@ class MarginValue {
     ::std::size_t value;
     ::pltxt2htm::Unit unit;
 
-    [[nodiscard]]
-    static constexpr auto valid_unit(::pltxt2htm::Unit const candidate) noexcept -> bool {
-        return candidate == Unit::px || candidate == Unit::em || candidate == Unit::percent;
-    }
-
 public:
-    /// For known units. Use try_init for unchecked unit codes.
     constexpr explicit MarginValue(::std::size_t const value_, ::pltxt2htm::Unit const unit_ = Unit::px) noexcept
         : value(value_),
           unit(unit_) {
-        pltxt2htm_assert(valid_unit(unit), u8"invalid margin unit");
-    }
-
-    [[nodiscard]]
-    static constexpr auto try_init(::std::size_t const value, ::pltxt2htm::Unit const unit) noexcept
-        -> container::Optional<MarginValue> {
-        if (valid_unit(unit) == false) {
-            return container::nullopt;
-        }
-        return MarginValue{value, unit};
     }
 
     /// Parse a prefix; the enclosing tag grammar checks the following delimiter.
@@ -157,5 +140,3 @@ public:
 
 } // namespace details
 } // namespace pltxt2htm
-
-#include "../details/macros/pop_contracts.hh"
