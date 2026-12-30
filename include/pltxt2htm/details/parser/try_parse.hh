@@ -1002,52 +1002,6 @@ constexpr auto try_parse_size_tag(::pltxt2htm::container::U8StringView pltext) n
 }
 
 /**
- * @brief Result of parsing a signed CSS length value.
- */
-struct TryParseSignedLengthValueResult {
-    ::std::size_t end;
-    ::pltxt2htm::ValueWithUnit<::std::ptrdiff_t> value;
-};
-
-/**
- * @brief Parse a non-zero signed integer optionally followed by lowercase `px`, `em` or `%`.
- * @details Accepts an optional leading U+002D '-' sign, so negative lengths such as
- *          `-5px` (used by `vertical-align`) are representable. `pltext` must already
- *          be subviewed so that it starts at the value, and the returned `end` is
- *          relative to that subview.
- */
-[[nodiscard]]
-constexpr auto try_parse_signed_length_value(::pltxt2htm::container::U8StringView pltext) noexcept
-    -> ::pltxt2htm::container::Optional<TryParseSignedLengthValueResult> {
-    auto opt_decimal = ::pltxt2htm::format::try_parse_decimal<::std::ptrdiff_t>(pltext);
-    if (opt_decimal.has_value() == false) {
-        return ::pltxt2htm::container::nullopt;
-    }
-    auto const decimal = opt_decimal.value();
-    if (decimal.value == 0) {
-        return ::pltxt2htm::container::nullopt;
-    }
-    auto pos = decimal.consumed;
-    auto unit = ::pltxt2htm::Unit::px;
-    if (pos < pltext.size() && pltext[pos] == u8'p') {
-        ++pos;
-        if (pos >= pltext.size() || pltext[pos] != u8'x') {
-            return ::pltxt2htm::container::nullopt;
-        }
-        ++pos;
-    }
-    else if (pos < pltext.size() && pltext[pos] == u8'%') {
-        unit = ::pltxt2htm::Unit::percent;
-        ++pos;
-    }
-    else if (pos + 1 < pltext.size() && pltext[pos] == u8'e' && pltext[pos + 1] == u8'm') {
-        unit = ::pltxt2htm::Unit::em;
-        pos += 2;
-    }
-    return TryParseSignedLengthValueResult{.end = pos, .value = {.value = decimal.value, .unit = unit}};
-}
-
-/**
  * @brief Return type of try_parse_voffset_tag: tag length and the parsed offset value+unit.
  */
 struct TryParseVoffsetTagResult {
@@ -1491,80 +1445,6 @@ constexpr auto try_parse_html_div_tag(::pltxt2htm::container::U8StringView pltex
 }
 
 /**
- * @brief Result of parsing a CSS vertical-align value.
- */
-struct TryParseVerticalAlignValueResult {
-    ::std::size_t end;
-    ::pltxt2htm::VerticalAlignValue value;
-};
-
-/**
- * @brief Try to match a lowercase CSS vertical-align keyword at the start of `pltext`.
- * @details `pltext` must be a view starting at the candidate keyword (the caller subviews
- *          it). Rejects the keyword when the following character is an ASCII letter or
- *          digit, so that e.g. "superx" or "sub2" do not silently parse as keywords.
- * @param[in] pltext The input text view starting at the candidate keyword.
- * @param[in] keyword The keyword spelling to match.
- * @return The consumed length (`keyword.size()`) on success; nullopt on mismatch.
- */
-[[nodiscard]]
-constexpr auto try_parse_vertical_align_keyword(::pltxt2htm::container::U8StringView pltext,
-                                                ::pltxt2htm::container::U8StringView const keyword) noexcept
-    -> ::pltxt2htm::container::Optional<::std::size_t> {
-    if (!pltext.starts_with(keyword)) {
-        return ::pltxt2htm::container::nullopt;
-    }
-    if (pltext.size() > keyword.size()) {
-        auto const next = pltext[keyword.size()];
-        if (::pltxt2htm::details::is_ascii_alpha(next) || ::pltxt2htm::details::is_ascii_digit(next)) {
-            return ::pltxt2htm::container::nullopt;
-        }
-    }
-    return keyword.size();
-}
-
-/**
- * @brief Parse a CSS vertical-align value: a lowercase keyword or a non-zero px/em/% length.
- * @details `pltext` must start at the value (the caller subviews past whitespace); the returned
- *          `end` is relative to `pltext`, so the caller re-adds its absolute offset.
- * @param[in] pltext Input text starting at the value.
- * @return Parsed value with its relative end on success; nullopt on failure.
- */
-[[nodiscard]]
-constexpr auto try_parse_vertical_align_value(::pltxt2htm::container::U8StringView pltext) noexcept
-    -> ::pltxt2htm::container::Optional<TryParseVerticalAlignValueResult> {
-    struct VerticalAlignKeywordEntry {
-        ::pltxt2htm::VerticalAlignKeyword keyword;
-        ::pltxt2htm::container::U8StringView spelling;
-    };
-
-    static constexpr auto keywords = ::pltxt2htm::container::to_array<VerticalAlignKeywordEntry>({
-        {.keyword = ::pltxt2htm::VerticalAlignKeyword::baseline, .spelling = u8"baseline"},
-        {.keyword = ::pltxt2htm::VerticalAlignKeyword::text_bottom, .spelling = u8"text-bottom"},
-        {.keyword = ::pltxt2htm::VerticalAlignKeyword::text_top, .spelling = u8"text-top"},
-        {.keyword = ::pltxt2htm::VerticalAlignKeyword::super, .spelling = u8"super"},
-        {.keyword = ::pltxt2htm::VerticalAlignKeyword::sub, .spelling = u8"sub"},
-        {.keyword = ::pltxt2htm::VerticalAlignKeyword::middle, .spelling = u8"middle"},
-        {.keyword = ::pltxt2htm::VerticalAlignKeyword::bottom, .spelling = u8"bottom"},
-        {.keyword = ::pltxt2htm::VerticalAlignKeyword::top, .spelling = u8"top"},
-    });
-    for (auto const& entry : keywords) {
-        auto opt_len = ::pltxt2htm::details::try_parse_vertical_align_keyword(pltext, entry.spelling);
-        if (opt_len.has_value()) {
-            auto const len = opt_len.value();
-            return TryParseVerticalAlignValueResult{.end = len,
-                                                    .value = ::pltxt2htm::VerticalAlignValue{entry.keyword}};
-        }
-    }
-    auto opt_length = ::pltxt2htm::details::try_parse_signed_length_value(pltext);
-    if (opt_length.has_value() == false) {
-        return ::pltxt2htm::container::nullopt;
-    }
-    auto const length = opt_length.value();
-    return TryParseVerticalAlignValueResult{.end = length.end, .value = ::pltxt2htm::VerticalAlignValue{length.value}};
-}
-
-/**
  * @brief Skip trailing whitespace and require a CSS property delimiter.
  * @details `pltext` must start right after a property value (the caller subviews it); the
  *          returned offset is relative to `pltext`.
@@ -1699,7 +1579,7 @@ constexpr auto try_parse_span_style(::pltxt2htm::container::U8StringView pltext,
             if (vertical_align.has_value()) {
                 return ::pltxt2htm::container::nullopt;
             }
-            auto opt_value = ::pltxt2htm::details::try_parse_vertical_align_value(pltext.subview(p));
+            auto opt_value = ::pltxt2htm::VerticalAlignValue::try_parse(pltext.subview(p));
             if (opt_value.has_value() == false) {
                 return ::pltxt2htm::container::nullopt;
             }

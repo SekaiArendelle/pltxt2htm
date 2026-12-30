@@ -111,6 +111,7 @@ using ::pltxt2htm::ColorTryParseResult;
 using ::pltxt2htm::VerticalAlignKeyword;
 using ::pltxt2htm::VerticalAlignKind;
 using ::pltxt2htm::VerticalAlignValue;
+using ::pltxt2htm::VerticalAlignValueTryParseResult;
 
 // ast types
 using ::pltxt2htm::PlTxtNode;

@@ -156,33 +156,7 @@ entry:
                 if (has_vertical_align) {
                     auto const& vertical_align = span_vertical_align.value();
                     result.append(u8"vertical-align:");
-                    if (vertical_align.get_kind() == ::pltxt2htm::VerticalAlignKind::keyword) {
-                        result.append(
-                            ::pltxt2htm::details::vertical_align_keyword_string(vertical_align.get_keyword()));
-                    }
-                    else {
-                        ::pltxt2htm::format::append_decimal(result, vertical_align.get_length().value);
-                        switch (vertical_align.get_length().unit) /* -Werror=switch */ {
-                        case ::pltxt2htm::Unit::percent: {
-                            result.push_back(u8'%');
-                            break;
-                        }
-                        case ::pltxt2htm::Unit::em: {
-                            result.append(u8"em");
-                            break;
-                        }
-                        case ::pltxt2htm::Unit::px: {
-                            result.append(u8"px");
-                            break;
-                        }
-#ifdef PLTXT2HTM_ENABLE_RUNTIME_EXHAUSTIVE_SWITCH_CHECK
-                        default:
-                            [[unlikely]] {
-                                pltxt2htm_unreachable(u8"Unexpected unit for vertical-align");
-                            }
-#endif
-                        }
-                    }
+                    vertical_align.append_css_to(result);
                     result.push_back(u8';');
                 }
                 result.append(u8"\">");

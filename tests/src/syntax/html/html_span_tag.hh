@@ -601,6 +601,56 @@ TEST_SUITE("html_span_tag") {
         CHECK(html == answer);
     }
 
+    TEST_CASE("vertical-align-css-values-match-text-and-title-backends") {
+        struct ValueCase {
+            ::pltxt2htm::container::U8StringView input;
+            ::pltxt2htm::container::U8StringView output;
+        };
+
+        constexpr ValueCase cases[]{
+            {u8"baseline", u8"baseline"},
+            {u8"sub", u8"sub"},
+            {u8"super", u8"super"},
+            {u8"text-top", u8"text-top"},
+            {u8"text-bottom", u8"text-bottom"},
+            {u8"middle", u8"middle"},
+            {u8"top", u8"top"},
+            {u8"bottom", u8"bottom"},
+            {u8"-005", u8"-5px"},
+            {u8"-5px", u8"-5px"},
+            {u8"-20%", u8"-20%"},
+            {u8"-10em", u8"-10em"},
+        };
+        for (auto const& entry : cases) {
+            CAPTURE(entry.input);
+            auto input = ::pltxt2htm::container::U8String{u8"<span style=\"vertical-align:"};
+            input.append(entry.input);
+            input.append(u8"\">text</span>");
+            auto expected = ::pltxt2htm::container::U8String{u8"<span style=\"vertical-align:"};
+            expected.append(entry.output);
+            expected.append(u8";\">text</span>");
+            CHECK(::pltxt2htm_test::pltxt2fixedadv_htmld(input) == expected);
+            CHECK(::pltxt2htm_test::pltxt2common_htmld(input) == expected);
+            CHECK(::pltxt2htm_test::pltxt4htmlunittest(input) == expected);
+        }
+    }
+
+    TEST_CASE("vertical-align-trailing-punctuation-and-zero-units-stay-literal") {
+        ::pltxt2htm::container::U8StringView constexpr values[]{u8"super-extra", u8"sub_", u8"12rem", u8"12pxfoo",
+                                                                u8"12.5px",      u8"0px",  u8"-0em",  u8"00%"};
+        for (auto const value : values) {
+            CAPTURE(value);
+            auto input = ::pltxt2htm::container::U8String{u8"<span style=\"vertical-align:"};
+            input.append(value);
+            input.append(u8"\">text</span>");
+            auto expected = ::pltxt2htm::container::U8String{u8"&lt;span&nbsp;style=&quot;vertical-align:"};
+            expected.append(value);
+            expected.append(u8"&quot;&gt;text&lt;/span&gt;");
+            CHECK(::pltxt2htm_test::pltxt2fixedadv_htmld(input) == expected);
+            CHECK(::pltxt2htm_test::pltxt2common_htmld(input) == expected);
+        }
+    }
+
     TEST_CASE("super-dropped-in-richtext") {
         auto const& pltext = u8"<span style=\"vertical-align:super\">text</span>";
         auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(pltext);
