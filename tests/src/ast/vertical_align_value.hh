@@ -2,14 +2,28 @@
 
 #include <pltxt2htm/ast/vertical_align_value.hh>
 #include <limits>
+#include <type_traits>
+#include <pltxt2htm/ast/value_unit.hh>
+#include <pltxt2htm/ast/voffset_value.hh>
 #include <doctest_config.hh>
 
 TEST_SUITE("vertical_align_value") {
-    using ::pltxt2htm::Unit;
+    using ::pltxt2htm::VerticalAlignUnit;
     using ::pltxt2htm::VerticalAlignKeyword;
     using ::pltxt2htm::VerticalAlignKind;
     using ::pltxt2htm::VerticalAlignValue;
-    using Length = ::pltxt2htm::ValueWithUnit<::std::ptrdiff_t>;
+    TEST_CASE("length construction and accessors use the property domain") {
+        static_assert(::std::is_constructible_v<VerticalAlignValue, ::pltxt2htm::ValueWithUnit<::std::ptrdiff_t>> ==
+                      false);
+        static_assert(::std::is_constructible_v<VerticalAlignValue, ::std::ptrdiff_t, ::pltxt2htm::Unit> == false);
+        static_assert(::std::is_constructible_v<VerticalAlignValue, ::std::ptrdiff_t, ::pltxt2htm::VoffsetUnit> ==
+                      false);
+        static_assert(::std::is_same_v<decltype(VerticalAlignValue{5}.get_length_unit()), VerticalAlignUnit>);
+        static_assert(VerticalAlignValue{-5}.get_length_value() == -5);
+        static_assert(VerticalAlignValue{-5}.get_length_unit() == VerticalAlignUnit::px);
+        static_assert(VerticalAlignValue{-5, VerticalAlignUnit::em}.get_length_unit() == VerticalAlignUnit::em);
+        CHECK(VerticalAlignValue{5} != VerticalAlignValue{-5});
+    }
 
     TEST_CASE("all keywords parse and append their CSS spelling") {
         struct KeywordCase {
@@ -52,14 +66,17 @@ TEST_SUITE("vertical_align_value") {
         struct LengthCase {
             ::pltxt2htm::container::U8StringView input;
             ::std::size_t end;
-            Length length;
+            VerticalAlignValue value;
             ::pltxt2htm::container::U8StringView output;
         };
 
         constexpr LengthCase cases[]{
-            {u8"5;", 1, {5, Unit::px}, u8"5px"},         {u8"-005px\"", 6, {-5, Unit::px}, u8"-5px"},
-            {u8"20% ", 3, {20, Unit::percent}, u8"20%"}, {u8"-20%;", 4, {-20, Unit::percent}, u8"-20%"},
-            {u8"10em;", 4, {10, Unit::em}, u8"10em"},    {u8"-10em;", 5, {-10, Unit::em}, u8"-10em"},
+            {u8"5;", 1, VerticalAlignValue{5, VerticalAlignUnit::px}, u8"5px"},
+            {u8"-005px\"", 6, VerticalAlignValue{-5, VerticalAlignUnit::px}, u8"-5px"},
+            {u8"20% ", 3, VerticalAlignValue{20, VerticalAlignUnit::percent}, u8"20%"},
+            {u8"-20%;", 4, VerticalAlignValue{-20, VerticalAlignUnit::percent}, u8"-20%"},
+            {u8"10em;", 4, VerticalAlignValue{10, VerticalAlignUnit::em}, u8"10em"},
+            {u8"-10em;", 5, VerticalAlignValue{-10, VerticalAlignUnit::em}, u8"-10em"},
         };
         for (auto const& entry : cases) {
             CAPTURE(entry.input);
@@ -67,14 +84,15 @@ TEST_SUITE("vertical_align_value") {
             REQUIRE(parsed.has_value());
             CHECK(parsed.value().end == entry.end);
             CHECK(parsed.value().value.get_kind() == VerticalAlignKind::length);
-            CHECK(parsed.value().value.get_length() == entry.length);
-            CHECK(parsed.value().value == VerticalAlignValue{entry.length});
+            CHECK(parsed.value().value.get_length_value() == entry.value.get_length_value());
+            CHECK(parsed.value().value.get_length_unit() == entry.value.get_length_unit());
+            CHECK(parsed.value().value == entry.value);
             auto result = ::pltxt2htm::container::U8String{};
             parsed.value().value.append_css_to(result);
             CHECK(result == entry.output);
         }
         static_assert(VerticalAlignValue::try_parse(u8"-5em;").value().value ==
-                      VerticalAlignValue{Length{-5, Unit::em}});
+                      VerticalAlignValue{-5, VerticalAlignUnit::em});
         static_assert(VerticalAlignValue::try_parse(u8"-5em;").value().end == 4);
     }
 
@@ -117,7 +135,7 @@ TEST_SUITE("vertical_align_value") {
             auto const parsed = VerticalAlignValue::try_parse(input);
             REQUIRE(parsed.has_value());
             CHECK(parsed.value().end == 2);
-            CHECK(parsed.value().value == VerticalAlignValue{Length{12, Unit::px}});
+            CHECK(parsed.value().value == VerticalAlignValue{12, VerticalAlignUnit::px});
         }
         CHECK(VerticalAlignValue::try_parse(u8"12pxfoo").value().end == 4);
         CHECK(VerticalAlignValue::try_parse(u8"12emfoo").value().end == 4);
@@ -127,27 +145,28 @@ TEST_SUITE("vertical_align_value") {
     }
 
     TEST_CASE("manual zero lengths retain their units") {
-        constexpr Unit units[]{Unit::px, Unit::percent, Unit::em};
+        constexpr VerticalAlignUnit units[]{VerticalAlignUnit::px, VerticalAlignUnit::percent, VerticalAlignUnit::em};
         ::pltxt2htm::container::U8StringView constexpr outputs[]{u8"0px", u8"0%", u8"0em"};
         for (::std::size_t index{}; index < 3; ++index) {
-            auto const value = VerticalAlignValue{Length{0, units[index]}};
-            CHECK(value.get_length() == Length{0, units[index]});
+            auto const value = VerticalAlignValue{0, units[index]};
+            CHECK(value.get_length_value() == 0);
+            CHECK(value.get_length_unit() == units[index]);
             auto result = ::pltxt2htm::container::U8String{};
             value.append_css_to(result);
             CHECK(result == outputs[index]);
             CHECK_FALSE(VerticalAlignValue::try_parse(result).has_value());
         }
-        CHECK(VerticalAlignValue{Length{0, Unit::px}} != VerticalAlignValue{VerticalAlignKeyword::baseline});
-        CHECK(VerticalAlignValue{Length{0, Unit::px}} != VerticalAlignValue{Length{0, Unit::em}});
+        CHECK(VerticalAlignValue{0, VerticalAlignUnit::px} != VerticalAlignValue{VerticalAlignKeyword::baseline});
+        CHECK(VerticalAlignValue{0, VerticalAlignUnit::px} != VerticalAlignValue{0, VerticalAlignUnit::em});
     }
 
     TEST_CASE("signed integer boundaries roundtrip in every unit") {
         ::std::ptrdiff_t constexpr values[]{::std::numeric_limits<::std::ptrdiff_t>::min(),
                                             ::std::numeric_limits<::std::ptrdiff_t>::max()};
-        Unit constexpr units[]{Unit::px, Unit::percent, Unit::em};
+        VerticalAlignUnit constexpr units[]{VerticalAlignUnit::px, VerticalAlignUnit::percent, VerticalAlignUnit::em};
         for (auto const value : values) {
             for (auto const unit : units) {
-                auto const expected = VerticalAlignValue{Length{value, unit}};
+                auto const expected = VerticalAlignValue{value, unit};
                 auto text = ::pltxt2htm::container::U8String{};
                 expected.append_css_to(text);
                 auto const parsed = VerticalAlignValue::try_parse(text);
