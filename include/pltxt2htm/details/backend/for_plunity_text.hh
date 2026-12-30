@@ -238,25 +238,7 @@ entry:
                 call_stack.push_frame(BackendFrame(active_node.get_subast(), ::pltxt2htm::NodeKind::unity_voffset));
                 auto const voffset = active_node.get_value();
                 result.append(u8"<voffset=");
-                ::pltxt2htm::format::append_decimal(result, voffset.value);
-                switch (voffset.unit) /* -Werror=switch */ {
-                case ::pltxt2htm::Unit::em: {
-                    result.append(u8"em");
-                    break;
-                }
-                case ::pltxt2htm::Unit::px: {
-                    result.append(u8"px");
-                    break;
-                }
-                case ::pltxt2htm::Unit::percent:
-#ifdef PLTXT2HTM_ENABLE_RUNTIME_EXHAUSTIVE_SWITCH_CHECK
-                    [[fallthrough]];
-                default:
-#endif
-                    [[unlikely]] {
-                        pltxt2htm_unreachable(u8"Unexpected unit for voffset");
-                    }
-                }
+                voffset.append_to(result);
                 result.push_back(u8'>');
                 PLTXT2HTM_CONTINUE_LABEL(entry);
             }

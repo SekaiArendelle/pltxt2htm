@@ -16,6 +16,7 @@
 #include "../font_size.hh"
 #include "../value_unit.hh"
 #include "../margin.hh"
+#include "../voffset_value.hh"
 #include "../node_kind.hh"
 
 namespace pltxt2htm {
@@ -156,11 +157,10 @@ public:
  */
 class UnityVoffset {
     ::pltxt2htm::Ast subast;
-    ::pltxt2htm::ValueWithUnit<::std::ptrdiff_t> value;
+    ::pltxt2htm::VoffsetValue value;
 
 public:
-    /// @pre `value_.unit` must be `Unit::px` or `Unit::em`.
-    constexpr UnityVoffset(::pltxt2htm::Ast&& subast_, ::pltxt2htm::ValueWithUnit<::std::ptrdiff_t> value_) noexcept;
+    constexpr UnityVoffset(::pltxt2htm::Ast&& subast_, ::pltxt2htm::VoffsetValue value_) noexcept;
 #if defined(PLTXT2HTM_INTERNAL_USE)
     constexpr UnityVoffset(::pltxt2htm::UnityVoffset const&) noexcept = delete;
 #else
@@ -186,7 +186,7 @@ public:
     }
 
     [[nodiscard]]
-    constexpr auto get_value(this auto const& self) noexcept -> ::pltxt2htm::ValueWithUnit<::std::ptrdiff_t> {
+    constexpr auto get_value(this UnityVoffset const& self) noexcept -> ::pltxt2htm::VoffsetValue {
         return self.value;
     }
 };

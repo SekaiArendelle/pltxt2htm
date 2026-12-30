@@ -18,6 +18,7 @@
 #include "../../ast/ast.hh"
 #include "../../ast/font_size.hh"
 #include "../../ast/margin.hh"
+#include "../../ast/voffset_value.hh"
 #include "../../ast/value_unit.hh"
 #include "../../ast/vertical_align_value.hh"
 #include "text_parsing.hh"
@@ -1051,7 +1052,7 @@ constexpr auto try_parse_signed_length_value(::pltxt2htm::container::U8StringVie
  */
 struct TryParseVoffsetTagResult {
     ::std::size_t tag_len;
-    ::pltxt2htm::ValueWithUnit<::std::ptrdiff_t> value;
+    ::pltxt2htm::VoffsetValue value;
 };
 
 /**
@@ -1059,8 +1060,8 @@ struct TryParseVoffsetTagResult {
  * @details N is a signed non-zero length with an optional lowercase `px` or `em` unit
  *          (Unity TextMeshPro rich text); the unit defaults to `px` when omitted. A zero
  *          value is rejected so `<voffset=0>` renders as literal text. A percent unit is
- *          also rejected so `<voffset=50%>` renders as literal text (the backend asserts
- *          the no-percent invariant as a safety net).
+ *          also rejected so `<voffset=50%>` renders as literal text. Value parsing and
+ *          the no-percent invariant belong to VoffsetValue.
  */
 [[nodiscard]]
 constexpr auto try_parse_voffset_tag(::pltxt2htm::container::U8StringView pltext) noexcept
@@ -1070,14 +1071,11 @@ constexpr auto try_parse_voffset_tag(::pltxt2htm::container::U8StringView pltext
         return ::pltxt2htm::container::nullopt;
     }
     constexpr auto value_start = prefix_str.size() + 1;
-    auto opt_value = ::pltxt2htm::details::try_parse_signed_length_value(pltext.subview(value_start));
+    auto opt_value = ::pltxt2htm::VoffsetValue::try_parse(pltext.subview(value_start));
     if (opt_value.has_value() == false) {
         return ::pltxt2htm::container::nullopt;
     }
     auto const value = opt_value.value();
-    if (value.value.unit == ::pltxt2htm::Unit::percent) {
-        return ::pltxt2htm::container::nullopt;
-    }
     auto const value_end = value_start + value.end;
     auto opt_close = ::pltxt2htm::details::try_parse_equal_sign_tag_suffix(pltext.subview(value_end));
     if (opt_close.has_value() == false) {
