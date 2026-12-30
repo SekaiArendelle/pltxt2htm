@@ -20,7 +20,6 @@
 #include "../../ast/margin.hh"
 #include "../../ast/value_unit.hh"
 #include "../../ast/vertical_align_value.hh"
-#include "decimal.hh"
 #include "text_parsing.hh"
 #include "url_parsing.hh"
 #include "../macros/push_contracts.hh"
@@ -988,79 +987,17 @@ constexpr auto try_parse_size_tag(::pltxt2htm::container::U8StringView pltext) n
         return ::pltxt2htm::container::nullopt;
     }
     constexpr auto value_start = prefix_str.size() + 1;
-    auto opt_value = ::pltxt2htm::details::try_parse_font_size_decimal(pltext.subview(value_start));
+    auto const opt_value = ::pltxt2htm::FontSize::try_parse(pltext.subview(value_start));
     if (opt_value.has_value() == false) {
         return ::pltxt2htm::container::nullopt;
     }
-    auto const value = opt_value.value();
-    auto value_end = value_start + value.consumed;
-    auto unit = ::pltxt2htm::Unit::px;
-    if (value_end + 1 < pltext.size() && pltext[value_end] == u8'p' && pltext[value_end + 1] == u8'x') {
-        value_end += 2;
-    }
-    else if (value_end < pltext.size() && pltext[value_end] == u8'%') {
-        unit = ::pltxt2htm::Unit::percent;
-        ++value_end;
-    }
-    else if (value_end + 1 < pltext.size() && pltext[value_end] == u8'e' && pltext[value_end + 1] == u8'm') {
-        unit = ::pltxt2htm::Unit::em;
-        value_end += 2;
-    }
-    auto opt_close = ::pltxt2htm::details::try_parse_equal_sign_tag_suffix(pltext.subview(value_end));
+    auto const& value = opt_value.value();
+    auto const value_end = value_start + value.end;
+    auto const opt_close = ::pltxt2htm::details::try_parse_equal_sign_tag_suffix(pltext.subview(value_end));
     if (opt_close.has_value() == false) {
         return ::pltxt2htm::container::nullopt;
     }
-    auto const tag_len = value_end + opt_close.value();
-    auto opt_font_size = ::pltxt2htm::FontSize::try_init(value.value, unit);
-    if (opt_font_size.has_value() == false) {
-        return ::pltxt2htm::container::nullopt;
-    }
-    return TryParseSizeTagResult{.tag_len = tag_len, .value = opt_font_size.value()};
-}
-
-/**
- * @brief Result of parsing a CSS font-size value.
- */
-struct TryParseFontSizeValueResult {
-    ::std::size_t end;
-    ::pltxt2htm::FontSize value;
-};
-
-/**
- * @brief Parse a non-negative number optionally followed by lowercase `px`, `em` or `%`.
- * @details `pltext` must already be subviewed so that it starts at the value, and
- *          the returned `end` is relative to that subview.
- */
-[[nodiscard]]
-constexpr auto try_parse_font_size_value(::pltxt2htm::container::U8StringView pltext) noexcept
-    -> ::pltxt2htm::container::Optional<TryParseFontSizeValueResult> {
-    auto opt_decimal = ::pltxt2htm::details::try_parse_font_size_decimal(pltext);
-    if (opt_decimal.has_value() == false) {
-        return ::pltxt2htm::container::nullopt;
-    }
-    auto const decimal = opt_decimal.value();
-    auto pos = decimal.consumed;
-    auto unit = ::pltxt2htm::Unit::px;
-    if (pos < pltext.size() && pltext[pos] == u8'p') {
-        ++pos;
-        if (pos >= pltext.size() || pltext[pos] != u8'x') {
-            return ::pltxt2htm::container::nullopt;
-        }
-        ++pos;
-    }
-    else if (pos < pltext.size() && pltext[pos] == u8'%') {
-        unit = ::pltxt2htm::Unit::percent;
-        ++pos;
-    }
-    else if (pos + 1 < pltext.size() && pltext[pos] == u8'e' && pltext[pos + 1] == u8'm') {
-        unit = ::pltxt2htm::Unit::em;
-        pos += 2;
-    }
-    auto opt_font_size = ::pltxt2htm::FontSize::try_init(decimal.value, unit);
-    if (opt_font_size.has_value() == false) {
-        return ::pltxt2htm::container::nullopt;
-    }
-    return TryParseFontSizeValueResult{.end = pos, .value = opt_font_size.value()};
+    return TryParseSizeTagResult{.tag_len = value_end + opt_close.value(), .value = value.value};
 }
 
 /**
@@ -1746,7 +1683,7 @@ constexpr auto try_parse_span_style(::pltxt2htm::container::U8StringView pltext,
             if (font_size.has_value()) {
                 return ::pltxt2htm::container::nullopt;
             }
-            auto opt_value = ::pltxt2htm::details::try_parse_font_size_value(pltext.subview(p));
+            auto opt_value = ::pltxt2htm::FontSize::try_parse(pltext.subview(p));
             if (opt_value.has_value() == false) {
                 return ::pltxt2htm::container::nullopt;
             }
