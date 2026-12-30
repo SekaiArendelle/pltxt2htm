@@ -541,36 +541,31 @@ TEST_SUITE("html_span_tag") {
         CHECK(html == answer);
     }
 
-    TEST_CASE("smallest-positive-decimal-accepted") {
+    TEST_CASE("small-positive-decimal-accepted") {
         auto html =
             ::pltxt2htm_test::pltxt2fixedadv_htmld(u8"<span style=\"font-size:0.000000000000000001px\">text</span>");
         auto const& answer = u8"<span style=\"font-size:0.000000000000000001px;\">text</span>";
         CHECK(html == answer);
     }
 
-    TEST_CASE("below-minimum-positive-decimal-rejected") {
+    TEST_CASE("tiny-positive-decimal-accepted") {
         auto html =
             ::pltxt2htm_test::pltxt2fixedadv_htmld(u8"<span style=\"font-size:0.0000000000000000001px\">text</span>");
-        auto const& answer = u8"&lt;span&nbsp;style=&quot;font-size:0.0000000000000000001px&quot;&gt;text&lt;/span&gt;";
+        auto const& answer = u8"<span style=\"font-size:0.0000000000000000001px;\">text</span>";
         CHECK(html == answer);
     }
 
-    TEST_CASE("smaller-positive-decimal-rejected") {
+    TEST_CASE("smaller-positive-decimal-accepted") {
         auto html =
             ::pltxt2htm_test::pltxt2fixedadv_htmld(u8"<span style=\"font-size:0.00000000000000000001px\">text</span>");
-        auto const& answer =
-            u8"&lt;span&nbsp;style=&quot;font-size:0.00000000000000000001px&quot;&gt;text&lt;/span&gt;";
+        auto const& answer = u8"<span style=\"font-size:0.00000000000000000001px;\">text</span>";
         CHECK(html == answer);
     }
 
-    TEST_CASE("below-minimum-decimal-rounding-up-rejected") {
-        // This value rounds to 1e-18 as a double, but the font-size floor is a digit-position
-        // rule: the first significant fraction digit sits at place 19, so it stays rejected.
+    TEST_CASE("tiny-decimal-rounding-up-accepted") {
         auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(
             u8"<span style=\"font-size:0.00000000000000000099999999999999999999px\">text</span>");
-        auto const& answer =
-            u8"&lt;span&nbsp;style=&quot;font-size:0.00000000000000000099999999999999999999px&quot;&gt;text&lt;/"
-            u8"span&gt;";
+        auto const& answer = u8"<span style=\"font-size:0.000000000000000001px;\">text</span>";
         CHECK(html == answer);
     }
 

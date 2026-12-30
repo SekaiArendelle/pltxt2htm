@@ -239,10 +239,11 @@ entry:
                 case ::pltxt2htm::Unit::px: {
                     // Round ceil(unity_size / 2) up to preserve the historical integer mapping
                     // (e.g. size=11 -> 6px) while accepting fractional sizes such as 12.5 -> 7px.
-                    auto const half_size = unity_size.get_value() / 2;
-                    auto const truncated = static_cast<::std::uint64_t>(half_size);
+                    auto const value = unity_size.get_value();
+                    auto const truncated = static_cast<::std::uint64_t>(value / 2);
+                    // Compare at the original scale so halving a positive subnormal cannot hide it.
                     ::pltxt2htm::format::append_decimal(
-                        result, static_cast<double>(truncated) < half_size ? truncated + 1 : truncated);
+                        result, static_cast<double>(truncated) * 2 < value ? truncated + 1 : truncated);
                     result.append(u8"px;\">");
                     break;
                 }

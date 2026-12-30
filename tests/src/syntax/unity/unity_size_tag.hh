@@ -74,6 +74,40 @@ TEST_SUITE("unity_size_tag") {
         CHECK(reparsed_html == html);
     }
 
+    TEST_CASE("tiny-positive-em-accepted-and-roundtrips") {
+        auto const& input = u8"<size=0.0000000000000000001em>text</size>";
+        auto const& answer = u8"<span style=\"font-size:0.0000000000000000001em;\">text</span>";
+        CHECK(::pltxt2htm_test::pltxt2fixedadv_htmld(input) == answer);
+        CHECK(::pltxt2htm_test::pltxt2plunity_introduction(input) == input);
+        auto const html = ::pltxt2htm_test::pltxt2roundtrip_htmld(input);
+        CHECK(html == answer);
+        CHECK(::pltxt2htm_test::pltxt4htmlunittest(html) == html);
+    }
+
+    TEST_CASE("smallest-positive-subnormal-unitless-becomes-1px") {
+        auto const& input =
+            u8"<size=0.000000000000000000000000000000000000000000000000000000000000000000000000"
+            u8"00000000000000000000000000000000000000000000000000000000000000000000000000000000"
+            u8"00000000000000000000000000000000000000000000000000000000000000000000000000000000"
+            u8"00000000000000000000000000000000000000000000000000000000000000000000000000000000"
+            u8"000000000005>text</size>";
+        auto const& answer = u8"<span style=\"font-size:1px;\">text</span>";
+        CHECK(::pltxt2htm_test::pltxt2fixedadv_htmld(input) == answer);
+        CHECK(::pltxt2htm_test::pltxt2roundtrip_htmld(input) == answer);
+    }
+
+    TEST_CASE("smallest-positive-subnormal-px-becomes-1px") {
+        auto const& input =
+            u8"<size=0.000000000000000000000000000000000000000000000000000000000000000000000000"
+            u8"00000000000000000000000000000000000000000000000000000000000000000000000000000000"
+            u8"00000000000000000000000000000000000000000000000000000000000000000000000000000000"
+            u8"00000000000000000000000000000000000000000000000000000000000000000000000000000000"
+            u8"000000000005px>text</size>";
+        auto const& answer = u8"<span style=\"font-size:1px;\">text</span>";
+        CHECK(::pltxt2htm_test::pltxt2fixedadv_htmld(input) == answer);
+        CHECK(::pltxt2htm_test::pltxt2roundtrip_htmld(input) == answer);
+    }
+
     TEST_CASE("size-eleven-becomes-6px") {
         auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(u8"<size=11>hello</size>");
         auto const& answer = u8"<span style=\"font-size:6px;\">hello</span>";
