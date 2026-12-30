@@ -18,11 +18,28 @@ TEST_SUITE("margin") {
         CHECK_FALSE(MarginValue::try_parse(u8"18446744073709551616px").has_value());
     }
 
+    TEST_CASE("append explicit units without replacing existing text") {
+        using ::pltxt2htm::MarginValue;
+        using ::pltxt2htm::Unit;
+        auto result = ::pltxt2htm::container::U8String{u8"margin:"};
+        MarginValue{0}.append_to(result);
+        CHECK(result == u8"margin:0px");
+        result.push_back(u8' ');
+        MarginValue{12, Unit::px}.append_to(result);
+        CHECK(result == u8"margin:0px 12px");
+        result.push_back(u8' ');
+        MarginValue{2, Unit::em}.append_to(result);
+        CHECK(result == u8"margin:0px 12px 2em");
+        result.push_back(u8' ');
+        MarginValue{30, Unit::percent}.append_to(result);
+        CHECK(result == u8"margin:0px 12px 2em 30%");
+    }
+
     TEST_CASE("both node kinds preserve asymmetric margins") {
         using ::pltxt2htm::Unit;
-        using Side = ::pltxt2htm::ValueWithUnit<::std::size_t>;
-        constexpr auto left = Side{.value = 0, .unit = Unit::em};
-        constexpr auto right = Side{.value = 12, .unit = Unit::percent};
+        using Side = ::pltxt2htm::MarginValue;
+        constexpr auto left = Side{0, Unit::em};
+        constexpr auto right = Side{12, Unit::percent};
         auto const div = ::pltxt2htm::HtmlDiv{::pltxt2htm::Ast{}, left, right};
         auto const unity = ::pltxt2htm::UnityMargin{::pltxt2htm::Ast{}, left, right};
         CHECK(div.get_left().value() == left);

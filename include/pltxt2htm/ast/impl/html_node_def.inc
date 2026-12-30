@@ -220,10 +220,11 @@ constexpr auto ::pltxt2htm::HtmlA::operator=(this HtmlA & self, ::pltxt2htm::Htm
     -> ::pltxt2htm::HtmlA& = default;
 constexpr auto ::pltxt2htm::HtmlA::operator==(this HtmlA const&, ::pltxt2htm::HtmlA const&) noexcept -> bool = default;
 
-constexpr ::pltxt2htm::HtmlDiv::HtmlDiv(::pltxt2htm::Ast&& subast_, ::pltxt2htm::details::MarginSide left,
-                                        ::pltxt2htm::details::MarginSide right) noexcept
+constexpr ::pltxt2htm::HtmlDiv::HtmlDiv(::pltxt2htm::Ast&& subast_,
+                                        ::pltxt2htm::container::Optional<::pltxt2htm::MarginValue> left,
+                                        ::pltxt2htm::container::Optional<::pltxt2htm::MarginValue> right) noexcept
     : subast(::std::move(subast_)),
-      margins(::pltxt2htm::details::to_margin_value(left), ::pltxt2htm::details::to_margin_value(right)) {
+      margins(left, right) {
 }
 
 constexpr ::pltxt2htm::HtmlDiv::HtmlDiv(::pltxt2htm::HtmlDiv&&) noexcept = default;

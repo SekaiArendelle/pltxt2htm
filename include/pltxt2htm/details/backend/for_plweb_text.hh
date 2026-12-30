@@ -23,43 +23,19 @@
 
 namespace pltxt2htm::details {
 
-constexpr void append_web_margin_value(::pltxt2htm::container::U8String& result,
-                                       ::pltxt2htm::ValueWithUnit<::std::size_t> const& margin_value) noexcept {
-    ::pltxt2htm::format::append_decimal(result, margin_value.value);
-    switch (margin_value.unit) /* -Werror=switch */ {
-    case ::pltxt2htm::Unit::percent: {
-        result.push_back(u8'%');
-        break;
-    }
-    case ::pltxt2htm::Unit::em: {
-        result.append(u8"em");
-        break;
-    }
-    case ::pltxt2htm::Unit::px: {
-        result.append(u8"px");
-        break;
-    }
-#ifdef PLTXT2HTM_ENABLE_RUNTIME_EXHAUSTIVE_SWITCH_CHECK
-    default:
-        [[unlikely]] {
-            pltxt2htm_unreachable(u8"Unexpected unit for margin");
-        }
-#endif
-    }
-}
-
-constexpr void append_web_margin_open(::pltxt2htm::container::U8String& result,
-                                      ::pltxt2htm::details::MarginSide const& margin_left,
-                                      ::pltxt2htm::details::MarginSide const& margin_right) noexcept {
+constexpr void append_web_margin_open(
+    ::pltxt2htm::container::U8String& result,
+    ::pltxt2htm::container::Optional<::pltxt2htm::MarginValue> const& margin_left,
+    ::pltxt2htm::container::Optional<::pltxt2htm::MarginValue> const& margin_right) noexcept {
     result.append(u8"<div style=\"");
     if (margin_left.has_value()) {
         result.append(u8"margin-left:");
-        ::pltxt2htm::details::append_web_margin_value(result, margin_left.value());
+        margin_left.value().append_to(result);
         result.push_back(u8';');
     }
     if (margin_right.has_value()) {
         result.append(u8"margin-right:");
-        ::pltxt2htm::details::append_web_margin_value(result, margin_right.value());
+        margin_right.value().append_to(result);
         result.push_back(u8';');
     }
     result.append(u8"\">");

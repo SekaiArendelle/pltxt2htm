@@ -906,8 +906,8 @@ class HtmlDiv {
     ::pltxt2htm::details::MarginStorage margins;
 
 public:
-    constexpr HtmlDiv(::pltxt2htm::Ast&& subast_, ::pltxt2htm::details::MarginSide left,
-                      ::pltxt2htm::details::MarginSide right) noexcept;
+    constexpr HtmlDiv(::pltxt2htm::Ast&& subast_, ::pltxt2htm::container::Optional<::pltxt2htm::MarginValue> left,
+                      ::pltxt2htm::container::Optional<::pltxt2htm::MarginValue> right) noexcept;
 #if defined(PLTXT2HTM_INTERNAL_USE)
     constexpr HtmlDiv(::pltxt2htm::HtmlDiv const&) noexcept = delete;
 #else
@@ -932,12 +932,14 @@ public:
     }
 
     [[nodiscard]]
-    constexpr auto get_left(this HtmlDiv const& self) noexcept -> ::pltxt2htm::details::MarginSide {
+    constexpr auto get_left(this HtmlDiv const& self) noexcept
+        -> ::pltxt2htm::container::Optional<::pltxt2htm::MarginValue> {
         return self.margins.get_left();
     }
 
     [[nodiscard]]
-    constexpr auto get_right(this HtmlDiv const& self) noexcept -> ::pltxt2htm::details::MarginSide {
+    constexpr auto get_right(this HtmlDiv const& self) noexcept
+        -> ::pltxt2htm::container::Optional<::pltxt2htm::MarginValue> {
         return self.margins.get_right();
     }
 };

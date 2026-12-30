@@ -83,15 +83,32 @@ TEST_SUITE("unity_margin_tag") {
 
     // plunity backend emits TMP margin tags (see the blocks above)
 
-    // px is the default unit and is emitted without a suffix
+    // px is the default unit and is emitted explicitly
     TEST_CASE("px-default-unit") {
         auto const& pltext = u8"<margin=10px>text</margin>";
         auto html = ::pltxt2htm_test::pltxt2plunity_introduction(pltext);
-        auto const& answer = u8"<margin left=10 right=10>text</margin>\n";
+        auto const& answer = u8"<margin left=10px right=10px>text</margin>\n";
         CHECK(html == answer);
         auto web_html = ::pltxt2htm_test::pltxt2fixedadv_htmld(pltext);
         auto const& web_answer = u8"<div style=\"margin-left:10px;margin-right:10px;\">text</div>";
         CHECK(web_html == web_answer);
+    }
+
+    TEST_CASE("explicit pixel output roundtrips with an absent or mixed-unit side") {
+        auto const left_only = ::pltxt2htm_test::pltxt2plunity_introduction(u8"<margin-left=0>x</margin>");
+        CHECK(left_only == u8"<margin left=0px>x</margin>\n");
+        CHECK(::pltxt2htm_test::pltxt2plunity_introduction(
+                  ::pltxt2htm::container::U8StringView{left_only.data(), left_only.size() - 1}) == left_only);
+        auto const right_only = ::pltxt2htm_test::pltxt2plunity_introduction(u8"<margin-right=12>x</margin>");
+        CHECK(right_only == u8"<margin right=12px>x</margin>\n");
+        CHECK(::pltxt2htm_test::pltxt2plunity_introduction(
+                  ::pltxt2htm::container::U8StringView{right_only.data(), right_only.size() - 1}) == right_only);
+        auto const mixed = ::pltxt2htm_test::pltxt2plunity_introduction(u8"<margin left=12px right=30%>x</margin>");
+        CHECK(mixed == u8"<margin left=12px right=30%>x</margin>\n");
+        CHECK(::pltxt2htm_test::pltxt2plunity_introduction(
+                  ::pltxt2htm::container::U8StringView{mixed.data(), mixed.size() - 1}) == mixed);
+        CHECK(::pltxt2htm_test::pltxt2fixedadv_htmld(mixed) ==
+              u8"<div style=\"margin-left:12px;margin-right:30%;\">x</div><br>");
     }
 
     // percent unit is preserved
@@ -110,7 +127,7 @@ TEST_SUITE("unity_margin_tag") {
     // zero is a valid margin value
     TEST_CASE("zero-value") {
         auto html = ::pltxt2htm_test::pltxt2plunity_introduction(u8"<margin=0>text</margin>");
-        auto const& answer = u8"<margin left=0 right=0>text</margin>\n";
+        auto const& answer = u8"<margin left=0px right=0px>text</margin>\n";
         CHECK(html == answer);
     }
 

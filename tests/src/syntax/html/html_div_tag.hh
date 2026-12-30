@@ -42,7 +42,7 @@ TEST_SUITE("html_div_tag") {
         auto const& answer = u8"<div style=\"margin-left:10px;\">text</div>";
         CHECK(html == answer);
         auto plunity_richtext = ::pltxt2htm_test::pltxt2plunity_introduction(pltext);
-        auto const& plunity_richtext_answer = u8"<margin left=10>text</margin>\n";
+        auto const& plunity_richtext_answer = u8"<margin left=10px>text</margin>\n";
         CHECK(plunity_richtext == plunity_richtext_answer);
     }
 

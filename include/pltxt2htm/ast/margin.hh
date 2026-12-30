@@ -7,9 +7,12 @@
 
 #include <cstddef>
 #include "../container/optional.hh"
+#include "../container/string.hh"
 #include "../container/string_view.hh"
 #include "../format/impl/parse_integer.hh"
+#include "../format/impl/format_integer.hh"
 #include "value_unit.hh"
+#include "../details/macros/push_contracts.hh"
 
 namespace pltxt2htm {
 
@@ -39,6 +42,31 @@ public:
     [[nodiscard]]
     constexpr auto get_unit(this MarginValue const& self) noexcept -> ::pltxt2htm::Unit {
         return self.unit;
+    }
+
+    /// Append the value with an explicit px, em, or % unit for Unity and CSS.
+    constexpr void append_to(this MarginValue const& self, container::U8String& result) noexcept {
+        ::pltxt2htm::format::append_decimal(result, self.value);
+        switch (self.unit) {
+        case Unit::px: {
+            result.append(u8"px");
+            break;
+        }
+        case Unit::percent: {
+            result.push_back(u8'%');
+            break;
+        }
+        case Unit::em: {
+            result.append(u8"em");
+            break;
+        }
+#ifdef PLTXT2HTM_ENABLE_RUNTIME_EXHAUSTIVE_SWITCH_CHECK
+        default:
+            [[unlikely]] {
+                pltxt2htm_unreachable(u8"Unexpected unit for margin");
+            }
+#endif
+        }
     }
 
     [[nodiscard]]
@@ -80,16 +108,6 @@ constexpr auto MarginValue::try_parse(container::U8StringView input) noexcept
 
 namespace details {
 
-using MarginSide = container::Optional<ValueWithUnit<::std::size_t>>;
-
-[[nodiscard]]
-constexpr auto to_margin_value(MarginSide const& side) noexcept -> container::Optional<MarginValue> {
-    if (side.has_value() == false) {
-        return container::nullopt;
-    }
-    return MarginValue{side.value().value, side.value().unit};
-}
-
 /**
  * @brief Independently specified left and right margins. Missing is distinct from zero.
  * @details Tags require at least one side, but manually built nodes can omit both.
@@ -119,19 +137,19 @@ public:
     }
 
     [[nodiscard]]
-    constexpr auto get_left(this MarginStorage const& self) noexcept -> MarginSide {
+    constexpr auto get_left(this MarginStorage const& self) noexcept -> container::Optional<MarginValue> {
         if (self.has_left == false) {
             return container::nullopt;
         }
-        return ValueWithUnit<::std::size_t>{.value = self.left_value, .unit = self.left_unit};
+        return MarginValue{self.left_value, self.left_unit};
     }
 
     [[nodiscard]]
-    constexpr auto get_right(this MarginStorage const& self) noexcept -> MarginSide {
+    constexpr auto get_right(this MarginStorage const& self) noexcept -> container::Optional<MarginValue> {
         if (self.has_right == false) {
             return container::nullopt;
         }
-        return ValueWithUnit<::std::size_t>{.value = self.right_value, .unit = self.right_unit};
+        return MarginValue{self.right_value, self.right_unit};
     }
 
     [[nodiscard]]
@@ -140,3 +158,5 @@ public:
 
 } // namespace details
 } // namespace pltxt2htm
+
+#include "../details/macros/pop_contracts.hh"

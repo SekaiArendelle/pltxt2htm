@@ -283,8 +283,8 @@ class UnityMargin {
     ::pltxt2htm::details::MarginStorage margins;
 
 public:
-    constexpr UnityMargin(::pltxt2htm::Ast&& subast_, ::pltxt2htm::details::MarginSide left,
-                          ::pltxt2htm::details::MarginSide right) noexcept;
+    constexpr UnityMargin(::pltxt2htm::Ast&& subast_, ::pltxt2htm::container::Optional<::pltxt2htm::MarginValue> left,
+                          ::pltxt2htm::container::Optional<::pltxt2htm::MarginValue> right) noexcept;
 #if defined(PLTXT2HTM_INTERNAL_USE)
     constexpr UnityMargin(::pltxt2htm::UnityMargin const&) noexcept = delete;
 #else
@@ -309,12 +309,14 @@ public:
     }
 
     [[nodiscard]]
-    constexpr auto get_left(this UnityMargin const& self) noexcept -> ::pltxt2htm::details::MarginSide {
+    constexpr auto get_left(this UnityMargin const& self) noexcept
+        -> ::pltxt2htm::container::Optional<::pltxt2htm::MarginValue> {
         return self.margins.get_left();
     }
 
     [[nodiscard]]
-    constexpr auto get_right(this UnityMargin const& self) noexcept -> ::pltxt2htm::details::MarginSide {
+    constexpr auto get_right(this UnityMargin const& self) noexcept
+        -> ::pltxt2htm::container::Optional<::pltxt2htm::MarginValue> {
         return self.margins.get_right();
     }
 };
