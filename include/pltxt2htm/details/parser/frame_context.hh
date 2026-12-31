@@ -72,6 +72,8 @@ class ParserFrameContextWithObjectIdInfo {
 public:
     ::pltxt2htm::container::U8StringView pltext;
     ::pltxt2htm::PlObjectId id;
+    // Identical direct references share one AST node but still need matching closing tags.
+    ::std::size_t redundant_depth{};
 };
 
 /**

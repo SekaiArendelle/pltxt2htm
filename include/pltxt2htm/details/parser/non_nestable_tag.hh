@@ -64,27 +64,28 @@ constexpr auto try_parse_non_nestable_equal_sign_tag(
 }
 
 /**
- * @brief Parse an ObjectId-bearing equals-sign tag and reject it when nested inside non-nestable
- *        link/reference tags.
- * Contract mode follows PLTXT2HTM_CONTRACTS.
- * @tparam prefix_str Tag-name prefix used by `try_parse_object_id_tag`.
- * @param[in] pltext The input text to parse at current position.
- * @param[in] call_stack Active parser stack used to detect forbidden nesting.
- * @return Parsed tag result on success, otherwise nullopt.
+ * @brief Consume a discussion or experiment opener, folding direct repeats of the same target.
+ * @param[in] pltext Input after the opening '<' and the first letter of the tag name.
  */
-template<U8LiteralString prefix_str>
+template<U8LiteralString prefix_str, ::pltxt2htm::NodeKind kind>
 [[nodiscard]]
-constexpr auto try_parse_non_nestable_object_id_tag(
-    ::pltxt2htm::container::U8StringView pltext,
-    ::pltxt2htm::details::CallStack<ParserFrame> const& call_stack) noexcept
-    -> ::pltxt2htm::container::Optional<TryParseObjectIdTagResult> {
+constexpr auto try_open_reference_tag(::pltxt2htm::container::U8StringView pltext,
+                                      ::pltxt2htm::details::CallStack<ParserFrame>& call_stack) noexcept -> bool {
     auto result = ::pltxt2htm::details::try_parse_object_id_tag<prefix_str>(pltext);
-    if (result.has_value() == false) {
-        return ::pltxt2htm::container::nullopt;
+    if (!result.has_value()) {
+        return false;
     }
-    // skip
-    // e.g. <experiment><experiment>test</experiment>text</experiment>
-    // e.g. <experiment><a><experiment>test</experiment>text</a>text</experiment>
+    auto&& [tag_len, id] = result.value();
+    auto& frame = call_stack.current_frame();
+    if (frame.get_nested_tag_type() == kind) {
+        auto& reference = frame.as_object_id_info();
+        if (reference.id != id) {
+            return false;
+        }
+        ++reference.redundant_depth;
+        frame.current_index += tag_len + 2;
+        return true;
+    }
     if (call_stack.contains_frame_if([](ParserFrame const& frame) noexcept {
             auto const nested_tag_type = frame.get_nested_tag_type();
             return nested_tag_type == ::pltxt2htm::NodeKind::pl_experiment ||
@@ -96,9 +97,14 @@ constexpr auto try_parse_non_nestable_object_id_tag(
                    nested_tag_type == ::pltxt2htm::NodeKind::pl_trigger ||
                    nested_tag_type == ::pltxt2htm::NodeKind::pl_internal;
         })) {
-        return ::pltxt2htm::container::nullopt;
+        return false;
     }
-    return result;
+    frame.current_index += tag_len + 2;
+    call_stack.push_frame(ParserFrame(
+        FrontendContextVariant{
+            ParserFrameContextWithObjectIdInfo{.pltext = pltext.subview(tag_len), .id = ::std::move(id)}, kind},
+        ::pltxt2htm::Ast{}));
+    return true;
 }
 
 /**

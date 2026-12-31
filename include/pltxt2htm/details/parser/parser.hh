@@ -893,17 +893,9 @@ entry:
                         PLTXT2HTM_CONTINUE_LABEL(entry);
                     }
                     // parsing: <discussion=$1>$2</discussion>; the payload must be an ObjectId
-                    if (auto opt_discussion_tag =
-                            ::pltxt2htm::details::try_parse_non_nestable_object_id_tag<u8"iscussion">(
-                                pltext.subview(current_index + 2), call_stack);
-                        opt_discussion_tag.has_value()) {
-                        auto&& [tag_len, id] = opt_discussion_tag.value();
-                        current_index += tag_len + 2;
-                        call_stack.push_frame(ParserFrame(
-                            FrontendContextVariant{ParserFrameContextWithObjectIdInfo{
-                                                       .pltext = pltext.subview(current_index), .id = ::std::move(id)},
-                                                   ::pltxt2htm::NodeKind::pl_discussion},
-                            ::pltxt2htm::Ast{}));
+                    if (::pltxt2htm::details::try_open_reference_tag<u8"iscussion",
+                                                                     ::pltxt2htm::NodeKind::pl_discussion>(
+                            pltext.subview(current_index + 2), call_stack)) {
                         PLTXT2HTM_CONTINUE_LABEL(entry);
                     }
                     result.push_back(::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::LessThan>());
@@ -930,17 +922,9 @@ entry:
                         PLTXT2HTM_CONTINUE_LABEL(entry);
                     }
                     // parsing: <experiment=$1>$2</experiment>; the payload must be an ObjectId
-                    if (auto opt_experiment_tag =
-                            ::pltxt2htm::details::try_parse_non_nestable_object_id_tag<u8"xperiment">(
-                                pltext.subview(current_index + 2), call_stack);
-                        opt_experiment_tag.has_value()) {
-                        auto&& [tag_len, id] = opt_experiment_tag.value();
-                        current_index += tag_len + 2;
-                        call_stack.push_frame(ParserFrame(
-                            FrontendContextVariant{ParserFrameContextWithObjectIdInfo{
-                                                       .pltext = pltext.subview(current_index), .id = ::std::move(id)},
-                                                   ::pltxt2htm::NodeKind::pl_experiment},
-                            ::pltxt2htm::Ast{}));
+                    if (::pltxt2htm::details::try_open_reference_tag<u8"xperiment",
+                                                                     ::pltxt2htm::NodeKind::pl_experiment>(
+                            pltext.subview(current_index + 2), call_stack)) {
                         PLTXT2HTM_CONTINUE_LABEL(entry);
                     }
                     if (auto external_tag =
@@ -1374,6 +1358,11 @@ entry:
                         if (auto opt_tag_len = ::pltxt2htm::details::try_parse_bare_tag<u8"experiment">(
                                 pltext.subview(current_index + 2));
                             opt_tag_len.has_value()) {
+                            if (active_frame_data.redundant_depth != 0) {
+                                --active_frame_data.redundant_depth;
+                                current_index += opt_tag_len.value() + 2;
+                                continue;
+                            }
                             // Whether or not extern_index is out of range, extern for loop will handle it correctly.
                             ::std::size_t const staged_index{current_index};
                             ::pltxt2htm::PlExperiment staged_node(::std::move(result),
@@ -1418,6 +1407,11 @@ entry:
                         if (auto opt_tag_len = ::pltxt2htm::details::try_parse_bare_tag<u8"discussion">(
                                 pltext.subview(current_index + 2));
                             opt_tag_len.has_value()) {
+                            if (active_frame_data.redundant_depth != 0) {
+                                --active_frame_data.redundant_depth;
+                                current_index += opt_tag_len.value() + 2;
+                                continue;
+                            }
                             // Whether or not extern_index is out of range, extern for loop will handle it correctly.
                             ::std::size_t const staged_index{current_index};
                             ::pltxt2htm::PlDiscussion staged_node(::std::move(result),
