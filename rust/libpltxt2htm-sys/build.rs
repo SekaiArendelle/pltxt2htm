@@ -16,7 +16,7 @@ fn static_lib_name(_target: &str) -> &'static str {
     "pltxt2htm"
 }
 
-fn try_run_cmake(c_root: &Path, out_dir: &Path) -> Result<(), String> {
+fn try_run_cmake(c_root: &Path, out_dir: &Path) -> Result<String, String> {
     let install_dir = out_dir.join("pltxt2htm-install");
     let build_dir = c_root.join("build-cargo");
 
@@ -81,6 +81,9 @@ fn try_run_cmake(c_root: &Path, out_dir: &Path) -> Result<(), String> {
         return Err("cmake install failed".to_owned());
     }
 
+    let stacktrace_lib = std::fs::read_to_string(build_dir.join("stacktrace-library.txt"))
+        .map_err(|e| format!("failed to read CMake stacktrace library: {e}"))?;
+
     // Clean up build dir
     let _ = std::fs::remove_dir_all(&build_dir);
 
@@ -88,10 +91,10 @@ fn try_run_cmake(c_root: &Path, out_dir: &Path) -> Result<(), String> {
         "cargo:rustc-link-search=native={}",
         install_dir.join("lib").display()
     );
-    Ok(())
+    Ok(stacktrace_lib)
 }
 
-fn fallback_build_by_cc(c_root: &Path) {
+fn fallback_build_by_cc(c_root: &Path, out_dir: &Path) -> String {
     let mut build = cc::Build::new();
     build
         .cpp(true)
@@ -126,6 +129,37 @@ fn fallback_build_by_cc(c_root: &Path) {
     }
 
     build.compile("pltxt2htm");
+    let compiler = build.get_compiler();
+    if compiler.is_like_msvc() {
+        return String::new();
+    }
+
+    // Archive-only toolchains without stacktrace need no executable probe.
+    let macros = compiler
+        .to_command()
+        .args(["-E", "-dM", "../../cmake/stacktrace_probe.cc"])
+        .output()
+        .expect("cannot preprocess the stacktrace probe");
+    if macros.status.success()
+        && !String::from_utf8_lossy(&macros.stdout).contains("#define __cpp_lib_stacktrace ")
+    {
+        return String::new();
+    }
+
+    // Use the same link-only probe as CMake, including when cross-compiling.
+    for lib in ["", "stdc++exp", "stdc++_libbacktrace"] {
+        let mut cmd = compiler.to_command();
+        cmd.arg("../../cmake/stacktrace_probe.cc")
+            .arg("-o")
+            .arg(out_dir.join("stacktrace-probe"));
+        if !lib.is_empty() {
+            cmd.arg(format!("-l{lib}"));
+        }
+        if cmd.output().is_ok_and(|output| output.status.success()) {
+            return lib.to_owned();
+        }
+    }
+    panic!("cannot link the C++23 stacktrace probe");
 }
 
 fn main() {
@@ -143,20 +177,25 @@ fn main() {
         c_root.join("include/push_macros.h").display()
     );
     println!("cargo:rerun-if-changed=../../include/pltxt2htm");
+    println!("cargo:rerun-if-changed=../../cmake");
+    println!("cargo:rerun-if-changed=../../c/CMakeLists.txt");
 
     let out_dir = PathBuf::from(std::env::var("OUT_DIR").expect("OUT_DIR is not set"));
 
-    match try_run_cmake(&c_root, &out_dir) {
-        Ok(()) => {}
+    let stacktrace_lib = match try_run_cmake(&c_root, &out_dir) {
+        Ok(lib) => lib,
         Err(reason) => {
             println!("cargo:warning=Using cc-rs fallback because {reason}");
-            fallback_build_by_cc(&c_root);
+            fallback_build_by_cc(&c_root, &out_dir)
         }
-    }
+    };
 
     let target = std::env::var("TARGET").unwrap_or_default();
     println!("cargo:rustc-link-lib=static={}", static_lib_name(&target));
 
+    if !stacktrace_lib.is_empty() {
+        println!("cargo:rustc-link-lib={stacktrace_lib}");
+    }
     if target.contains("msvc") {
         return;
     }

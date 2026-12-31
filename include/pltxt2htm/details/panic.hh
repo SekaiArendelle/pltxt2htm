@@ -6,10 +6,9 @@
 
 #pragma once
 
-#if defined(PLTXT2HTM_ENABLE_STACKTRACE)
-    #include <version>
-#endif
-#if defined(PLTXT2HTM_ENABLE_STACKTRACE) && defined(__cpp_lib_stacktrace) && __cpp_lib_stacktrace >= 202011L
+#include <version>
+#if (!defined(PLTXT2HTM_CONTRACTS) || PLTXT2HTM_CONTRACTS == 0) && defined(__cpp_lib_stacktrace) && \
+    __cpp_lib_stacktrace >= 202011L
     #include <stacktrace>
     #include <fast_io/fast_io.h>
 #endif
@@ -62,7 +61,8 @@ consteval auto panic_message() noexcept {
         msg, U8LiteralString{u8"\"\n"});
 }
 
-#if defined(PLTXT2HTM_ENABLE_STACKTRACE) && defined(__cpp_lib_stacktrace) && __cpp_lib_stacktrace >= 202011L
+#if (!defined(PLTXT2HTM_CONTRACTS) || PLTXT2HTM_CONTRACTS == 0) && defined(__cpp_lib_stacktrace) && \
+    __cpp_lib_stacktrace >= 202011L
 inline void print_stacktrace() noexcept {
     ::std::fputs("* stack trace:\n", stderr);
     auto const stacktrace = ::std::stacktrace::current();
@@ -105,7 +105,8 @@ inline void panic() noexcept {
                   stderr);
     ::std::fflush(stderr);
 
-#if defined(PLTXT2HTM_ENABLE_STACKTRACE) && defined(__cpp_lib_stacktrace) && __cpp_lib_stacktrace >= 202011L
+#if (!defined(PLTXT2HTM_CONTRACTS) || PLTXT2HTM_CONTRACTS == 0) && defined(__cpp_lib_stacktrace) && \
+    __cpp_lib_stacktrace >= 202011L
     ::pltxt2htm::details::print_stacktrace();
 #endif
 

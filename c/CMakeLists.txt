@@ -9,10 +9,13 @@ if(CMAKE_VERSION VERSION_GREATER_EQUAL 3.28)
     set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
 endif()
 
-option(PLTXT2HTM_ENABLE_STACKTRACE "Enable C++23 <stacktrace>" OFF)
-
 add_library(pltxt2htm src/pltxt2htm.cc)
 pltxt2htm_apply_contract_mode(pltxt2htm PRIVATE)
+# Cargo consumes the archive directly, without CMake's transitive link metadata.
+if(NOT BUILD_SHARED_LIBS)
+    file(GENERATE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/stacktrace-library.txt"
+        CONTENT "$<TARGET_PROPERTY:pltxt2htm,PLTXT2HTM_STACKTRACE_LIBRARY>")
+endif()
 
 target_include_directories(pltxt2htm PUBLIC
     $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/../include>
@@ -20,10 +23,6 @@ target_include_directories(pltxt2htm PUBLIC
 )
 
 target_compile_features(pltxt2htm PUBLIC cxx_std_23)
-
-if(PLTXT2HTM_ENABLE_STACKTRACE)
-    target_compile_definitions(pltxt2htm PRIVATE PLTXT2HTM_ENABLE_STACKTRACE)
-endif()
 
 if(WIN32)
     target_link_libraries(pltxt2htm PRIVATE ntdll)
@@ -34,11 +33,10 @@ if(MINGW)
     target_link_libraries(pltxt2htm PRIVATE ntdll)
 endif()
 
+pltxt2htm_optimize_unwind_tables(pltxt2htm)
 if(CMAKE_CXX_COMPILER_FRONTEND_VARIANT STREQUAL "MSVC")
     target_compile_options(pltxt2htm PRIVATE
         /GR-
-        -clang:-fno-unwind-tables
-        -clang:-fno-asynchronous-unwind-tables
         -clang:-fvisibility=hidden
         -clang:-fvisibility-inlines-hidden
     )
@@ -46,8 +44,6 @@ if(CMAKE_CXX_COMPILER_FRONTEND_VARIANT STREQUAL "MSVC")
 elseif(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang|AppleClang")
     target_compile_options(pltxt2htm PRIVATE
         -fno-rtti
-        -fno-unwind-tables
-        -fno-asynchronous-unwind-tables
         -fvisibility=hidden
         -fvisibility-inlines-hidden
         -fno-exceptions

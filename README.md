@@ -19,6 +19,8 @@ You can also use `pltxt2htm` in console (cli/README.md), browser (wasm/README.md
 
 C++20 module example is in [cxxmodule/examples/example.cc](cxxmodule/examples/example.cc)
 
+In enforce mode (the header default, `PLTXT2HTM_CONTRACTS=0`), contract failures include a stack trace when the standard library advertises C++23 `std::stacktrace`. The project's CMake builds detect extra link dependencies automatically. If you use the headers directly with libstdc++, you may need to add `-lstdc++exp` (or `-lstdc++_libbacktrace` on older versions) after your object files. Quick-enforce and ignore modes do not require stack trace support.
+
 ## Documentation
 See [docsgen](./docsgen/README.md).
 

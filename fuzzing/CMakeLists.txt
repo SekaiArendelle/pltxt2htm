@@ -15,7 +15,6 @@ if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
     set(CMAKE_BUILD_TYPE "RelWithDebInfo" CACHE STRING "Build type" FORCE)
 endif()
 
-option(PLTXT2HTM_ENABLE_STACKTRACE "Enable C++23 <stacktrace>" OFF)
 set(PLTXT2HTM_SANITIZER "" CACHE STRING "Comma-separated sanitizers passed verbatim to -fsanitize= (e.g. address, address,undefined, memory), or empty")
 set_property(CACHE PLTXT2HTM_SANITIZER PROPERTY STRINGS "" address undefined memory address,undefined)
 if(NOT (PLTXT2HTM_SANITIZER STREQUAL "" OR PLTXT2HTM_SANITIZER MATCHES "^(address|undefined|memory)(,(address|undefined|memory))*$"))
@@ -84,10 +83,6 @@ foreach(FUZZER_SRC common_parser fixedadv_parser plrichtext_parser fixedadv_roun
     pltxt2htm_apply_contract_mode(${FUZZER_SRC} PRIVATE)
     target_include_directories(${FUZZER_SRC} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/include" "${CMAKE_CURRENT_SOURCE_DIR}/../include")
     target_compile_features(${FUZZER_SRC} PRIVATE cxx_std_23)
-
-    if(PLTXT2HTM_ENABLE_STACKTRACE)
-        target_compile_definitions(${FUZZER_SRC} PRIVATE PLTXT2HTM_ENABLE_STACKTRACE)
-    endif()
 
     set_target_properties(${FUZZER_SRC} PROPERTIES
         CXX_EXTENSIONS OFF
