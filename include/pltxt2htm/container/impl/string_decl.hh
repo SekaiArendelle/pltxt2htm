@@ -731,6 +731,10 @@ public:
         *self.current_pointer = value_type{};
     }
 
+    /// The operation must not throw or access self. It must initialize the returned prefix (at most count).
+    template<typename Operation>
+    constexpr void resize_and_overwrite(this BasicString& self, size_type count, Operation operation) noexcept;
+
     /**
      * @brief Replaces the contents with a view.
      * Contract mode follows PLTXT2HTM_CONTRACTS.

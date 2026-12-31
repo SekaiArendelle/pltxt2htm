@@ -915,8 +915,22 @@ TEST_SUITE("inline_parser") {
     TEST_CASE("zero-size-tag") {
         auto const& pltext = u8"<size=0>x</size>";
         auto html = ::pltxt2htm_test::inline_pltxt4unittest(pltext);
-        auto const& answer = u8"&lt;size=0&gt;x&lt;/size&gt;";
+        auto const& answer = u8"<span style=\"font-size:0px;\">x</span>";
         CHECK(html == answer);
+    }
+
+    TEST_CASE("zero-size-units-and-nested-absolute-size") {
+        CHECK(::pltxt2htm_test::inline_pltxt4unittest(u8"<size=0px>x</size>") ==
+              u8"<span style=\"font-size:0px;\">x</span>");
+        CHECK(::pltxt2htm_test::inline_pltxt4unittest(u8"<size=0%>x</size>") ==
+              u8"<span style=\"font-size:0%;\">x</span>");
+        CHECK(::pltxt2htm_test::inline_pltxt4unittest(u8"<size=0em>x</size>") ==
+              u8"<span style=\"font-size:0em;\">x</span>");
+        CHECK(::pltxt2htm_test::inline_pltxt4unittest(u8"<size=0>hidden<size=32>visible</size>tail</size>") ==
+              u8"<span style=\"font-size:0px;\">hidden"
+              u8"<span style=\"font-size:16px;\">visible</span>tail</span>");
+        CHECK(::pltxt2htm_test::inline_pltxt4unittest(u8"<span style=\"font-size:0%\">x</span>") ==
+              u8"<span style=\"font-size:0%;\">x</span>");
     }
 
     TEST_CASE("tag-without-a-value") {

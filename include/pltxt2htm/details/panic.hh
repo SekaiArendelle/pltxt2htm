@@ -6,10 +6,10 @@
 
 #pragma once
 
-// Currently, only STL supports <stacktrace>
-// libstdc++ do supports <stacktrace>, but it's experimental
-// libc++ does not supports <stacktrace> currently
-#if __cpp_lib_stacktrace >= 202011L && defined(PLTXT2HTM_ENABLE_STACKTRACE)
+#if defined(PLTXT2HTM_ENABLE_STACKTRACE)
+    #include <version>
+#endif
+#if defined(PLTXT2HTM_ENABLE_STACKTRACE) && defined(__cpp_lib_stacktrace) && __cpp_lib_stacktrace >= 202011L
     #include <stacktrace>
     #include <fast_io/fast_io.h>
 #endif
@@ -43,8 +43,9 @@ inline void panic() noexcept;
 namespace pltxt2htm::details {
 
 template<U8LiteralString expression, U8LiteralString file_name, unsigned line, unsigned column, U8LiteralString msg>
-inline void panic() noexcept {
-    constexpr auto to_be_printed = ::pltxt2htm::details::concat(
+[[nodiscard]]
+consteval auto panic_message() noexcept {
+    return ::pltxt2htm::details::concat(
         U8LiteralString{u8"Program panicked because "}, expression,
         U8LiteralString{
             u8", please file a bug at \"https://github.com/SekaiArendelle/pltxt2htm/issues\" and attach the "
@@ -58,39 +59,55 @@ inline void panic() noexcept {
         ::pltxt2htm::details::uint_to_literal_string<column>(),
         U8LiteralString{u8"\n"
                         "* with message: \""},
-        msg, U8LiteralString{u8"\"\n\0"});
+        msg, U8LiteralString{u8"\"\n"});
+}
 
-    ::std::fwrite(to_be_printed.cdata(), sizeof(typename decltype(to_be_printed)::value_type), to_be_printed.size(),
-                  stderr);
-
-#if __cpp_lib_stacktrace >= 202011L && defined(PLTXT2HTM_ENABLE_STACKTRACE)
+#if defined(PLTXT2HTM_ENABLE_STACKTRACE) && defined(__cpp_lib_stacktrace) && __cpp_lib_stacktrace >= 202011L
+inline void print_stacktrace() noexcept {
     ::std::fputs("* stack trace:\n", stderr);
-    auto stacktrace = ::std::stacktrace::current();
+    auto const stacktrace = ::std::stacktrace::current();
     auto const stacktrace_size = stacktrace.size();
     for (::std::size_t i = 0; i < stacktrace_size; ++i) {
         auto const& entry = stacktrace[i];
 
         // Print frame number and function description
-        if (entry.description().size() > 0) {
-            ::fast_io::io::perr("[", i, "] ", ::fast_io::mnp::os_c_str(entry.description().c_str()));
+        auto const description = entry.description();
+        if (!description.empty()) {
+            ::fast_io::io::perr("[", i, "] ", ::fast_io::mnp::os_c_str(description.c_str()));
         }
         else {
             ::fast_io::io::perr("[", i, "] <unknown function>");
         }
 
         // Print source file and line if available
-        if (entry.source_file().size() > 0) {
-            ::fast_io::io::perr(" at ", ::fast_io::mnp::os_c_str(entry.source_file().c_str()));
+        auto const source_file = entry.source_file();
+        if (!source_file.empty()) {
+            ::fast_io::io::perr(" at ", ::fast_io::mnp::os_c_str(source_file.c_str()));
 
-            if (entry.source_line() > 0) {
-                ::fast_io::io::perr(":", entry.source_line());
+            auto const source_line = entry.source_line();
+            if (source_line != 0) {
+                ::fast_io::io::perr(":", source_line);
             }
         }
 
         ::fast_io::io::perr("\n");
     }
-#endif
     ::std::fflush(stderr);
+}
+#endif
+
+template<U8LiteralString expression, U8LiteralString file_name, unsigned line, unsigned column, U8LiteralString msg>
+inline void panic() noexcept {
+    static constexpr auto to_be_printed =
+        ::pltxt2htm::details::panic_message<expression, file_name, line, column, msg>();
+
+    ::std::fwrite(to_be_printed.cdata(), sizeof(typename decltype(to_be_printed)::value_type), to_be_printed.size(),
+                  stderr);
+    ::std::fflush(stderr);
+
+#if defined(PLTXT2HTM_ENABLE_STACKTRACE) && defined(__cpp_lib_stacktrace) && __cpp_lib_stacktrace >= 202011L
+    ::pltxt2htm::details::print_stacktrace();
+#endif
 
     ::pltxt2htm::details::trap();
 }

@@ -54,8 +54,6 @@ Pull requests are welcome as reviewable implementation proposals. Keeping a chan
 
 An **Issue** is useful for discussing an approach before code exists, but it is not required before opening a pull request.
 
-Pull requests submitted directly by automated or AI agents will be closed. A human-submitted pull request carrying an `Assisted-by` trailer is not considered agent-submitted merely because it discloses model assistance.
-
 ## Reporting Issues
 
 When opening an issue, please include:
