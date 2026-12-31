@@ -18,7 +18,6 @@
 #include "../../container/string_view.hh"
 #include "../literal_string_match.hh"
 #include "../../ast/ast.hh"
-#include "../../ast/node_kind.hh"
 
 #include "try_parse.hh"
 #include "frame_context.hh"
@@ -44,67 +43,10 @@ constexpr auto try_parse_non_nestable_equal_sign_tag(
     if (result.has_value() == false) {
         return ::pltxt2htm::container::nullopt;
     }
-    // skip
-    // e.g. <experiment><experiment>test</experiment>text</experiment>
-    // e.g. <experiment><a><experiment>test</experiment>text</a>text</experiment>
-    if (call_stack.contains_frame_if([](ParserFrame const& frame) noexcept {
-            auto const nested_tag_type = frame.get_nested_tag_type();
-            return nested_tag_type == ::pltxt2htm::NodeKind::pl_experiment ||
-                   nested_tag_type == ::pltxt2htm::NodeKind::pl_discussion ||
-                   nested_tag_type == ::pltxt2htm::NodeKind::pl_experiments ||
-                   nested_tag_type == ::pltxt2htm::NodeKind::pl_discussions ||
-                   nested_tag_type == ::pltxt2htm::NodeKind::pl_external ||
-                   nested_tag_type == ::pltxt2htm::NodeKind::unity_link ||
-                   nested_tag_type == ::pltxt2htm::NodeKind::pl_trigger ||
-                   nested_tag_type == ::pltxt2htm::NodeKind::pl_internal;
-        })) {
+    if (::pltxt2htm::details::has_blocking_link_frame(call_stack)) {
         return ::pltxt2htm::container::nullopt;
     }
     return result;
-}
-
-/**
- * @brief Consume a discussion or experiment opener, folding direct repeats of the same target.
- * @param[in] pltext Input after the opening '<' and the first letter of the tag name.
- */
-template<U8LiteralString prefix_str, ::pltxt2htm::NodeKind kind>
-[[nodiscard]]
-constexpr auto try_open_reference_tag(::pltxt2htm::container::U8StringView pltext,
-                                      ::pltxt2htm::details::CallStack<ParserFrame>& call_stack) noexcept -> bool {
-    auto result = ::pltxt2htm::details::try_parse_object_id_tag<prefix_str>(pltext);
-    if (!result.has_value()) {
-        return false;
-    }
-    auto&& [tag_len, id] = result.value();
-    auto& frame = call_stack.current_frame();
-    if (frame.get_nested_tag_type() == kind) {
-        auto& reference = frame.as_object_id_info();
-        if (reference.id != id) {
-            return false;
-        }
-        ++reference.redundant_depth;
-        frame.current_index += tag_len + 2;
-        return true;
-    }
-    if (call_stack.contains_frame_if([](ParserFrame const& frame) noexcept {
-            auto const nested_tag_type = frame.get_nested_tag_type();
-            return nested_tag_type == ::pltxt2htm::NodeKind::pl_experiment ||
-                   nested_tag_type == ::pltxt2htm::NodeKind::pl_discussion ||
-                   nested_tag_type == ::pltxt2htm::NodeKind::pl_experiments ||
-                   nested_tag_type == ::pltxt2htm::NodeKind::pl_discussions ||
-                   nested_tag_type == ::pltxt2htm::NodeKind::pl_external ||
-                   nested_tag_type == ::pltxt2htm::NodeKind::unity_link ||
-                   nested_tag_type == ::pltxt2htm::NodeKind::pl_trigger ||
-                   nested_tag_type == ::pltxt2htm::NodeKind::pl_internal;
-        })) {
-        return false;
-    }
-    frame.current_index += tag_len + 2;
-    call_stack.push_frame(ParserFrame(
-        FrontendContextVariant{
-            ParserFrameContextWithObjectIdInfo{.pltext = pltext.subview(tag_len), .id = ::std::move(id)}, kind},
-        ::pltxt2htm::Ast{}));
-    return true;
 }
 
 /**

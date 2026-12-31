@@ -19,6 +19,7 @@
 #include "details/literal_string_match.hh"
 #include "details/parser/frame_context.hh"
 #include "details/parser/non_nestable_tag.hh"
+#include "details/parser/pl_reference_tag.hh"
 #include "details/parser/try_parse.hh"
 #include "details/macros/push_features.hh"
 #include "details/macros/push_contracts.hh"
@@ -486,9 +487,8 @@ entry:
                         PLTXT2HTM_CONTINUE_LABEL(entry);
                     }
                     // parsing: <discussion=$1>$2</discussion>; the payload must be an ObjectId
-                    if (::pltxt2htm::details::try_open_reference_tag<u8"iscussion",
-                                                                     ::pltxt2htm::NodeKind::pl_discussion>(
-                            pltext.subview(current_index + 2), call_stack)) {
+                    if (::pltxt2htm::details::try_open_pl_discussion_tag(pltext.subview(current_index + 2),
+                                                                         call_stack)) {
                         PLTXT2HTM_CONTINUE_LABEL(entry);
                     }
                     result.push_back(::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::LessThan>());
@@ -515,9 +515,8 @@ entry:
                         PLTXT2HTM_CONTINUE_LABEL(entry);
                     }
                     // parsing: <experiment=$1>$2</experiment>; the payload must be an ObjectId
-                    if (::pltxt2htm::details::try_open_reference_tag<u8"xperiment",
-                                                                     ::pltxt2htm::NodeKind::pl_experiment>(
-                            pltext.subview(current_index + 2), call_stack)) {
+                    if (::pltxt2htm::details::try_open_pl_experiment_tag(pltext.subview(current_index + 2),
+                                                                         call_stack)) {
                         PLTXT2HTM_CONTINUE_LABEL(entry);
                     }
                     if (auto external_tag =
@@ -951,9 +950,8 @@ entry:
                         if (auto opt_tag_len = ::pltxt2htm::details::try_parse_bare_tag<u8"experiment">(
                                 pltext.subview(current_index + 2));
                             opt_tag_len.has_value()) {
-                            if (active_frame_data.redundant_depth != 0) {
-                                --active_frame_data.redundant_depth;
-                                current_index += opt_tag_len.value() + 2;
+                            if (::pltxt2htm::details::try_close_repeated_reference(active_frame_data, current_index,
+                                                                                   opt_tag_len.value())) {
                                 continue;
                             }
                             // Whether or not extern_index is out of range, extern for loop will handle it correctly.
@@ -1000,9 +998,8 @@ entry:
                         if (auto opt_tag_len = ::pltxt2htm::details::try_parse_bare_tag<u8"discussion">(
                                 pltext.subview(current_index + 2));
                             opt_tag_len.has_value()) {
-                            if (active_frame_data.redundant_depth != 0) {
-                                --active_frame_data.redundant_depth;
-                                current_index += opt_tag_len.value() + 2;
+                            if (::pltxt2htm::details::try_close_repeated_reference(active_frame_data, current_index,
+                                                                                   opt_tag_len.value())) {
                                 continue;
                             }
                             // Whether or not extern_index is out of range, extern for loop will handle it correctly.

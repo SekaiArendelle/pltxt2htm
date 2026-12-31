@@ -1404,6 +1404,23 @@ public:
     }
 };
 
+/// Whether an active link or reference blocks opening another distinct PL link.
+[[nodiscard]]
+constexpr auto has_blocking_link_frame(::pltxt2htm::details::CallStack<ParserFrame> const& call_stack) noexcept
+    -> bool {
+    return call_stack.contains_frame_if([](ParserFrame const& frame) noexcept {
+        auto const nested_tag_type = frame.get_nested_tag_type();
+        return nested_tag_type == ::pltxt2htm::NodeKind::pl_experiment ||
+               nested_tag_type == ::pltxt2htm::NodeKind::pl_discussion ||
+               nested_tag_type == ::pltxt2htm::NodeKind::pl_experiments ||
+               nested_tag_type == ::pltxt2htm::NodeKind::pl_discussions ||
+               nested_tag_type == ::pltxt2htm::NodeKind::pl_external ||
+               nested_tag_type == ::pltxt2htm::NodeKind::unity_link ||
+               nested_tag_type == ::pltxt2htm::NodeKind::pl_trigger ||
+               nested_tag_type == ::pltxt2htm::NodeKind::pl_internal;
+    });
+}
+
 /**
  * @brief Push a list frame for a freshly parsed top-level ListUlNode/ListOlNode.
  */
