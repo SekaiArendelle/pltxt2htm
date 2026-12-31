@@ -268,7 +268,7 @@ public:
      */
 #if defined(PLTXT2HTM_INTERNAL_USE)
     constexpr auto empty(this Vector const&) noexcept -> bool = delete
-    #if __cpp_deleted_function >= 202403L
+    #if defined(__cpp_deleted_function) && __cpp_deleted_function >= 202403L
         #if defined __clang__
             #pragma clang diagnostic push
             #pragma clang diagnostic ignored "-Wc++26-extensions"

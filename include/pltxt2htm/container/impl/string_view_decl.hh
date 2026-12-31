@@ -63,7 +63,7 @@ public:
     constexpr ~BasicStringView() noexcept = default;
 
     constexpr BasicStringView(::std::nullptr_t) = delete
-#if __cpp_deleted_function >= 202403L
+#if defined(__cpp_deleted_function) && __cpp_deleted_function >= 202403L
     #if defined __clang__
         #pragma clang diagnostic push
         #pragma clang diagnostic ignored "-Wc++26-extensions"
@@ -95,7 +95,7 @@ public:
 
     template<::std::size_t size>
     constexpr BasicStringView(::pltxt2htm::details::BasicLiteralString<value_type, size>&&) = delete
-#if __cpp_deleted_function >= 202403L
+#if defined(__cpp_deleted_function) && __cpp_deleted_function >= 202403L
     #if defined __clang__
         #pragma clang diagnostic push
         #pragma clang diagnostic ignored "-Wc++26-extensions"
@@ -109,7 +109,7 @@ public:
 
     template<::std::size_t size>
     constexpr BasicStringView(::pltxt2htm::details::BasicLiteralString<value_type, size> const&&) = delete
-#if __cpp_deleted_function >= 202403L
+#if defined(__cpp_deleted_function) && __cpp_deleted_function >= 202403L
     #if defined __clang__
         #pragma clang diagnostic push
         #pragma clang diagnostic ignored "-Wc++26-extensions"
@@ -129,7 +129,7 @@ public:
 
     template<::std::size_t extent>
     constexpr BasicStringView(::pltxt2htm::details::BasicInplaceString<value_type, extent>&&) = delete
-#if __cpp_deleted_function >= 202403L
+#if defined(__cpp_deleted_function) && __cpp_deleted_function >= 202403L
     #if defined __clang__
         #pragma clang diagnostic push
         #pragma clang diagnostic ignored "-Wc++26-extensions"
@@ -143,7 +143,7 @@ public:
 
     template<::std::size_t extent>
     constexpr BasicStringView(::pltxt2htm::details::BasicInplaceString<value_type, extent> const&&) = delete
-#if __cpp_deleted_function >= 202403L
+#if defined(__cpp_deleted_function) && __cpp_deleted_function >= 202403L
     #if defined __clang__
         #pragma clang diagnostic push
         #pragma clang diagnostic ignored "-Wc++26-extensions"
@@ -199,7 +199,7 @@ public:
      */
 #if defined(PLTXT2HTM_INTERNAL_USE)
     constexpr auto empty(this BasicStringView const&) noexcept -> bool = delete
-    #if __cpp_deleted_function >= 202403L
+    #if defined(__cpp_deleted_function) && __cpp_deleted_function >= 202403L
         #if defined __clang__
             #pragma clang diagnostic push
             #pragma clang diagnostic ignored "-Wc++26-extensions"
@@ -289,7 +289,7 @@ public:
     /// Reserve substr for owning copies; use subview for borrowed slices.
     constexpr auto substr(this BasicStringView const&, size_type = 0, size_type = npos) noexcept
         -> BasicStringView = delete
-#if __cpp_deleted_function >= 202403L
+#if defined(__cpp_deleted_function) && __cpp_deleted_function >= 202403L
     #if defined __clang__
         #pragma clang diagnostic push
         #pragma clang diagnostic ignored "-Wc++26-extensions"

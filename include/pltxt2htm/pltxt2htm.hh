@@ -7,7 +7,7 @@
 
 #pragma once
 
-#if __cpp_explicit_this_parameter < 202110L
+#if !defined(__cpp_explicit_this_parameter) || __cpp_explicit_this_parameter < 202110L
     #error "Your compiler is too old to compile (e.g. VS2022 MSVC)"
 #endif
 

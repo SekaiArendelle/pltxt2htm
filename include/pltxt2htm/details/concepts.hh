@@ -24,7 +24,7 @@ namespace pltxt2htm::details {
 template<typename T>
 using integral_promotion_t = decltype(+::std::declval<T>());
 
-#if __cpp_pack_indexing >= 202311L
+#if defined(__cpp_pack_indexing) && __cpp_pack_indexing >= 202311L
 template<::std::size_t I, typename... Args>
     requires (I < sizeof...(Args))
 using pack_indexing_t =
@@ -148,7 +148,7 @@ concept nothrow_move_input_range =
 
 template<typename T, typename U>
 concept reference_constructs_from_temporary =
-#if __cpp_lib_reference_from_temporary >= 202202L
+#if defined(__cpp_lib_reference_from_temporary) && __cpp_lib_reference_from_temporary >= 202202L
     ::std::reference_constructs_from_temporary_v<T, U>;
 #elif PLTXT2HTM_HAS_BUILTIN(__reference_constructs_from_temporary)
     __reference_constructs_from_temporary(T, U);

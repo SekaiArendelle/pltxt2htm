@@ -10,45 +10,45 @@ extern "C" {
 #endif
 
 char const* pltxt2htm_common_parser(char const* text)
-#if __cpp_noexcept_function_type >= 201510L
+#if defined(__cpp_noexcept_function_type) && __cpp_noexcept_function_type >= 201510L
     noexcept
 #endif
     ;
 
 char const* pltxt2htm_fixedadv_parser(char const* const pltext, char const* const host, char const* const project,
                                       char const* const visitor, char const* const author, char const* const coauthors)
-#if __cpp_noexcept_function_type >= 201510L
+#if defined(__cpp_noexcept_function_type) && __cpp_noexcept_function_type >= 201510L
     noexcept
 #endif
     ;
 
 char const* pltxt2htm_plrichtext_parser(char const* const text, char const* const project, char const* const visitor,
                                         char const* const author, char const* const coauthors)
-#if __cpp_noexcept_function_type >= 201510L
+#if defined(__cpp_noexcept_function_type) && __cpp_noexcept_function_type >= 201510L
     noexcept
 #endif
     ;
 
 void pltxt2htm_free_u8string(char const* str)
-#if __cpp_noexcept_function_type >= 201510L
+#if defined(__cpp_noexcept_function_type) && __cpp_noexcept_function_type >= 201510L
     noexcept
 #endif
     ;
 
 size_t pltxt2htm_version_major(void)
-#if __cpp_noexcept_function_type >= 201510L
+#if defined(__cpp_noexcept_function_type) && __cpp_noexcept_function_type >= 201510L
     noexcept
 #endif
     ;
 
 size_t pltxt2htm_version_minor(void)
-#if __cpp_noexcept_function_type >= 201510L
+#if defined(__cpp_noexcept_function_type) && __cpp_noexcept_function_type >= 201510L
     noexcept
 #endif
     ;
 
 size_t pltxt2htm_version_patch(void)
-#if __cpp_noexcept_function_type >= 201510L
+#if defined(__cpp_noexcept_function_type) && __cpp_noexcept_function_type >= 201510L
     noexcept
 #endif
     ;

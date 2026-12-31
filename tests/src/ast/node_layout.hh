@@ -5,7 +5,7 @@
 #include <cstddef>
 #include <pltxt2htm/ast/ast.hh>
 
-#if __cpp_impl_reflection >= 202506L && __has_include(<meta>)
+#if defined(__cpp_impl_reflection) && __cpp_impl_reflection >= 202506L && __has_include(<meta>)
     #include <meta>
 
 using Storage = ::pltxt2htm::details::PlTxtNodeStorage;

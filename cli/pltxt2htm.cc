@@ -43,7 +43,7 @@ namespace {
  */
 [[nodiscard]] ::fast_io::u8string get_installed_dir() noexcept {
 #if defined(__linux__) || defined(_WIN32) || defined(__APPLE__)
-    #if __cpp_exceptions >= 199711L
+    #if defined(__cpp_exceptions) && __cpp_exceptions >= 199711L
     try {
         return ::fast_io::get_module_install_path().path_name;
     } catch (::fast_io::error const&) {
@@ -73,13 +73,13 @@ int main(int argc, char const* const* const argv) noexcept {
         ::fast_io::print(
             "pltxt2htm\n"
             "* C++ exception: "
-#if __cpp_exceptions >= 199711L
+#if defined(__cpp_exceptions) && __cpp_exceptions >= 199711L
             "enable\n"
 #else
             "disable\n"
 #endif
             "* C++ rtti: "
-#if __cpp_rtti >= 199711L
+#if defined(__cpp_rtti) && __cpp_rtti >= 199711L
             "enable\n"
 #else
             "disable\n"
@@ -331,7 +331,7 @@ int main(int argc, char const* const* const argv) noexcept {
     }
     }
 
-#if __cpp_exceptions >= 199711L
+#if defined(__cpp_exceptions) && __cpp_exceptions >= 199711L
     try
 #endif // __cpp_exceptions >= 199711L
     {
@@ -376,7 +376,7 @@ int main(int argc, char const* const* const argv) noexcept {
             ::fast_io::println(output_file_handle, html);
         }
     }
-#if __cpp_exceptions >= 199711L
+#if defined(__cpp_exceptions) && __cpp_exceptions >= 199711L
     catch (::fast_io::error const& e) {
         ::fast_io::perrln(e);
         return 1;
