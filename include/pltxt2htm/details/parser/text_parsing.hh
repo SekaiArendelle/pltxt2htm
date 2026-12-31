@@ -8,6 +8,7 @@
 #include <cstddef>
 #include "../../ast/ast.hh"
 #include "../../container/string_view.hh"
+#include "../ascii.hh"
 #include "../utf8.hh"
 #include "character_reference.hh"
 #include "url_parsing.hh"
@@ -43,6 +44,13 @@ namespace pltxt2htm::details {
         case u8'!':
         case u8'<': {
             return index;
+        }
+        case u8':': {
+            if (index + 1 < text_size && (::pltxt2htm::details::is_ascii_alpha(text[index + 1]) ||
+                                        ::pltxt2htm::details::is_ascii_digit(text[index + 1]))) {
+                return index;
+            }
+            break;
         }
         case u8'H':
             [[fallthrough]];
