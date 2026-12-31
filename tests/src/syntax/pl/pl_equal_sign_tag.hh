@@ -68,4 +68,42 @@ TEST_SUITE("pl_equal_sign_tag") {
             }
         }
     }
+
+    TEST_CASE("invalid-utf8-value-roundtrip") {
+        using ::pltxt2htm::container::U8String;
+        using ::pltxt2htm::container::U8StringView;
+
+        constexpr char8_t value_bytes[]{'a', 0x80, 'b'};
+        U8StringView const value{value_bytes, sizeof(value_bytes)};
+        constexpr U8StringView tags[]{u8"experiments", u8"discussions"};
+
+        for (auto const tag : tags) {
+            CAPTURE(tag);
+            U8String source{u8"<"};
+            source.append(tag);
+            source.push_back(u8'=');
+            source.append(value);
+            source.append(u8">x</");
+            source.append(tag);
+            source.push_back(u8'>');
+
+            U8String expected{u8"&lt;"};
+            expected.append(tag);
+            expected.append(u8"=a\uFFFDb&gt;x&lt;/");
+            expected.append(tag);
+            expected.append(u8"&gt;");
+            CHECK(::pltxt2htm_test::pltxt2fixedadv_htmld(source) == expected);
+            CHECK(::pltxt2htm_test::inline_pltxt4unittest(source) == expected);
+            auto const first_pass = ::pltxt2htm_test::pltxt2roundtrip_htmld(source);
+            CHECK(first_pass == expected);
+            CHECK(::pltxt2htm_test::pltxt4htmlunittest(first_pass) == first_pass);
+
+            U8String expected_unity{u8"<"};
+            expected_unity.append(tag);
+            expected_unity.append(u8"=a\uFFFDb>x</");
+            expected_unity.append(tag);
+            expected_unity.push_back(u8'>');
+            CHECK(::pltxt2htm_test::pltxt2plunity_introduction(source) == expected_unity);
+        }
+    }
 }

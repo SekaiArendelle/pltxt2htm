@@ -238,8 +238,9 @@ constexpr void append_character_reference_code_point(::pltxt2htm::container::U8S
 
 /**
  * @brief Decode every supported HTML character reference in a string.
- * @details Unknown, malformed, and unterminated references are copied literally. Decoded
- *          ASCII controls are emitted as U+FFFD to match parser output normalization.
+ * @details Unknown, malformed, and unterminated references are left as literal text. Decoded
+ *          ASCII controls and invalid UTF-8 sequences are emitted as U+FFFD to match parser
+ *          output normalization.
  * Contract mode follows PLTXT2HTM_CONTRACTS.
  * @param text Input text that may contain character references.
  * @return UTF-8 text with all supported references decoded.
@@ -263,8 +264,14 @@ constexpr auto decode_character_references(::pltxt2htm::container::U8StringView 
                 continue;
             }
         }
-        result.push_back(text[index]);
-        ++index;
+        auto const decoded = ::pltxt2htm::details::decode_utf8_code_point(text.subview(index));
+        if (decoded.valid == false) {
+            result.append(u8"\uFFFD");
+            index += decoded.consumed_size;
+            continue;
+        }
+        ::pltxt2htm::details::append_utf8_code_point(result, decoded.code_point);
+        index += decoded.consumed_size;
     }
     return result;
 }
