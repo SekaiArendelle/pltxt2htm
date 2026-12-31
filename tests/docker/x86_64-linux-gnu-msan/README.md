@@ -47,9 +47,8 @@ docker buildx imagetools inspect gcr.io/oss-fuzz-base/base-clang:latest
 
 Replace the digest in the Dockerfile, then rebuild and run the image locally.
 
-This libc++ configuration does not provide the project's optional `<stacktrace>`
-support. CMake therefore reports `PLTXT2HTM_ENABLE_STACKTRACE: disabled` for this
-test image.
+This libc++ configuration lacks `<stacktrace>`, so contract failures still print
+the panic message but omit the stack trace.
 
 ## Seccomp issue
 

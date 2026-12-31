@@ -27,6 +27,59 @@ function(pltxt2htm_resolve_contract_mode out_var)
     set("${out_var}" "${_pltxt2htm_resolved_contract_mode}" PARENT_SCOPE)
 endfunction()
 
+# Match panic.hh: a missing feature needs no library, but an advertised
+# std::stacktrace must link. Never run the probe on the build host.
+include(CheckCXXSourceCompiles)
+function(pltxt2htm_link_stacktrace target visibility)
+    # Compile first: toolchains without stacktrace need no executable probe.
+    set(try_type "${CMAKE_TRY_COMPILE_TARGET_TYPE}")
+    set(CMAKE_TRY_COMPILE_TARGET_TYPE STATIC_LIBRARY)
+    check_cxx_source_compiles([[
+#include <version>
+#if !defined(__cpp_lib_stacktrace) || __cpp_lib_stacktrace < 202011L
+#error No C++23 stacktrace
+#endif
+]] PLTXT2HTM_HAS_STACKTRACE)
+    if(NOT PLTXT2HTM_HAS_STACKTRACE)
+        return()
+    endif()
+    set_property(TARGET "${target}" PROPERTY PLTXT2HTM_NEEDS_UNWIND_TABLES TRUE)
+    set(CMAKE_TRY_COMPILE_TARGET_TYPE EXECUTABLE)
+    file(READ "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/stacktrace_probe.cc" probe)
+    check_cxx_source_compiles("${probe}" PLTXT2HTM_STACKTRACE_LINKS_BY_DEFAULT)
+    if(PLTXT2HTM_STACKTRACE_LINKS_BY_DEFAULT)
+        return()
+    endif()
+
+    foreach(lib IN ITEMS stdc++exp stdc++_libbacktrace)
+        set(CMAKE_REQUIRED_LIBRARIES "${lib}")
+        string(MAKE_C_IDENTIFIER "PLTXT2HTM_STACKTRACE_LINKS_WITH_${lib}" result)
+        check_cxx_source_compiles("${probe}" ${result})
+        if(${result})
+            target_link_libraries("${target}" ${visibility} "${lib}")
+            set_property(TARGET "${target}" PROPERTY PLTXT2HTM_STACKTRACE_LIBRARY "${lib}")
+            return()
+        endif()
+    endforeach()
+    if(try_type STREQUAL "STATIC_LIBRARY")
+        message(WARNING "Cannot probe executable links for ${target}; provide any required stacktrace library at final link time.")
+        return()
+    endif()
+    message(FATAL_ERROR "Cannot link the C++23 stacktrace probe for ${target}. Check the toolchain and libstdc++ support libraries.")
+endfunction()
+
+# Keep the toolchain's unwind defaults when panic diagnostics need stack frames.
+function(pltxt2htm_optimize_unwind_tables target)
+    get_target_property(needed "${target}" PLTXT2HTM_NEEDS_UNWIND_TABLES)
+    if(NOT needed)
+        if(CMAKE_CXX_COMPILER_FRONTEND_VARIANT STREQUAL "MSVC")
+            target_compile_options("${target}" PRIVATE -clang:-fno-unwind-tables -clang:-fno-asynchronous-unwind-tables)
+        elseif(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang|AppleClang")
+            target_compile_options("${target}" PRIVATE -fno-unwind-tables -fno-asynchronous-unwind-tables)
+        endif()
+    endif()
+endfunction()
+
 function(pltxt2htm_apply_contract_mode target visibility)
     if(ARGC GREATER 2)
         set(_pltxt2htm_requested_contract_mode "${ARGV2}")
@@ -55,6 +108,7 @@ function(pltxt2htm_apply_contract_mode target visibility)
 
     if(_pltxt2htm_target_contract_mode STREQUAL "ENFORCE")
         set(_pltxt2htm_contract_definition "PLTXT2HTM_CONTRACTS=0")
+        pltxt2htm_link_stacktrace("${target}" ${visibility})
     elseif(_pltxt2htm_target_contract_mode STREQUAL "QUICK_ENFORCE")
         set(_pltxt2htm_contract_definition "PLTXT2HTM_CONTRACTS=1")
     elseif(_pltxt2htm_target_contract_mode STREQUAL "IGNORE")
