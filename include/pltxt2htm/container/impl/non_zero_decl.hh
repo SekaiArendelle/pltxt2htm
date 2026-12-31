@@ -51,8 +51,6 @@ public:
 
     constexpr NonZero(NonZero const&) noexcept = default;
 
-    constexpr NonZero(NonZero&&) noexcept = default;
-
     template<details::is_non_zero_unsigned_integer U>
     constexpr NonZero(NonZero<U> const& other) noexcept
         requires (::std::numeric_limits<T>::digits >= ::std::numeric_limits<U>::digits)
@@ -61,8 +59,6 @@ public:
 
     // Clang can skip defaulted explicit-object assignment during constant evaluation.
     constexpr auto operator=(NonZero const&) & noexcept -> NonZero& = default;
-
-    constexpr auto operator=(NonZero&&) & noexcept -> NonZero& = default;
 
     /**
      * @brief Construct a NonZero after checking that @p value is not zero.

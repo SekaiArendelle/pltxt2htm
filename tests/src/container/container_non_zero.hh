@@ -69,6 +69,11 @@ static_assert(can_compare_non_zero_with<double>);
 static_assert(can_compare_non_zero_with<long double>);
 static_assert(!can_compare_non_zero_with<int*>);
 static_assert(!can_compare_non_zero_with<::std::nullptr_t>);
+static_assert(::std::is_trivially_move_constructible_v<NonZeroUsize>);
+static_assert(::std::is_trivially_move_assignable_v<NonZeroUsize>);
+static_assert(::std::is_nothrow_move_constructible_v<NonZeroUsize>);
+static_assert(::std::is_nothrow_move_assignable_v<NonZeroUsize>);
+static_assert(!::std::is_assignable_v<NonZeroUsize&&, NonZeroUsize>);
 static_assert(::std::same_as<decltype(::std::declval<NonZeroUsize const&>().get()), ::std::size_t>);
 
 template<typename T>
