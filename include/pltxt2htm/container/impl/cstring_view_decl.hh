@@ -122,7 +122,7 @@ public:
     constexpr BasicCStringView& operator=(BasicCStringView const&) & noexcept = default;
 
     constexpr BasicCStringView(::std::nullptr_t) = delete
-#if __cpp_deleted_function >= 202403L
+#if defined(__cpp_deleted_function) && __cpp_deleted_function >= 202403L
     #if defined __clang__
         #pragma clang diagnostic push
         #pragma clang diagnostic ignored "-Wc++26-extensions"
@@ -213,7 +213,7 @@ public:
 
     template<typename AllocatorType>
     constexpr BasicCStringView(BasicString<value_type, AllocatorType>&&) = delete
-#if __cpp_deleted_function >= 202403L
+#if defined(__cpp_deleted_function) && __cpp_deleted_function >= 202403L
     #if defined __clang__
         #pragma clang diagnostic push
         #pragma clang diagnostic ignored "-Wc++26-extensions"
@@ -227,7 +227,7 @@ public:
 
     template<typename AllocatorType>
     constexpr BasicCStringView(BasicString<value_type, AllocatorType> const&&) = delete
-#if __cpp_deleted_function >= 202403L
+#if defined(__cpp_deleted_function) && __cpp_deleted_function >= 202403L
     #if defined __clang__
         #pragma clang diagnostic push
         #pragma clang diagnostic ignored "-Wc++26-extensions"
@@ -282,7 +282,7 @@ public:
      */
 #if defined(PLTXT2HTM_INTERNAL_USE)
     constexpr auto empty(this BasicCStringView const&) noexcept -> bool = delete
-    #if __cpp_deleted_function >= 202403L
+    #if defined(__cpp_deleted_function) && __cpp_deleted_function >= 202403L
         #if defined __clang__
             #pragma clang diagnostic push
             #pragma clang diagnostic ignored "-Wc++26-extensions"
@@ -375,7 +375,7 @@ public:
      *       BasicStringView instead.
      */
     constexpr void remove_suffix(this BasicCStringView&, size_type) noexcept = delete
-#if __cpp_deleted_function >= 202403L
+#if defined(__cpp_deleted_function) && __cpp_deleted_function >= 202403L
     #if defined __clang__
         #pragma clang diagnostic push
         #pragma clang diagnostic ignored "-Wc++26-extensions"

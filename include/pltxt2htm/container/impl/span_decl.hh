@@ -111,7 +111,7 @@ public:
     using iterator = pointer;
     using reverse_iterator = ::std::reverse_iterator<iterator>;
 
-#if __cpp_lib_ranges_as_const >= 202207L
+#if defined(__cpp_lib_ranges_as_const) && __cpp_lib_ranges_as_const >= 202207L
     using const_iterator = ::std::const_iterator<iterator>;
     using const_reverse_iterator = ::std::const_iterator<reverse_iterator>;
 #else
@@ -250,7 +250,7 @@ public:
      */
 #if defined(PLTXT2HTM_INTERNAL_USE)
     constexpr auto empty(this Span const&) noexcept -> bool = delete
-    #if __cpp_deleted_function >= 202403L
+    #if defined(__cpp_deleted_function) && __cpp_deleted_function >= 202403L
         #if defined __clang__
             #pragma clang diagnostic push
             #pragma clang diagnostic ignored "-Wc++26-extensions"

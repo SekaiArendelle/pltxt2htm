@@ -1,4 +1,4 @@
-#if __cpp_exceptions >= 199711L
+#if defined(__cpp_exceptions) && __cpp_exceptions >= 199711L
     #error "Enable exception in wasm is not recommended"
 #endif
 

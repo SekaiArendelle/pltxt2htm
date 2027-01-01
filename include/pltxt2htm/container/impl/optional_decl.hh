@@ -324,7 +324,7 @@ public:
                   ::pltxt2htm::details::reference_constructs_from_temporary<T, U>)
     constexpr explicit(!::std::is_convertible_v<U, T>)
         Optional(U&&) noexcept(::std::is_nothrow_constructible_v<T, U>) = delete
-#if __cpp_deleted_function >= 202403L
+#if defined(__cpp_deleted_function) && __cpp_deleted_function >= 202403L
     #if defined __clang__
         #pragma clang diagnostic push
         #pragma clang diagnostic ignored "-Wc++26-extensions"
@@ -355,7 +355,7 @@ public:
 
     template<typename U>
     constexpr auto operator=(this Optional<T>&&, U&&) noexcept -> Optional<T>& = delete
-#if __cpp_deleted_function >= 202403L
+#if defined(__cpp_deleted_function) && __cpp_deleted_function >= 202403L
     #if defined __clang__
         #pragma clang diagnostic push
         #pragma clang diagnostic ignored "-Wc++26-extensions"
@@ -420,7 +420,7 @@ public:
     template<typename U = non_reference_value_type>
         requires (!::std::is_reference_v<T> && !::std::is_move_constructible_v<non_reference_value_type>)
     constexpr auto value_or(this Optional<T>&&, U&&) -> non_reference_value_type = delete
-#if __cpp_deleted_function >= 202403L
+#if defined(__cpp_deleted_function) && __cpp_deleted_function >= 202403L
     #if defined __clang__
         #pragma clang diagnostic push
         #pragma clang diagnostic ignored "-Wc++26-extensions"

@@ -110,7 +110,7 @@ static_assert(::std::same_as<IntSpan::element_type, int>);
 static_assert(::std::same_as<IntSpan::value_type, int>);
 static_assert(::std::same_as<IntSpan::pointer, int*>);
 static_assert(::std::same_as<IntSpan::iterator, int*>);
-#if __cpp_lib_ranges_as_const >= 202207L
+#if defined(__cpp_lib_ranges_as_const) && __cpp_lib_ranges_as_const >= 202207L
 static_assert(::std::same_as<IntSpan::const_iterator, ::std::const_iterator<IntSpan::iterator>>);
 static_assert(::std::same_as<IntSpan::const_reverse_iterator, ::std::const_iterator<IntSpan::reverse_iterator>>);
 #else

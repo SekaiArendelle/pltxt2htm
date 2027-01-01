@@ -34,7 +34,7 @@ constexpr auto is_match_impl(::pltxt2htm::container::U8StringView str) noexcept 
 
     pltxt2htm_assert(literal_str.size() <= str.size(), u8"Input string is shorter than the match literal");
 
-#if __cpp_expansion_statements >= 202506L
+#if defined(__cpp_expansion_statements) && __cpp_expansion_statements >= 202506L
     // TODO use `template for (constexpr auto [I, expect] : literal_str | ::std::views::enumerate)` instead
     template for (constexpr ::std::size_t I : ::std::ranges::views::iota(::std::size_t{}, literal_str.size())) {
         constexpr auto expect = literal_str[I];
