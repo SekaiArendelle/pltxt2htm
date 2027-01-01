@@ -2,6 +2,9 @@
 
 #include <algorithm>
 #include <concepts>
+#include <iterator>
+#include <memory>
+#include <ranges>
 #include <type_traits>
 #include <utility>
 
@@ -17,6 +20,193 @@ using U8String = ::pltxt2htm::container::U8String;
 using U8StringView = ::pltxt2htm::container::U8StringView;
 
 static_assert(!can_call_empty<U8String>);
+
+// Copies of this input iterator share the cursor; the sentinel is a distinct type.
+template<typename Char, bool NothrowAccess = true, bool NothrowIteration = true>
+struct StringAppendInputRange {
+    Char const* current;
+    Char const* last;
+
+    struct Sentinel {
+        Char const* last;
+    };
+
+    struct Iterator {
+        using value_type = Char;
+        using difference_type = ::std::ptrdiff_t;
+        using iterator_concept = ::std::input_iterator_tag;
+
+        Char const** current;
+
+        constexpr auto operator*() const noexcept(NothrowIteration) -> Char const& {
+            return **current;
+        }
+
+        constexpr auto operator++() noexcept(NothrowIteration) -> Iterator& {
+            ++*current;
+            return *this;
+        }
+
+        constexpr void operator++(int) noexcept(NothrowIteration) {
+            ++*this;
+        }
+
+        friend constexpr auto operator==(Iterator iterator, Sentinel sentinel) noexcept(NothrowIteration) -> bool {
+            return *iterator.current == sentinel.last;
+        }
+    };
+
+    constexpr auto begin() noexcept(NothrowAccess) -> Iterator {
+        return Iterator{::std::addressof(current)};
+    }
+
+    constexpr auto end() noexcept(NothrowAccess) -> Sentinel {
+        return Sentinel{last};
+    }
+};
+
+template<typename Char>
+struct StringAppendSizedSentinel {
+    Char const* last{};
+
+    friend constexpr auto operator==(Char const* first, StringAppendSizedSentinel sentinel) noexcept -> bool {
+        return first == sentinel.last;
+    }
+
+    friend constexpr auto operator-(StringAppendSizedSentinel sentinel, Char const* first) noexcept
+        -> ::std::ptrdiff_t {
+        return sentinel.last - first;
+    }
+
+    friend constexpr auto operator-(Char const* first, StringAppendSizedSentinel sentinel) noexcept
+        -> ::std::ptrdiff_t {
+        return first - sentinel.last;
+    }
+};
+
+template<typename Char, bool NothrowConversion = true>
+struct StringAppendCharacter {
+    Char value;
+
+    constexpr operator Char() const& noexcept(NothrowConversion) {
+        return value;
+    }
+
+    operator Char() && = delete;
+};
+
+template<typename String, typename Range>
+concept CanStringAppendRange = requires(String& string, Range&& range) {
+    { string.append_range(::std::forward<Range>(range)) } noexcept -> ::std::same_as<void>;
+};
+
+template<typename String, typename Iterator, typename Sentinel>
+concept CanStringAppendInput =
+    requires(String& string, Iterator first, Sentinel last) { string.append(::std::move(first), ::std::move(last)); };
+
+static_assert(::std::ranges::input_range<StringAppendInputRange<char>>);
+static_assert(!::std::ranges::forward_range<StringAppendInputRange<char>>);
+static_assert(!::std::same_as<::std::ranges::iterator_t<StringAppendInputRange<char>>,
+                              ::std::ranges::sentinel_t<StringAppendInputRange<char>>>);
+static_assert(CanStringAppendRange<U8String, StringAppendInputRange<char8_t>>);
+static_assert(!CanStringAppendRange<U8String, StringAppendInputRange<char8_t, false>>);
+static_assert(!CanStringAppendRange<U8String, StringAppendInputRange<char8_t, true, false>>);
+static_assert(!CanStringAppendInput<U8String, StringAppendInputRange<char8_t, true, false>::Iterator,
+                                    StringAppendInputRange<char8_t, true, false>::Sentinel>);
+static_assert(CanStringAppendRange<U8String, StringAppendCharacter<char8_t> (&)[1]>);
+static_assert(!CanStringAppendRange<U8String, StringAppendCharacter<char8_t, false> (&)[1]>);
+static_assert(
+    !CanStringAppendInput<U8String, StringAppendCharacter<char8_t, false>*, StringAppendCharacter<char8_t, false>*>);
+
+template<typename Char>
+[[nodiscard]]
+constexpr auto test_string_append_range() noexcept -> bool {
+    using String = ::pltxt2htm::container::BasicString<Char>;
+    constexpr Char source[]{static_cast<Char>('a'), Char{}, static_cast<Char>('b'), Char{}};
+    String string{};
+    StringAppendInputRange<Char> empty{source, source};
+    string.append_range(empty);
+    string.append(source, source);
+    string.append_range(::pltxt2htm::container::BasicStringView<Char>{source, 0});
+    if (!string.is_empty() || string.c_str()[0] != Char{}) {
+        return false;
+    }
+    string.append(source); // The array overload omits only the final null.
+    if constexpr (::std::same_as<Char, char>) {
+        string.append_range("a\0b");
+    }
+    else {
+        string.append_range(u8"a\0b");
+    }
+    if (string.size() != 7 || string[1] != Char{} || string[3] != source[0] || string[4] != Char{} ||
+        string[5] != source[2] || string[6] != Char{} || string[7] != Char{}) {
+        return false;
+    }
+    string.clear();
+    StringAppendInputRange<Char> input{source, source + 3};
+    string.append_range(input);
+    string.append_range(input); // A single-pass range stays consumed.
+    if (input.current != input.last || string.size() != 3 || string[0] != source[0] || string[1] != Char{} ||
+        string[2] != source[2] || string[3] != Char{}) {
+        return false;
+    }
+    string.clear();
+    StringAppendInputRange<Char> core_input{source, source + 3};
+    string.append(core_input.begin(), core_input.end());
+    if (string.size() != 3 || string[1] != Char{} || string[3] != Char{}) {
+        return false;
+    }
+    StringAppendCharacter<Char> characters[]{{source[0]}, {source[2]}};
+    string.append_range(::std::move(characters)); // Still dereferences to lvalues.
+    return string.size() == 5 && string[3] == source[0] && string[4] == source[2] && string[5] == Char{};
+}
+
+template<typename Char>
+[[nodiscard]]
+constexpr auto test_string_append_contiguous_self() noexcept -> bool {
+    using String = ::pltxt2htm::container::BasicString<Char>;
+    String string{};
+    string.push_back(static_cast<Char>('a'));
+    while (string.size() < string.capacity()) {
+        string.push_back(static_cast<Char>('b'));
+    }
+    auto old_size = string.size();
+    // Mutable pointers must not be hijacked by a non-alias-safe generic loop.
+    string.append(string.data(), string.data() + old_size);
+    if (string.size() != old_size * 2 || string[old_size] != static_cast<Char>('a') ||
+        string[string.size()] != Char{}) {
+        return false;
+    }
+    while (string.size() < string.capacity()) {
+        string.push_back(static_cast<Char>('b'));
+    }
+    old_size = string.size();
+    string.append_range(::pltxt2htm::container::BasicStringView<Char>{string.data(), string.size()});
+    if (string.size() != old_size * 2 || string[old_size] != static_cast<Char>('a') ||
+        string[string.size()] != Char{}) {
+        return false;
+    }
+    string.reserve(string.size() * 2 + 4);
+    string.push_back(Char{});
+    old_size = string.size();
+    auto const storage = string.data();
+    // Copy a self suffix containing an embedded null without growing.
+    string.append(string.data() + old_size - 2, string.data() + old_size);
+    if (string.data() != storage || string.size() != old_size + 2 || string[old_size + 1] != Char{} ||
+        string[old_size + 2] != Char{}) {
+        return false;
+    }
+    old_size = string.size();
+    string.append(string.cbegin(), StringAppendSizedSentinel<Char>{string.cbegin() + 1});
+    string.append_range(::pltxt2htm::container::BasicStringView<Char>{string.data(), 1});
+    return string.data() == storage && string.size() == old_size + 2 && string[old_size] == static_cast<Char>('a') &&
+           string[old_size + 1] == static_cast<Char>('a') && string[string.size()] == Char{};
+}
+
+static_assert(test_string_append_range<char>());
+static_assert(test_string_append_range<char8_t>());
+static_assert(test_string_append_contiguous_self<char>());
+static_assert(test_string_append_contiguous_self<char8_t>());
 
 [[nodiscard]]
 constexpr auto test_assign_growth_and_range() noexcept -> bool {
@@ -244,6 +434,26 @@ constexpr auto test_string_c_str_prefix_suffix() noexcept -> bool {
 static_assert(test_string_c_str_prefix_suffix());
 
 TEST_SUITE("container_string") {
+    TEST_CASE("input append and append_range") {
+        CHECK(test_string_append_range<char>());
+        CHECK(test_string_append_range<char8_t>());
+        CHECK(test_string_append_contiguous_self<char>());
+        CHECK(test_string_append_contiguous_self<char8_t>());
+    }
+
+    TEST_CASE("overlapping mutable pointer append") {
+        U8String string{u8"a"};
+        string.reserve(8);
+        auto const storage = string.data();
+        string.append(string.data(), string.data() + 2); // Copy the old terminator too.
+        CHECK(string.data() == storage);
+        CHECK(string.size() == 3);
+        CHECK(string[0] == u8'a');
+        CHECK(string[1] == u8'a');
+        CHECK(string[2] == u8'\0');
+        CHECK(string[3] == u8'\0');
+    }
+
     TEST_CASE("resize and overwrite") {
         CHECK(test_string_resize_and_overwrite());
     }

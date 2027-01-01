@@ -17,6 +17,7 @@
 #include <iterator>
 #include <limits>
 #include <memory>
+#include <ranges>
 #include <type_traits>
 #include <utility>
 
@@ -669,6 +670,29 @@ public:
         }
     }
 
+    /// @pre The source range must not refer to elements of this Deque.
+    template<::std::input_iterator InputIterator, ::std::sentinel_for<InputIterator> Sentinel>
+    constexpr void append(this Deque& self, InputIterator first, Sentinel last) noexcept
+        requires (::pltxt2htm::details::nothrow_input_range<InputIterator, Sentinel> &&
+                  ::std::is_nothrow_constructible_v<value_type, ::std::iter_reference_t<InputIterator>>)
+    {
+        for (; first != last; ++first) {
+            self.emplace_back(*first);
+        }
+    }
+
+    /// @pre The source range must not refer to elements of this Deque.
+    /// @details Elements are copied or moved according to iterator dereference, not the range's value category.
+    template<::std::ranges::input_range Range>
+    constexpr void append_range(this Deque& self, Range&& range) noexcept
+        requires (::pltxt2htm::details::nothrow_range_access<Range> &&
+                  ::pltxt2htm::details::nothrow_input_range<::std::ranges::iterator_t<Range>,
+                                                            ::std::ranges::sentinel_t<Range>> &&
+                  ::std::is_nothrow_constructible_v<value_type, ::std::ranges::range_reference_t<Range>>)
+    {
+        self.append(::std::ranges::begin(range), ::std::ranges::end(range));
+    }
+
     template<typename... Args>
     constexpr auto emplace(this Deque& self, const_iterator position, Args&&... args) noexcept -> iterator
         requires (::std::is_nothrow_constructible_v<value_type, Args...> &&
@@ -704,6 +728,18 @@ public:
         return self.insert(position, values.begin(), values.end());
     }
 
+    /// @pre The source range must not refer to elements of this Deque.
+    template<::std::ranges::input_range Range>
+    constexpr auto insert_range(this Deque& self, const_iterator position, Range&& range) noexcept -> iterator
+        requires (::pltxt2htm::details::nothrow_range_access<Range> &&
+                  ::pltxt2htm::details::nothrow_move_input_range<::std::ranges::iterator_t<Range>,
+                                                                 ::std::ranges::sentinel_t<Range>> &&
+                  ::std::is_nothrow_constructible_v<value_type, ::std::ranges::range_reference_t<Range>> &&
+                  ::std::is_nothrow_move_constructible_v<value_type> && ::std::is_nothrow_move_assignable_v<value_type>)
+    {
+        return self.insert(position, ::std::ranges::begin(range), ::std::ranges::end(range));
+    }
+
     constexpr auto erase(this Deque& self, const_iterator position) noexcept -> iterator
         requires ::std::is_nothrow_move_assignable_v<value_type>;
 
@@ -723,6 +759,16 @@ public:
     {
         Deque replacement{values};
         self.swap(replacement);
+    }
+
+    template<::std::ranges::input_range Range>
+    constexpr void assign_range(this Deque& self, Range&& range) noexcept
+        requires (::pltxt2htm::details::nothrow_range_access<Range> &&
+                  ::pltxt2htm::details::nothrow_move_input_range<::std::ranges::iterator_t<Range>,
+                                                                 ::std::ranges::sentinel_t<Range>> &&
+                  ::std::is_nothrow_constructible_v<value_type, ::std::ranges::range_reference_t<Range>>)
+    {
+        self.assign(::std::ranges::begin(range), ::std::ranges::end(range));
     }
 
     constexpr void swap(this Deque& self, Deque& other) noexcept {
