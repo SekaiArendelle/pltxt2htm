@@ -70,13 +70,13 @@ TEST_SUITE("pl_experiment_tag") {
         CHECK(html == answer);
     }
 
-    TEST_CASE("nested-same-tag-literal") {
+    TEST_CASE("nested-same-id-flattened") {
         auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(
             u8"<Experiment=642cf37a494746375aae306a><experiment=642cf37a494746375aae306a>physicsLab</experiment></"
             u8"experiment>");
         auto const& answer =
             u8"<a href=\"localhost:5173/p/Experiment/642cf37a494746375aae306a\" "
-            u8"internal>&lt;experiment=642cf37a494746375aae306a&gt;physicsLab</a>&lt;/experiment&gt;";
+            u8"internal>physicsLab</a>";
         CHECK(html == answer);
     }
 
@@ -108,14 +108,17 @@ TEST_SUITE("pl_experiment_tag") {
         CHECK(html == answer);
     }
 
-    TEST_CASE("nested-subtag-literal") {
-        auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(
-            u8"<experiment=642cf37a494746375aae306a>text<experiment=642cf37a494746375aae306a>text</experiment></"
-            u8"experiment>");
+    TEST_CASE("nested-same-id-keeps-tail") {
+        auto const& input =
+            u8"<experiment=642cf37a494746375aae306a>x<experiment=642cf37a494746375aae306a>"
+            u8"<experiment=642CF37A494746375AAE306A><b>y</b></experiment></experiment>z</experiment>!";
         auto const& answer =
-            u8"<a href=\"localhost:5173/p/Experiment/642cf37a494746375aae306a\" "
-            u8"internal>text&lt;experiment=642cf37a494746375aae306a&gt;text</a>&lt;/experiment&gt;";
-        CHECK(html == answer);
+            u8"<a href=\"localhost:5173/p/Experiment/642cf37a494746375aae306a\" internal>x<strong>y</strong>z</a>!";
+        CHECK(::pltxt2htm_test::pltxt2fixedadv_htmld(input) == answer);
+        CHECK(::pltxt2htm_test::inline_pltxt4unittest(input) == answer);
+        CHECK(::pltxt2htm_test::pltxt2common_htmld(input) == u8"x<strong>y</strong>z!");
+        CHECK(::pltxt2htm_test::pltxt2plunity_introduction(input) ==
+              u8"<experiment=642cf37a494746375aae306a>x<b>y</b>z</experiment>!");
     }
 
     TEST_CASE("nested-id-mismatch-literal") {

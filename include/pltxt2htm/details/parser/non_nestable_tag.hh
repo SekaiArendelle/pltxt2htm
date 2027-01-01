@@ -18,7 +18,6 @@
 #include "../../container/string_view.hh"
 #include "../literal_string_match.hh"
 #include "../../ast/ast.hh"
-#include "../../ast/node_kind.hh"
 
 #include "try_parse.hh"
 #include "frame_context.hh"
@@ -44,58 +43,7 @@ constexpr auto try_parse_non_nestable_equal_sign_tag(
     if (result.has_value() == false) {
         return ::pltxt2htm::container::nullopt;
     }
-    // skip
-    // e.g. <experiment><experiment>test</experiment>text</experiment>
-    // e.g. <experiment><a><experiment>test</experiment>text</a>text</experiment>
-    if (call_stack.contains_frame_if([](ParserFrame const& frame) noexcept {
-            auto const nested_tag_type = frame.get_nested_tag_type();
-            return nested_tag_type == ::pltxt2htm::NodeKind::pl_experiment ||
-                   nested_tag_type == ::pltxt2htm::NodeKind::pl_discussion ||
-                   nested_tag_type == ::pltxt2htm::NodeKind::pl_experiments ||
-                   nested_tag_type == ::pltxt2htm::NodeKind::pl_discussions ||
-                   nested_tag_type == ::pltxt2htm::NodeKind::pl_external ||
-                   nested_tag_type == ::pltxt2htm::NodeKind::unity_link ||
-                   nested_tag_type == ::pltxt2htm::NodeKind::pl_trigger ||
-                   nested_tag_type == ::pltxt2htm::NodeKind::pl_internal;
-        })) {
-        return ::pltxt2htm::container::nullopt;
-    }
-    return result;
-}
-
-/**
- * @brief Parse an ObjectId-bearing equals-sign tag and reject it when nested inside non-nestable
- *        link/reference tags.
- * Contract mode follows PLTXT2HTM_CONTRACTS.
- * @tparam prefix_str Tag-name prefix used by `try_parse_object_id_tag`.
- * @param[in] pltext The input text to parse at current position.
- * @param[in] call_stack Active parser stack used to detect forbidden nesting.
- * @return Parsed tag result on success, otherwise nullopt.
- */
-template<U8LiteralString prefix_str>
-[[nodiscard]]
-constexpr auto try_parse_non_nestable_object_id_tag(
-    ::pltxt2htm::container::U8StringView pltext,
-    ::pltxt2htm::details::CallStack<ParserFrame> const& call_stack) noexcept
-    -> ::pltxt2htm::container::Optional<TryParseObjectIdTagResult> {
-    auto result = ::pltxt2htm::details::try_parse_object_id_tag<prefix_str>(pltext);
-    if (result.has_value() == false) {
-        return ::pltxt2htm::container::nullopt;
-    }
-    // skip
-    // e.g. <experiment><experiment>test</experiment>text</experiment>
-    // e.g. <experiment><a><experiment>test</experiment>text</a>text</experiment>
-    if (call_stack.contains_frame_if([](ParserFrame const& frame) noexcept {
-            auto const nested_tag_type = frame.get_nested_tag_type();
-            return nested_tag_type == ::pltxt2htm::NodeKind::pl_experiment ||
-                   nested_tag_type == ::pltxt2htm::NodeKind::pl_discussion ||
-                   nested_tag_type == ::pltxt2htm::NodeKind::pl_experiments ||
-                   nested_tag_type == ::pltxt2htm::NodeKind::pl_discussions ||
-                   nested_tag_type == ::pltxt2htm::NodeKind::pl_external ||
-                   nested_tag_type == ::pltxt2htm::NodeKind::unity_link ||
-                   nested_tag_type == ::pltxt2htm::NodeKind::pl_trigger ||
-                   nested_tag_type == ::pltxt2htm::NodeKind::pl_internal;
-        })) {
+    if (::pltxt2htm::details::has_blocking_link_frame(call_stack)) {
         return ::pltxt2htm::container::nullopt;
     }
     return result;

@@ -45,13 +45,13 @@ TEST_SUITE("pl_discussion_tag") {
         CHECK(html == answer);
     }
 
-    TEST_CASE("nested-same-tag-literal") {
+    TEST_CASE("nested-same-id-flattened") {
         auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(
             u8"<Discussion=642cf37a494746375aae306a><discussion=642cf37a494746375aae306a>physicsLab</discussion></"
             u8"Discussion>");
         auto const& answer =
             u8"<a href=\"localhost:5173/p/Discussion/642cf37a494746375aae306a\" "
-            u8"internal>&lt;discussion=642cf37a494746375aae306a&gt;physicsLab</a>&lt;/Discussion&gt;";
+            u8"internal>physicsLab</a>";
         CHECK(html == answer);
     }
 
@@ -64,14 +64,17 @@ TEST_SUITE("pl_discussion_tag") {
         CHECK(html == answer);
     }
 
-    TEST_CASE("nested-subtag-literal") {
-        auto html = ::pltxt2htm_test::pltxt2fixedadv_htmld(
-            u8"<discussion=642cf37a494746375aae306a>text<discussion=642cf37a494746375aae306a>text</discussion></"
-            u8"Discussion>");
+    TEST_CASE("nested-same-id-keeps-tail") {
+        auto const& input =
+            u8"<discussion=642cf37a494746375aae306a>x<discussion=642cf37a494746375aae306a>"
+            u8"<discussion=642CF37A494746375AAE306A><b>y</b></discussion></discussion>z</discussion>!";
         auto const& answer =
-            u8"<a href=\"localhost:5173/p/Discussion/642cf37a494746375aae306a\" "
-            u8"internal>text&lt;discussion=642cf37a494746375aae306a&gt;text</a>&lt;/Discussion&gt;";
-        CHECK(html == answer);
+            u8"<a href=\"localhost:5173/p/Discussion/642cf37a494746375aae306a\" internal>x<strong>y</strong>z</a>!";
+        CHECK(::pltxt2htm_test::pltxt2fixedadv_htmld(input) == answer);
+        CHECK(::pltxt2htm_test::inline_pltxt4unittest(input) == answer);
+        CHECK(::pltxt2htm_test::pltxt2common_htmld(input) == u8"x<strong>y</strong>z!");
+        CHECK(::pltxt2htm_test::pltxt2plunity_introduction(input) ==
+              u8"<discussion=642cf37a494746375aae306a>x<b>y</b>z</discussion>!");
     }
 
     TEST_CASE("nested-other-id-literal") {
