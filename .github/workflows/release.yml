@@ -464,6 +464,35 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
+  riscv64-linux-musl-cli:
+    strategy:
+      fail-fast: false
+      matrix:
+        build-mode: [debug, release]
+
+    name: riscv64-linux-musl (cli/, ${{ matrix.build-mode }} mode)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Build docker image
+        run: |
+          docker build -f cli/docker/riscv64-linux-musl/Dockerfile --build-arg mode=${{ matrix.build-mode }} -t riscv64-linux-musl-pltxt2htm-cmd-${{ matrix.build-mode }} .
+
+      - name: Copy binary
+        run: |
+          docker run -d --name riscv64-linux-musl-pltxt2htm-cmd-${{ matrix.build-mode }} riscv64-linux-musl-pltxt2htm-cmd-${{ matrix.build-mode }}
+          docker cp riscv64-linux-musl-pltxt2htm-cmd-${{ matrix.build-mode }}:/pltxt2htm/cli/riscv64-linux-musl-pltxt2htm-cmd-${{ matrix.build-mode }}.tar.xz .
+
+      - name: Upload binary
+        uses: softprops/action-gh-release@v2
+        with:
+          files: riscv64-linux-musl-pltxt2htm-cmd-${{ matrix.build-mode }}.tar.xz
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
   loongarch64-linux-musl-cli:
     strategy:
       fail-fast: false
