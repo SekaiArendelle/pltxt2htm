@@ -1,10 +1,8 @@
-import assert from "node:assert/strict";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
-const { default: createModule } = await import(pathToFileURL(resolve(process.argv[2])).href);
-const module = await createModule();
-const parse = module.cwrap("common_parser", "number", ["string"]);
-const result = module.UTF8ToString(parse("<b>test"));
-assert.equal(result, "<strong>test</strong>");
-console.log(result);
+const { default: createPltxt2htm } = await import(pathToFileURL(resolve(process.argv[2])).href);
+const pltxt2htm = await createPltxt2htm();
+
+console.log(pltxt2htm.commonParser("<b>test"));
+console.log(pltxt2htm.fixedadvParser("{Author}: {Project}", { author: "Alice", project: "Demo" }));
