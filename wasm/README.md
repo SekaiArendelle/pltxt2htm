@@ -11,20 +11,7 @@ No npm dependencies are required. In a browser, use a module script and serve th
 
 ## Usage
 
-```js
-import createPltxt2htm from "./pltxt2htm.js";
-
-const parser = await createPltxt2htm();
-console.log(parser.version);
-console.log(parser.commonParser("<b>Hello</b>")); // <strong>Hello</strong>
-console.log(parser.fixedadvParser("{Author}/{Project}/{CoAuthors}", {
-    host: "https://example.org",
-    project: "Demo",
-    visitor: "Carol",
-    author: "Alice",
-    coauthors: ["Bob", "Dan"],
-})); // Alice/Demo/Bob,Dan
-```
+See [examples/basic.mjs](examples/basic.mjs) for a runnable example.
 
 Initialization is asynchronous. Each factory call creates an independent instance; reuse it for synchronous parsing. The factory accepts Emscripten options such as `locateFile` for a custom Wasm URL. TypeScript consumers can import `ParseContext`, `Pltxt2htm` and `ModuleOptions` with `import type` from the same module.
 
