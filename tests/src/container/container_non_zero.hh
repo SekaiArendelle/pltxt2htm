@@ -1,5 +1,6 @@
 #pragma once
 
+#include <compare>
 #include <concepts>
 #include <cstddef>
 #include <cstdint>
@@ -68,6 +69,11 @@ static_assert(can_compare_non_zero_with<double>);
 static_assert(can_compare_non_zero_with<long double>);
 static_assert(!can_compare_non_zero_with<int*>);
 static_assert(!can_compare_non_zero_with<::std::nullptr_t>);
+static_assert(::std::is_trivially_move_constructible_v<NonZeroUsize>);
+static_assert(::std::is_trivially_move_assignable_v<NonZeroUsize>);
+static_assert(::std::is_nothrow_move_constructible_v<NonZeroUsize>);
+static_assert(::std::is_nothrow_move_assignable_v<NonZeroUsize>);
+static_assert(!::std::is_assignable_v<NonZeroUsize&&, NonZeroUsize>);
 static_assert(::std::same_as<decltype(::std::declval<NonZeroUsize const&>().get()), ::std::size_t>);
 
 template<typename T>
@@ -115,5 +121,63 @@ consteval auto test_non_zero_conversions() noexcept -> bool {
 }
 
 static_assert(test_non_zero_conversions());
+
+namespace non_zero_tests {
+
+using ::pltxt2htm::container::NonZeroU8;
+using ::pltxt2htm::container::NonZeroU16;
+using ::pltxt2htm::container::NonZeroU64;
+
+static_assert(::std::is_convertible_v<NonZeroU8, NonZeroU64>);
+static_assert(::std::is_assignable_v<NonZeroU64&, NonZeroU8>);
+static_assert(!::std::is_constructible_v<NonZeroU8, NonZeroU64>);
+static_assert(!::std::is_assignable_v<NonZeroU8&, NonZeroU64>);
+static_assert(!::std::is_assignable_v<NonZeroU8&, unsigned>);
+
+constexpr auto byte = NonZeroU8::from(255);
+constexpr auto wide = NonZeroU64::from(256);
+constexpr NonZeroU64 widened = byte;
+static_assert(byte == widened && widened == byte && byte != wide);
+static_assert(byte < wide && wide > byte && widened >= byte && byte <= widened);
+static_assert(byte < 256 && 256 > byte && byte > true && false < byte);
+static_assert(-1 < NonZeroU64::from(::std::numeric_limits<::std::uint64_t>::max()));
+static_assert(byte < 255.5 && 255.5 > byte && (byte <=> 255.0f) == ::std::partial_ordering::equivalent);
+static_assert((byte <=> ::std::numeric_limits<double>::quiet_NaN()) == ::std::partial_ordering::unordered);
+
+static_assert(::std::same_as<decltype(byte | byte), NonZeroU8>);
+static_assert(::std::same_as<decltype(byte | wide), NonZeroU64>);
+static_assert(::std::same_as<decltype(wide | byte), NonZeroU64>);
+static_assert(::std::same_as<decltype(byte | ::std::uint8_t{}), NonZeroU8>);
+static_assert(::std::same_as<decltype(::std::uint8_t{} | byte), NonZeroU8>);
+static_assert((byte | wide) == 511 && (wide | byte) == 511);
+constexpr auto code = ::pltxt2htm::container::NonZero<char16_t>::from(256);
+constexpr auto word = NonZeroU16::from(1);
+static_assert(::std::same_as<decltype(code | word), decltype(word | code)>);
+static_assert((code | word).get() == 257 && (word | code).get() == 257);
+
+template<typename L, typename R>
+concept can_or_assign = requires(L& left, R right) {
+    { left |= right } -> ::std::same_as<L&>;
+};
+
+static_assert(can_or_assign<NonZeroU16, NonZeroU8>);
+static_assert(!can_or_assign<NonZeroU8, NonZeroU16>);
+static_assert(!can_or_assign<NonZeroU8, ::std::uint16_t>);
+
+constexpr auto test_preserving_operations() noexcept -> bool {
+    auto value = NonZeroU16::from(1);
+    value = NonZeroU8::from(2);
+    (value |= ::std::uint16_t{256}) |= NonZeroU8::from(1);
+    auto const high = NonZeroU8::from(128);
+    return value == 259 && (high | ::std::uint8_t{}) == high && (::std::uint8_t{1} | high) == 129;
+}
+
+static_assert(test_preserving_operations());
+
+TEST_CASE("NonZero widening and bitwise OR") {
+    CHECK(test_preserving_operations());
+}
+
+} // namespace non_zero_tests
 
 #include <pltxt2htm/details/macros/pop_macro_hygiene.hh>
