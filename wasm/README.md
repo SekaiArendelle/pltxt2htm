@@ -13,11 +13,9 @@ No npm dependencies are required. In a browser, use a module script and serve th
 
 See [examples/basic.mjs](examples/basic.mjs) for a runnable example.
 
-Initialization is asynchronous. Each factory call creates an independent instance; reuse it for synchronous parsing. The factory accepts Emscripten options such as `locateFile` for a custom Wasm URL. TypeScript consumers can import `ParseContext`, `Pltxt2htm` and `ModuleOptions` with `import type` from the same module.
+Initialization is asynchronous. Each factory call creates an independent instance; reuse it for synchronous parsing. The factory accepts Emscripten options such as `locateFile` for a custom Wasm URL.
 
-- `commonParser(text)` returns an HTML string without expanding project macros.
-- `fixedadvParser(text, context?)` returns HTML with Physics-Lab links and macros. `host` supplies the link base. `host`, `project`, `visitor` and `author` default to empty strings. `coauthors` is an array of IDs, joined with commas; an omitted or empty list renders as `None`.
-- `version` is the compiled library version as a `major.minor.patch` string.
+`commonParser` returns HTML without expanding project macros. `fixedadvParser` returns HTML with Physics-Lab links and macros; `host` supplies the link base, and the context fields are declared in [js/pltxt2htm.d.ts](js/pltxt2htm.d.ts). `version` is the compiled library version.
 
 Pass the **whole document**. The binding encodes all arguments into one temporary Wasm heap allocation and releases both the input and the HTML buffer after conversion. It does not split tags or code blocks at a byte limit. Available Wasm heap memory still limits document size. Embedded NULs and unpaired UTF-16 surrogates throw `TypeError` rather than silently changing the input. An aborted Wasm instance should be discarded.
 
@@ -36,6 +34,6 @@ pixi run -e wasm test-wasm
 pixi run -e wasm test-wasm release
 ```
 
-The output is in `wasm/build-pixi-debug/` or `wasm/build-pixi-release/`. `run-wasm-example` runs [the example](examples/basic.mjs) and `test-wasm` runs [the binding tests](tests/binding.mjs). Both tasks build the module first and use Node.js. The [Docker release build](docker/wasm32-unknown-emscripten/README.md) runs both against the installed files before packaging them.
+The output is in `wasm/build-pixi-debug/` or `wasm/build-pixi-release/`. `run-wasm-example` runs the example and `test-wasm` runs [the binding tests](tests/binding.mjs). The [Docker release build](docker/wasm32-unknown-emscripten/README.md) runs both against the installed files before packaging them.
 
-Edit [js/binding.js](js/binding.js), not the generated loader. Emscripten includes it via `--pre-js` in each module factory. Keep the public API in sync with [js/pltxt2htm.d.ts](js/pltxt2htm.d.ts).
+Edit [js/binding.js](js/binding.js), not the generated loader, and keep its public API in sync with [js/pltxt2htm.d.ts](js/pltxt2htm.d.ts).
