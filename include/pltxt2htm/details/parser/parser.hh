@@ -20,6 +20,7 @@
 #include "md_table.hh"
 #include "html_table.hh"
 #include "frame_context.hh"
+#include "icofont.hh"
 #include "non_nestable_tag.hh"
 #include "try_parse.hh"
 #include "../macros/push_features.hh"
@@ -480,6 +481,13 @@ entry:
                 continue;
             }
             char8_t const chr{pltext[current_index]};
+            if (chr == u8':' || chr == char8_t{0xEF}) {
+                auto const consumed = ::pltxt2htm::details::try_append_icofont(pltext.subview(current_index), result);
+                if (consumed != 0) {
+                    current_index += consumed;
+                    continue;
+                }
+            }
 
             if (chr == u8'\n') {
                 result.push_back(::pltxt2htm::PlTxtNode::template emplace<::pltxt2htm::LineBreak>());

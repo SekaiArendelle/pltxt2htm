@@ -75,6 +75,9 @@ Quantum-Physics tags:
 | `sub` (Unity TextMeshPro subscript) | Supported |
 | `font` (Unity TextMeshPro font) | Not supported |
 | `{Project}` / `{Visitor}` / `{Author}` / `{CoAuthors}` | Supported macros |
+| IcoFont: `:heart:` / `:star,#FF0000:` | Supported |
+
+IcoFont names are case-sensitive. Either colon can be full-width (`：`). The name and optional comma-separated color together may contain up to 30 characters. Unknown names and invalid colors stay literal. Both HTML and Unity emit the Physics-Lab 2.0 private-use glyphs. Supply a compatible IcoFont fallback font in the host application; the library does not embed a font.
 
 > Any new features (e.g. markdown extensions) may break existing Quantum-Physics texts, but compatibility concerns do not block progress.
 
