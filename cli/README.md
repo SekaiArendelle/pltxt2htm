@@ -49,6 +49,10 @@ See [Docker build](docker/aarch64-linux-musl/README.md).
 
 See [Docker build](docker/aarch64-apple-darwin24/README.md).
 
+### riscv64-linux-musl
+
+See [Docker build](docker/riscv64-linux-musl/README.md) (RV64GC, LP64D).
+
 ### loongarch64-linux-musl
 
 See [Docker build](docker/loongarch64-linux-musl/README.md).

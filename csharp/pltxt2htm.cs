@@ -41,7 +41,7 @@ public static class Pltxt2Htm
     /// </summary>
     public static string GetStringFromIntPtr(IntPtr ptr) {
         Debug.Assert(ptr != IntPtr.Zero, "GetStringFromIntPtr received null pointer");
-        return Marshal.PtrToStringUTF8(ptr);
+        return Marshal.PtrToStringUTF8(ptr)!;
     }
 
     public static string CommonParser(string text) {

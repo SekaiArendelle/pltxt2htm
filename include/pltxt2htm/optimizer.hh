@@ -15,6 +15,7 @@
 #include "ast/ast.hh"
 #include "ast/font_size.hh"
 #include "ast/value_unit.hh"
+#include "ast/voffset_value.hh"
 #include "ast/vertical_align_value.hh"
 #include "details/literal_string_match.hh"
 #include "details/macros/push_features.hh"
@@ -103,7 +104,7 @@ public:
  */
 class OptimizerContextWithUnityVoffsetTagInfo {
 public:
-    ::pltxt2htm::ValueWithUnit<::std::ptrdiff_t> value; ///< Vertical offset value+unit (e.g., 5px in voffset=5)
+    ::pltxt2htm::VoffsetValue value; ///< Vertical offset value+unit (e.g., 5px in voffset=5)
 };
 
 /**
@@ -511,8 +512,7 @@ public:
     }
 
     [[nodiscard]]
-    constexpr auto get_unity_voffset_tag_value(this auto const& self) noexcept
-        -> ::pltxt2htm::ValueWithUnit<::std::ptrdiff_t> {
+    constexpr auto get_unity_voffset_tag_value(this auto const& self) noexcept -> ::pltxt2htm::VoffsetValue {
         auto&& context_data_ref = self.context_data;
         pltxt2htm_assert(context_data_ref.kind == ::pltxt2htm::NodeKind::unity_voffset, u8"context kind mismatch");
         return context_data_ref.unity_voffset_tag.value;

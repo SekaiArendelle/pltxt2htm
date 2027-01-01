@@ -286,8 +286,24 @@ public:
     [[nodiscard]]
     constexpr auto back(this BasicStringView const& self) noexcept -> const_reference;
 
+    /// Reserve substr for owning copies; use subview for borrowed slices.
+    constexpr auto substr(this BasicStringView const&, size_type = 0, size_type = npos) noexcept
+        -> BasicStringView = delete
+#if __cpp_deleted_function >= 202403L
+    #if defined __clang__
+        #pragma clang diagnostic push
+        #pragma clang diagnostic ignored "-Wc++26-extensions"
+    #endif
+        ("substr is reserved for owning copies; use subview() for a borrowed slice")
+    #if defined __clang__
+        #pragma clang diagnostic pop
+    #endif
+#endif
+        ;
+
+    /// Borrows a view, clipping count to the remaining length.
     [[nodiscard]]
-    constexpr auto subview(this BasicStringView const& self, size_type position, size_type count = npos) noexcept
+    constexpr auto subview(this BasicStringView const& self, size_type position = 0, size_type count = npos) noexcept
         -> BasicStringView;
 
     /**

@@ -14,8 +14,8 @@ Test conversion through `<precompile.hh>` without directly including `pltxt2htm`
 headers. The wrappers in `support/precompile/src/precompile.cpp` handle the
 library calls.
 
-After changing the Windows symbol manifest, regenerate and verify the declarations
-and aliases using the [Windows symbol generator](../scripts/docker/windows-symbols/README.md).
+After changing the external symbol manifest, regenerate and verify the declarations
+and aliases using the [external symbol generator](../scripts/docker/gen-symbols/README.md).
 
 ## CMake options
 
