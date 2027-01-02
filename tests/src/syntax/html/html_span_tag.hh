@@ -601,54 +601,156 @@ TEST_SUITE("html_span_tag") {
         CHECK(html == answer);
     }
 
-    TEST_CASE("vertical-align-css-values-match-text-and-title-backends") {
-        struct ValueCase {
-            ::pltxt2htm::container::U8StringView input;
-            ::pltxt2htm::container::U8StringView output;
-        };
-
-        constexpr ValueCase cases[]{
-            {u8"baseline", u8"baseline"},
-            {u8"sub", u8"sub"},
-            {u8"super", u8"super"},
-            {u8"text-top", u8"text-top"},
-            {u8"text-bottom", u8"text-bottom"},
-            {u8"middle", u8"middle"},
-            {u8"top", u8"top"},
-            {u8"bottom", u8"bottom"},
-            {u8"-005", u8"-5px"},
-            {u8"-5px", u8"-5px"},
-            {u8"-20%", u8"-20%"},
-            {u8"-10em", u8"-10em"},
-        };
-        for (auto const& entry : cases) {
-            CAPTURE(entry.input);
-            auto input = ::pltxt2htm::container::U8String{u8"<span style=\"vertical-align:"};
-            input.append(entry.input);
-            input.append(u8"\">text</span>");
-            auto expected = ::pltxt2htm::container::U8String{u8"<span style=\"vertical-align:"};
-            expected.append(entry.output);
-            expected.append(u8";\">text</span>");
-            CHECK(::pltxt2htm_test::pltxt2fixedadv_htmld(input) == expected);
-            CHECK(::pltxt2htm_test::pltxt2common_htmld(input) == expected);
-            CHECK(::pltxt2htm_test::pltxt4htmlunittest(input) == expected);
-        }
+    TEST_CASE("vertical-align-baseline-css-value") {
+        auto const& input = u8"<span style=\"vertical-align:baseline\">text</span>";
+        auto const& expected = u8"<span style=\"vertical-align:baseline;\">text</span>";
+        CHECK(::pltxt2htm_test::pltxt2fixedadv_htmld(input) == expected);
+        CHECK(::pltxt2htm_test::pltxt2common_htmld(input) == expected);
+        CHECK(::pltxt2htm_test::pltxt4htmlunittest(input) == expected);
     }
 
-    TEST_CASE("vertical-align-trailing-punctuation-and-zero-units-stay-literal") {
-        ::pltxt2htm::container::U8StringView constexpr values[]{u8"super-extra", u8"sub_", u8"12rem", u8"12pxfoo",
-                                                                u8"12.5px",      u8"0px",  u8"-0em",  u8"00%"};
-        for (auto const value : values) {
-            CAPTURE(value);
-            auto input = ::pltxt2htm::container::U8String{u8"<span style=\"vertical-align:"};
-            input.append(value);
-            input.append(u8"\">text</span>");
-            auto expected = ::pltxt2htm::container::U8String{u8"&lt;span&nbsp;style=&quot;vertical-align:"};
-            expected.append(value);
-            expected.append(u8"&quot;&gt;text&lt;/span&gt;");
-            CHECK(::pltxt2htm_test::pltxt2fixedadv_htmld(input) == expected);
-            CHECK(::pltxt2htm_test::pltxt2common_htmld(input) == expected);
-        }
+    TEST_CASE("vertical-align-sub-css-value") {
+        auto const& input = u8"<span style=\"vertical-align:sub\">text</span>";
+        auto const& expected = u8"<span style=\"vertical-align:sub;\">text</span>";
+        CHECK(::pltxt2htm_test::pltxt2fixedadv_htmld(input) == expected);
+        CHECK(::pltxt2htm_test::pltxt2common_htmld(input) == expected);
+        CHECK(::pltxt2htm_test::pltxt4htmlunittest(input) == expected);
+    }
+
+    TEST_CASE("vertical-align-super-css-value") {
+        auto const& input = u8"<span style=\"vertical-align:super\">text</span>";
+        auto const& expected = u8"<span style=\"vertical-align:super;\">text</span>";
+        CHECK(::pltxt2htm_test::pltxt2fixedadv_htmld(input) == expected);
+        CHECK(::pltxt2htm_test::pltxt2common_htmld(input) == expected);
+        CHECK(::pltxt2htm_test::pltxt4htmlunittest(input) == expected);
+    }
+
+    TEST_CASE("vertical-align-text-top-css-value") {
+        auto const& input = u8"<span style=\"vertical-align:text-top\">text</span>";
+        auto const& expected = u8"<span style=\"vertical-align:text-top;\">text</span>";
+        CHECK(::pltxt2htm_test::pltxt2fixedadv_htmld(input) == expected);
+        CHECK(::pltxt2htm_test::pltxt2common_htmld(input) == expected);
+        CHECK(::pltxt2htm_test::pltxt4htmlunittest(input) == expected);
+    }
+
+    TEST_CASE("vertical-align-text-bottom-css-value") {
+        auto const& input = u8"<span style=\"vertical-align:text-bottom\">text</span>";
+        auto const& expected = u8"<span style=\"vertical-align:text-bottom;\">text</span>";
+        CHECK(::pltxt2htm_test::pltxt2fixedadv_htmld(input) == expected);
+        CHECK(::pltxt2htm_test::pltxt2common_htmld(input) == expected);
+        CHECK(::pltxt2htm_test::pltxt4htmlunittest(input) == expected);
+    }
+
+    TEST_CASE("vertical-align-middle-css-value") {
+        auto const& input = u8"<span style=\"vertical-align:middle\">text</span>";
+        auto const& expected = u8"<span style=\"vertical-align:middle;\">text</span>";
+        CHECK(::pltxt2htm_test::pltxt2fixedadv_htmld(input) == expected);
+        CHECK(::pltxt2htm_test::pltxt2common_htmld(input) == expected);
+        CHECK(::pltxt2htm_test::pltxt4htmlunittest(input) == expected);
+    }
+
+    TEST_CASE("vertical-align-top-css-value") {
+        auto const& input = u8"<span style=\"vertical-align:top\">text</span>";
+        auto const& expected = u8"<span style=\"vertical-align:top;\">text</span>";
+        CHECK(::pltxt2htm_test::pltxt2fixedadv_htmld(input) == expected);
+        CHECK(::pltxt2htm_test::pltxt2common_htmld(input) == expected);
+        CHECK(::pltxt2htm_test::pltxt4htmlunittest(input) == expected);
+    }
+
+    TEST_CASE("vertical-align-bottom-css-value") {
+        auto const& input = u8"<span style=\"vertical-align:bottom\">text</span>";
+        auto const& expected = u8"<span style=\"vertical-align:bottom;\">text</span>";
+        CHECK(::pltxt2htm_test::pltxt2fixedadv_htmld(input) == expected);
+        CHECK(::pltxt2htm_test::pltxt2common_htmld(input) == expected);
+        CHECK(::pltxt2htm_test::pltxt4htmlunittest(input) == expected);
+    }
+
+    TEST_CASE("vertical-align-zero-padded-offset-normalized") {
+        auto const& input = u8"<span style=\"vertical-align:-005\">text</span>";
+        auto const& expected = u8"<span style=\"vertical-align:-5px;\">text</span>";
+        CHECK(::pltxt2htm_test::pltxt2fixedadv_htmld(input) == expected);
+        CHECK(::pltxt2htm_test::pltxt2common_htmld(input) == expected);
+        CHECK(::pltxt2htm_test::pltxt4htmlunittest(input) == expected);
+    }
+
+    TEST_CASE("vertical-align-pixel-offset") {
+        auto const& input = u8"<span style=\"vertical-align:-5px\">text</span>";
+        auto const& expected = u8"<span style=\"vertical-align:-5px;\">text</span>";
+        CHECK(::pltxt2htm_test::pltxt2fixedadv_htmld(input) == expected);
+        CHECK(::pltxt2htm_test::pltxt2common_htmld(input) == expected);
+        CHECK(::pltxt2htm_test::pltxt4htmlunittest(input) == expected);
+    }
+
+    TEST_CASE("vertical-align-percent-offset") {
+        auto const& input = u8"<span style=\"vertical-align:-20%\">text</span>";
+        auto const& expected = u8"<span style=\"vertical-align:-20%;\">text</span>";
+        CHECK(::pltxt2htm_test::pltxt2fixedadv_htmld(input) == expected);
+        CHECK(::pltxt2htm_test::pltxt2common_htmld(input) == expected);
+        CHECK(::pltxt2htm_test::pltxt4htmlunittest(input) == expected);
+    }
+
+    TEST_CASE("vertical-align-em-offset") {
+        auto const& input = u8"<span style=\"vertical-align:-10em\">text</span>";
+        auto const& expected = u8"<span style=\"vertical-align:-10em;\">text</span>";
+        CHECK(::pltxt2htm_test::pltxt2fixedadv_htmld(input) == expected);
+        CHECK(::pltxt2htm_test::pltxt2common_htmld(input) == expected);
+        CHECK(::pltxt2htm_test::pltxt4htmlunittest(input) == expected);
+    }
+
+    TEST_CASE("vertical-align-trailing-text-stays-literal") {
+        auto const& input = u8"<span style=\"vertical-align:super-extra\">text</span>";
+        auto const& expected = u8"&lt;span&nbsp;style=&quot;vertical-align:super-extra&quot;&gt;text&lt;/span&gt;";
+        CHECK(::pltxt2htm_test::pltxt2fixedadv_htmld(input) == expected);
+        CHECK(::pltxt2htm_test::pltxt2common_htmld(input) == expected);
+    }
+
+    TEST_CASE("vertical-align-trailing-underscore-stays-literal") {
+        auto const& input = u8"<span style=\"vertical-align:sub_\">text</span>";
+        auto const& expected = u8"&lt;span&nbsp;style=&quot;vertical-align:sub_&quot;&gt;text&lt;/span&gt;";
+        CHECK(::pltxt2htm_test::pltxt2fixedadv_htmld(input) == expected);
+        CHECK(::pltxt2htm_test::pltxt2common_htmld(input) == expected);
+    }
+
+    TEST_CASE("vertical-align-unsupported-unit-stays-literal") {
+        auto const& input = u8"<span style=\"vertical-align:12rem\">text</span>";
+        auto const& expected = u8"&lt;span&nbsp;style=&quot;vertical-align:12rem&quot;&gt;text&lt;/span&gt;";
+        CHECK(::pltxt2htm_test::pltxt2fixedadv_htmld(input) == expected);
+        CHECK(::pltxt2htm_test::pltxt2common_htmld(input) == expected);
+    }
+
+    TEST_CASE("vertical-align-trailing-unit-text-stays-literal") {
+        auto const& input = u8"<span style=\"vertical-align:12pxfoo\">text</span>";
+        auto const& expected = u8"&lt;span&nbsp;style=&quot;vertical-align:12pxfoo&quot;&gt;text&lt;/span&gt;";
+        CHECK(::pltxt2htm_test::pltxt2fixedadv_htmld(input) == expected);
+        CHECK(::pltxt2htm_test::pltxt2common_htmld(input) == expected);
+    }
+
+    TEST_CASE("vertical-align-fractional-pixel-offset-stays-literal") {
+        auto const& input = u8"<span style=\"vertical-align:12.5px\">text</span>";
+        auto const& expected = u8"&lt;span&nbsp;style=&quot;vertical-align:12.5px&quot;&gt;text&lt;/span&gt;";
+        CHECK(::pltxt2htm_test::pltxt2fixedadv_htmld(input) == expected);
+        CHECK(::pltxt2htm_test::pltxt2common_htmld(input) == expected);
+    }
+
+    TEST_CASE("vertical-align-zero-pixel-offset-stays-literal") {
+        auto const& input = u8"<span style=\"vertical-align:0px\">text</span>";
+        auto const& expected = u8"&lt;span&nbsp;style=&quot;vertical-align:0px&quot;&gt;text&lt;/span&gt;";
+        CHECK(::pltxt2htm_test::pltxt2fixedadv_htmld(input) == expected);
+        CHECK(::pltxt2htm_test::pltxt2common_htmld(input) == expected);
+    }
+
+    TEST_CASE("vertical-align-negative-zero-em-offset-stays-literal") {
+        auto const& input = u8"<span style=\"vertical-align:-0em\">text</span>";
+        auto const& expected = u8"&lt;span&nbsp;style=&quot;vertical-align:-0em&quot;&gt;text&lt;/span&gt;";
+        CHECK(::pltxt2htm_test::pltxt2fixedadv_htmld(input) == expected);
+        CHECK(::pltxt2htm_test::pltxt2common_htmld(input) == expected);
+    }
+
+    TEST_CASE("vertical-align-zero-padded-percent-offset-stays-literal") {
+        auto const& input = u8"<span style=\"vertical-align:00%\">text</span>";
+        auto const& expected = u8"&lt;span&nbsp;style=&quot;vertical-align:00%&quot;&gt;text&lt;/span&gt;";
+        CHECK(::pltxt2htm_test::pltxt2fixedadv_htmld(input) == expected);
+        CHECK(::pltxt2htm_test::pltxt2common_htmld(input) == expected);
     }
 
     TEST_CASE("super-dropped-in-richtext") {
