@@ -110,7 +110,7 @@ public:
                     return;
                 }
             }
-            [[unlikely]] { pltxt2htm_unreachable(u8"Unexpected vertical-align keyword"); }
+            pltxt2htm_unreachable(u8"Unexpected vertical-align keyword");
         }
         case VerticalAlignKind::length: {
             auto const& length = self.length;
