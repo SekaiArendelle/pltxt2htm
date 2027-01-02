@@ -110,7 +110,6 @@ using ::pltxt2htm::ColorTryParseResult;
 // vertical-align keywords and value
 using ::pltxt2htm::VerticalAlignKeyword;
 using ::pltxt2htm::VerticalAlignKind;
-using ::pltxt2htm::VerticalAlignUnit;
 using ::pltxt2htm::VerticalAlignValue;
 using ::pltxt2htm::VerticalAlignValueTryParseResult;
 

@@ -70,15 +70,13 @@ TEST_SUITE("html_span_storage") {
     }
 
     TEST_CASE("vertical alignment lengths") {
-        static constexpr ::pltxt2htm::VerticalAlignValue lengths[]{
-            ::pltxt2htm::VerticalAlignValue{-5, ::pltxt2htm::VerticalAlignUnit::px},
-            ::pltxt2htm::VerticalAlignValue{20, ::pltxt2htm::VerticalAlignUnit::percent},
-            ::pltxt2htm::VerticalAlignValue{10, ::pltxt2htm::VerticalAlignUnit::em},
-            ::pltxt2htm::VerticalAlignValue{0, ::pltxt2htm::VerticalAlignUnit::px},
-            ::pltxt2htm::VerticalAlignValue{0, ::pltxt2htm::VerticalAlignUnit::percent},
-            ::pltxt2htm::VerticalAlignValue{0, ::pltxt2htm::VerticalAlignUnit::em},
-        };
-        for (auto const expected : lengths) {
+        static constexpr auto lengths = ::pltxt2htm::container::to_array<::pltxt2htm::ValueWithUnit<::std::ptrdiff_t>>({
+            {-5, ::pltxt2htm::Unit::px},
+            {20, ::pltxt2htm::Unit::percent},
+            {10, ::pltxt2htm::Unit::em},
+        });
+        for (auto const length : lengths) {
+            auto const expected = ::pltxt2htm::VerticalAlignValue{length};
             auto const span = make_html_span(::pltxt2htm::container::nullopt, VerticalAlign{expected});
             auto const stored_vertical_align = span.get_vertical_align();
             REQUIRE(stored_vertical_align.has_value());

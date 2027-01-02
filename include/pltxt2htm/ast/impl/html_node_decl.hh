@@ -684,16 +684,16 @@ class HtmlSpan {
         bool has_font_size{};
 
         [[nodiscard]]
-        static constexpr auto encode_vertical_align_unit(::pltxt2htm::VerticalAlignUnit const unit) noexcept
+        static constexpr auto encode_vertical_align_unit(::pltxt2htm::Unit const unit) noexcept
             -> VerticalAlignStorageKind {
             switch (unit) /* -Werror=switch */ {
-            case ::pltxt2htm::VerticalAlignUnit::px: {
+            case ::pltxt2htm::Unit::px: {
                 return VerticalAlignStorageKind::length_px;
             }
-            case ::pltxt2htm::VerticalAlignUnit::percent: {
+            case ::pltxt2htm::Unit::percent: {
                 return VerticalAlignStorageKind::length_percent;
             }
-            case ::pltxt2htm::VerticalAlignUnit::em: {
+            case ::pltxt2htm::Unit::em: {
                 return VerticalAlignStorageKind::length_em;
             }
 #ifdef PLTXT2HTM_ENABLE_RUNTIME_EXHAUSTIVE_SWITCH_CHECK
@@ -761,8 +761,9 @@ class HtmlSpan {
                 vertical_align_kind = encode_vertical_align_keyword(value.get_keyword());
                 return;
             }
-            vertical_align_length = value.get_length_value();
-            vertical_align_kind = encode_vertical_align_unit(value.get_length_unit());
+            auto const length = value.get_length();
+            vertical_align_length = length.value;
+            vertical_align_kind = encode_vertical_align_unit(length.unit);
         }
 
         [[nodiscard]]
@@ -822,14 +823,16 @@ class HtmlSpan {
                 return ::pltxt2htm::VerticalAlignValue{::pltxt2htm::VerticalAlignKeyword::bottom};
             }
             case VerticalAlignStorageKind::length_px: {
-                return ::pltxt2htm::VerticalAlignValue{self.vertical_align_length, ::pltxt2htm::VerticalAlignUnit::px};
+                return ::pltxt2htm::VerticalAlignValue{::pltxt2htm::ValueWithUnit<::std::ptrdiff_t>{
+                    .value = self.vertical_align_length, .unit = ::pltxt2htm::Unit::px}};
             }
             case VerticalAlignStorageKind::length_percent: {
-                return ::pltxt2htm::VerticalAlignValue{self.vertical_align_length,
-                                                       ::pltxt2htm::VerticalAlignUnit::percent};
+                return ::pltxt2htm::VerticalAlignValue{::pltxt2htm::ValueWithUnit<::std::ptrdiff_t>{
+                    .value = self.vertical_align_length, .unit = ::pltxt2htm::Unit::percent}};
             }
             case VerticalAlignStorageKind::length_em: {
-                return ::pltxt2htm::VerticalAlignValue{self.vertical_align_length, ::pltxt2htm::VerticalAlignUnit::em};
+                return ::pltxt2htm::VerticalAlignValue{::pltxt2htm::ValueWithUnit<::std::ptrdiff_t>{
+                    .value = self.vertical_align_length, .unit = ::pltxt2htm::Unit::em}};
             }
 #ifdef PLTXT2HTM_ENABLE_RUNTIME_EXHAUSTIVE_SWITCH_CHECK
             default:

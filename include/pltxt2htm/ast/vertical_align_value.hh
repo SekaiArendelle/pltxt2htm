@@ -3,8 +3,8 @@
  * @brief Vertical-align value type definitions for pltxt2htm
  * @details Defines the vertical-align value used by &lt;span style="vertical-align:..."&gt;
  *          so the keyword (e.g. super/sub) or numeric length and its unit never
- *          travel independently. The type owns its signed integer length and its
- *          property-specific px, percent, or em unit.
+ *          travel independently. px, percent, and em lengths reuse ::pltxt2htm::ValueWithUnit
+ *          with a signed value type (::std::ptrdiff_t) so negatives are representable.
  */
 
 #pragma once
@@ -16,6 +16,7 @@
 #include "../container/string_view.hh"
 #include "../details/ascii.hh"
 #include "../format/format.hh"
+#include "value_unit.hh"
 #include "../details/macros/push_contracts.hh"
 
 namespace pltxt2htm {
@@ -44,20 +45,13 @@ enum class VerticalAlignKind : unsigned {
     length, ///< A px, percent, or em length (stored in `length`).
 };
 
-/// Units supported by the length branch of a vertical-align value.
-enum class VerticalAlignUnit : unsigned {
-    px = 0,
-    percent,
-    em,
-};
-
 struct VerticalAlignValueTryParseResult;
 
 /**
  * @brief A vertical-align value.
  * @details A tagged union discriminated by `kind`: when `kind == keyword`, the
  *          active member is `keyword`; when `kind == length`, the active member
- *          is the signed integer `length`, interpreted using `unit`. Exactly one member is
+ *          is `length` (a ::pltxt2htm::ValueWithUnit&lt;::std::ptrdiff_t&gt;). Exactly one member is
  *          active at any time. The `kind` is derived from the constructor used
  *          and needs no explicit argument. Accessor contract checks follow the
  *          build-wide setting in PLTXT2HTM_CONTRACTS.
@@ -81,11 +75,9 @@ class VerticalAlignValue {
 
     ::pltxt2htm::VerticalAlignKind kind; ///< Discriminator of the value.
 
-    VerticalAlignUnit unit{VerticalAlignUnit::px}; // Meaningful only for the length branch.
-
     union {
         ::pltxt2htm::VerticalAlignKeyword keyword; ///< Keyword value (kind == keyword).
-        ::std::ptrdiff_t length; ///< Signed length (kind == length).
+        ::pltxt2htm::ValueWithUnit<::std::ptrdiff_t> length; ///< Signed length value+unit (kind == length).
     };
 
 public:
@@ -94,10 +86,8 @@ public:
           keyword(keyword_) {
     }
 
-    constexpr explicit VerticalAlignValue(::std::ptrdiff_t const length_,
-                                          VerticalAlignUnit const unit_ = VerticalAlignUnit::px) noexcept
+    constexpr VerticalAlignValue(::pltxt2htm::ValueWithUnit<::std::ptrdiff_t> length_) noexcept
         : kind(::pltxt2htm::VerticalAlignKind::length),
-          unit(unit_),
           length(length_) {
     }
 
@@ -124,17 +114,17 @@ public:
         }
         case VerticalAlignKind::length: {
             auto const& length = self.length;
-            ::pltxt2htm::format::append_decimal(result, length);
-            switch (self.unit) {
-            case VerticalAlignUnit::px: {
+            ::pltxt2htm::format::append_decimal(result, length.value);
+            switch (length.unit) {
+            case Unit::px: {
                 result.append(u8"px");
                 break;
             }
-            case VerticalAlignUnit::percent: {
+            case Unit::percent: {
                 result.push_back(u8'%');
                 break;
             }
-            case VerticalAlignUnit::em: {
+            case Unit::em: {
                 result.append(u8"em");
                 break;
             }
@@ -164,11 +154,11 @@ public:
         if (self.kind == ::pltxt2htm::VerticalAlignKind::keyword) {
             return self.keyword == other.keyword;
         }
-        return self.length == other.length && self.unit == other.unit;
+        return self.length == other.length;
     }
 
     [[nodiscard]]
-    constexpr auto get_kind(this VerticalAlignValue const& self) noexcept -> VerticalAlignKind {
+    constexpr auto get_kind(this auto const& self) noexcept -> VerticalAlignKind {
         return self.kind;
     }
 
@@ -179,15 +169,10 @@ public:
     }
 
     [[nodiscard]]
-    constexpr auto get_length_value(this VerticalAlignValue const& self) noexcept -> ::std::ptrdiff_t {
+    constexpr auto get_length(this VerticalAlignValue const& self) noexcept
+        -> ::pltxt2htm::ValueWithUnit<::std::ptrdiff_t> {
         pltxt2htm_assert(self.kind == ::pltxt2htm::VerticalAlignKind::length, u8"vertical-align kind mismatch");
         return self.length;
-    }
-
-    [[nodiscard]]
-    constexpr auto get_length_unit(this VerticalAlignValue const& self) noexcept -> VerticalAlignUnit {
-        pltxt2htm_assert(self.kind == VerticalAlignKind::length, u8"vertical-align kind mismatch");
-        return self.unit;
     }
 };
 
@@ -223,7 +208,7 @@ constexpr auto VerticalAlignValue::try_parse(container::U8StringView input) noex
     }
     auto end = number.consumed;
     auto const suffix = input.subview(end);
-    auto unit = VerticalAlignUnit::px;
+    auto unit = Unit::px;
     if (suffix.size() != 0 && suffix[0] == u8'p') {
         if (suffix.size() < 2 || suffix[1] != u8'x') {
             return container::nullopt;
@@ -231,14 +216,15 @@ constexpr auto VerticalAlignValue::try_parse(container::U8StringView input) noex
         end += 2;
     }
     else if (suffix.size() != 0 && suffix[0] == u8'%') {
-        unit = VerticalAlignUnit::percent;
+        unit = Unit::percent;
         ++end;
     }
     else if (suffix.size() >= 2 && suffix[0] == u8'e' && suffix[1] == u8'm') {
-        unit = VerticalAlignUnit::em;
+        unit = Unit::em;
         end += 2;
     }
-    return VerticalAlignValueTryParseResult{.end = end, .value = VerticalAlignValue{number.value, unit}};
+    return VerticalAlignValueTryParseResult{
+        .end = end, .value = VerticalAlignValue{ValueWithUnit<::std::ptrdiff_t>{.value = number.value, .unit = unit}}};
 }
 
 } // namespace pltxt2htm

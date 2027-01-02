@@ -302,7 +302,7 @@ entry:
                     }
                     auto const& val = span_vertical_align.value();
                     return val.get_kind() == ::pltxt2htm::VerticalAlignKind::length &&
-                           val.get_length_unit() == ::pltxt2htm::VerticalAlignUnit::px;
+                           val.get_length().unit == ::pltxt2htm::Unit::px;
                 }();
                 call_stack.push_frame(
                     BackendFrame(active_node.get_subast(),
@@ -354,7 +354,7 @@ entry:
                 }
                 if (has_vertical_align) {
                     result.append(u8"<voffset=");
-                    ::pltxt2htm::format::append_decimal(result, span_vertical_align.value().get_length_value());
+                    ::pltxt2htm::format::append_decimal(result, span_vertical_align.value().get_length().value);
                     result.push_back(u8'>');
                 }
                 PLTXT2HTM_CONTINUE_LABEL(entry);
